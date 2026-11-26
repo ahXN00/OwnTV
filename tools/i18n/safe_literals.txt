@@ -252,6 +252,7 @@
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	▲
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchScreen.kt	★
 2	empty	app/src/main/java/tv/own/owntv/features/search/SearchViewModel.kt	\0
+1	technical	app/src/main/java/tv/own/owntv/features/search/SearchViewModel.kt	OwnTV.search
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchViewModel.kt	m${item.id}
 1	technical	app/src/main/java/tv/own/owntv/features/search/SearchViewModel.kt	s${item.id}
 1	technical	app/src/main/java/tv/own/owntv/features/search/VoiceSearch.kt	\0

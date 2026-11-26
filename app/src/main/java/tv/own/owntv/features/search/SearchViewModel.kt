@@ -114,8 +114,17 @@ class SearchViewModel(
 
     private suspend fun search(q: String): SearchResults {
         val pid = currentProfileId() ?: return SearchResults()
-        return searchReader.search(pid, ctx.value, q)
+        // An async section survives the suspend's thread hops; :benchmark measures search latency by it.
+        val cookie = traceCookie++
+        if (android.os.Build.VERSION.SDK_INT >= 29) android.os.Trace.beginAsyncSection(SEARCH_TRACE, cookie)
+        try {
+            return searchReader.search(pid, ctx.value, q)
+        } finally {
+            if (android.os.Build.VERSION.SDK_INT >= 29) android.os.Trace.endAsyncSection(SEARCH_TRACE, cookie)
+        }
     }
+
+    private var traceCookie = 0
 
     // --- Stage page ---
 
@@ -167,5 +176,9 @@ class SearchViewModel(
     private suspend fun currentProfileId(): Long? {
         val preferred = settings.activeProfileId.first()
         return if (preferred >= 0) profileDao.resolveExistingProfileId(preferred) else null
+    }
+
+    private companion object {
+        const val SEARCH_TRACE = "OwnTV.search"
     }
 }

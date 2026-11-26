@@ -52,4 +52,5 @@ include(":app")
 // Baseline-profile generator. Test-only module: it ships nothing to users, it records
 // the cold-start journey on a device and writes the profile :app packages.
 include(":baselineprofile")
- 
+ // Macrobenchmarks (startup, search latency, Live scroll). Test-only; see docs/perf-baseline.md.
+include(":benchmark")
