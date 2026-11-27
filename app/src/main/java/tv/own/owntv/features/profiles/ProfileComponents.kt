@@ -94,7 +94,7 @@ private fun PinDialogBody(
                 stringResource(R.string.common_ok),
                 onClick = { onSubmit(pin) },
                 modifier = Modifier.focusRequester(okFocus).focusProperties { start = cancelFocus },
-                enabled = pin.length >= 4,
+                enabled = pin.length >= PIN_MIN_DIGITS,
             )
         },
     ) {
@@ -103,9 +103,9 @@ private fun PinDialogBody(
             label = stringResource(R.string.profiles_pin),
             value = pin,
             onValueChange = {
-                if (it.length <= 6 && it.all(Char::isDigit)) {
+                if (pinFieldAccepts(it)) {
                     pin = it
-                    if (!autoSubmitted && acceptsAsTyped != null && it.length >= 4 && acceptsAsTyped(it)) {
+                    if (shouldAutoSubmitPin(it, autoSubmitted, acceptsAsTyped)) {
                         autoSubmitted = true
                         onSubmit(it)
                     }
