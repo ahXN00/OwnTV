@@ -18,6 +18,7 @@
 - **🌍 Ukrainian and Central Kurdish**
 - **🔤 Search and A–Z ignore letter case in every alphabet (#375)**
 - **👤 Zoom, text size and recent searches per profile (#368)**
+- **🔓 The profile gate opens the moment the right PIN is typed**
 - **📂 Subtitles: "Find in folder", with automatic loading of the matching file (#355)**
 - **⏳ "Performing database migration" screen on the first start after an update**
 

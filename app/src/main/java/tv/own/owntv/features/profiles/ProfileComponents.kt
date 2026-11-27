@@ -49,16 +49,32 @@ internal fun ProfileScrim(
 }
 
 /** Numeric PIN entry. Calls [onSubmit] with the entered digits. [compact] renders the small
- *  popup-menu treatment (narrow panel, Caladea font) used by the Customize screen. */
+ *  popup-menu treatment (narrow panel, Caladea font) used by the Customize screen.
+ *  [acceptsAsTyped], when given, is checked as each digit lands (from 4 digits on): the moment it
+ *  says the PIN is right, [onSubmit] runs without waiting for OK. Pass it only for a check that
+ *  counts no wrong attempts, since every partial PIN is tried. */
 @Composable
-internal fun PinDialog(title: String, onSubmit: (String) -> Unit, onDismiss: () -> Unit, compact: Boolean = false) {
-    val dialog: @Composable () -> Unit = { PinDialogBody(title, onSubmit, onDismiss, compact) }
+internal fun PinDialog(
+    title: String,
+    onSubmit: (String) -> Unit,
+    onDismiss: () -> Unit,
+    compact: Boolean = false,
+    acceptsAsTyped: ((String) -> Boolean)? = null,
+) {
+    val dialog: @Composable () -> Unit = { PinDialogBody(title, onSubmit, onDismiss, compact, acceptsAsTyped) }
     if (compact) tv.own.owntv.ui.theme.PopupFontTheme(content = dialog) else dialog()
 }
 
 @Composable
-private fun PinDialogBody(title: String, onSubmit: (String) -> Unit, onDismiss: () -> Unit, compact: Boolean) {
+private fun PinDialogBody(
+    title: String,
+    onSubmit: (String) -> Unit,
+    onDismiss: () -> Unit,
+    compact: Boolean,
+    acceptsAsTyped: ((String) -> Boolean)?,
+) {
     var pin by remember { mutableStateOf("") }
+    var autoSubmitted by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     // Explicit start/end links: spatial D-pad search from Cancel would otherwise wander into
@@ -78,7 +94,7 @@ private fun PinDialogBody(title: String, onSubmit: (String) -> Unit, onDismiss: 
                 stringResource(R.string.common_ok),
                 onClick = { onSubmit(pin) },
                 modifier = Modifier.focusRequester(okFocus).focusProperties { start = cancelFocus },
-                enabled = pin.length >= 4,
+                enabled = pin.length >= PIN_MIN_DIGITS,
             )
         },
     ) {
@@ -86,7 +102,15 @@ private fun PinDialogBody(title: String, onSubmit: (String) -> Unit, onDismiss: 
             icon = tv.own.owntv.ui.components.OwnTVIcon.PENCIL,
             label = stringResource(R.string.profiles_pin),
             value = pin,
-            onValueChange = { if (it.length <= 6 && it.all(Char::isDigit)) pin = it },
+            onValueChange = {
+                if (pinFieldAccepts(it)) {
+                    pin = it
+                    if (shouldAutoSubmitPin(it, autoSubmitted, acceptsAsTyped)) {
+                        autoSubmitted = true
+                        onSubmit(it)
+                    }
+                }
+            },
             modifier = Modifier.fillMaxWidth().focusRequester(focus),
             placeholder = stringResource(R.string.profiles_pin_placeholder),
             password = true,
