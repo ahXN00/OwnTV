@@ -94,6 +94,8 @@ fun ProfileGate(onEnter: (Long) -> Unit, onAddProfile: () -> Unit, modifier: Mod
                 } else pinError = true
             },
             onDismiss = { pinFor = null },
+            // The right PIN enters at once — no OK press. This check counts no wrong attempts.
+            acceptsAsTyped = { pin -> vm.verifyPin(p, pin) },
         )
     }
 }
