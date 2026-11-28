@@ -2201,10 +2201,15 @@ fun OwnTVShell(
     LaunchedEffect(liveVm) {
         liveVm.catchupUnavailable.collect { localSubToast.show(catchupUnavailable) }
     }
-    // A film whose playable link the portal would not give: said, not a silent no-op.
+    // A film whose playable link the portal would not give: said, not a silent no-op. The full-screen
+    // player was opened before the link was asked for and was never handed the film, so it still shows
+    // the previous film's title, length and error — and Retry would play that film. Close it.
     val filmOpenFailed = stringResource(R.string.player_external_could_not_open)
     LaunchedEffect(movieVm) {
-        movieVm.openFailed.collect { localSubToast.show(filmOpenFailed) }
+        movieVm.openFailed.collect {
+            if (playerMode == PlayerMode.FULLSCREEN) exitPlayer()
+            localSubToast.show(filmOpenFailed)
+        }
     }
     tv.own.owntv.ui.components.InAppToast(localSubToast)
 

@@ -43,6 +43,10 @@
 - **📺 Channel list over the player keeps "now playing" and progress up to date**
 - **📏 Player top bar: "Live next" is readable instead of cut to a few letters**
 - **🎬 Stalker films play on portals that need the film's file first, and say so when a film cannot open (#390)**
+- **🎞️ Stalker films and episodes play on portals that list their files by storage address (#397)** (community PR ahXN00/OwnTV_Core#98 by @imom39a)
+- **🎯 Stalker films no longer play another title on some portals, and open faster there**
+- **⏳ Stalker: a film or episode opened while the playlist is still loading is no longer refused (#398)** (community PR ahXN00/OwnTV_Core#99 by @imom39a)
+- **🎬 A film that cannot open closes the player instead of leaving the previous film's title and Retry on screen**
 - **🔄 Local sync: synced episodes and films show in Continue Watching straight away (#394)**
 - **🛟 No "restore did not finish" flash during a local sync (#394)**
 - **💬 Short notices show on every screen, not only in the player**
