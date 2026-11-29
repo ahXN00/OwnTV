@@ -41,6 +41,13 @@ class ProfilesViewModel(
         viewModelScope.launch { settings.setDownloadsAllowed(profileId, allowed) }
     }
 
+    /** Whether [profileId] keeps a watch history (Settings › Profile › the profile › Save watch history). */
+    fun historyEnabled(profileId: Long): kotlinx.coroutines.flow.Flow<Boolean> = settings.historyEnabled(profileId)
+
+    fun setHistoryEnabled(profileId: Long, enabled: Boolean) {
+        viewModelScope.launch { settings.setHistoryEnabled(profileId, enabled) }
+    }
+
     // Eagerly on purpose: MainActivity's splash gate blocks the first frame on this list, so the
     // query has to start when the ViewModel is built, not on first collection inside composition.
     // Measured: WhileSubscribed here cost ~1.3s of cold start.

@@ -134,6 +134,11 @@ class LiveViewModel(
     private val engines: tv.own.owntv.player.PlaybackEngines,
 ) : ViewModel() {
 
+    /** Settings › Profile › the profile › Save watch history. Off: nothing new is written to History
+     *  (resume points are saved apart and are not affected). */
+    private suspend fun historyOn(profileId: Long): Boolean =
+        runCatching { settings.historyEnabled(profileId).first() }.getOrDefault(true)
+
     // --- "Record what I'm watching" --------------------------------------------------------------
 
     /**
@@ -1912,6 +1917,9 @@ class LiveViewModel(
         historyJob = viewModelScope.launch {
             if (!immediate) delay(HISTORY_DEBOUNCE_MS)
             val pid = currentProfileId() ?: return@launch
+            // Save watch history off for this profile: no History row and no launcher refresh,
+            // so the channel shows up neither in History nor in the recent-channels rows.
+            if (!historyOn(pid)) return@launch
             Log.d(TAG, "ensurePlaying history profile=$pid channelId=${channel.id}")
             runCatching {
                 historyDao.record(WatchHistoryEntity(profileId = pid, mediaType = MediaType.LIVE, itemId = channel.id))
