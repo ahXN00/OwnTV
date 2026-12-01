@@ -676,6 +676,7 @@ Live TV and catch-up are never skipped.
 - **Skip button** — how long the button stays:
   - **First 10 seconds** (default) — at the start of the part, and again whenever you bring up the
     controls while it is playing (press **Up** from the progress bar to reach it).
+  - **First 30 seconds** — the same, for 30 seconds.
   - **Whole part** — for as long as the part plays.
 
 ### 🎬 End credits and the next episode
