@@ -14,6 +14,7 @@
 - **🎬 Next-episode countdown starts with the end credits**
 - **🔑 Settings › Content & metadata › TheIntroDB, with an optional API key**
 - **🔍 "Check TheIntroDB" in the long-press menu of films, series and episodes**
+- **⏱️ Skip button can stay for the first 30 seconds**
 - **📅 TV Guide keeps the category you left, and CH+/CH− step through its list after you pick a channel** (community PR #370 by @Quad-Plex)
 - **⏭️ CH+/CH− page the programme list and the catch-up list (#373)**
 - **📼 "Prefer HLS for catch-up" on each Xtream playlist (#364)**

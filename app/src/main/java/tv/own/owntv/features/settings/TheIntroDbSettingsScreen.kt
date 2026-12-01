@@ -232,6 +232,7 @@ private fun skipModeLabel(mode: SkipMode): String = stringResource(
 private fun skipButtonShowLabel(show: SkipButtonShow): String = stringResource(
     when (show) {
         SkipButtonShow.START -> R.string.settings_skip_button_start
+        SkipButtonShow.START_30 -> R.string.settings_skip_button_start_30
         SkipButtonShow.WHOLE -> R.string.settings_skip_button_whole
     },
 )

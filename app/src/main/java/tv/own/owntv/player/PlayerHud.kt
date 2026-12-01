@@ -83,8 +83,6 @@ private const val DIRECT_TUNE_FEEDBACK_MS = 1_500L
 private const val DIRECT_TUNE_PLAYBACK_WAIT_MS = 8_000L
 private const val MAX_DIRECT_TUNE_DIGITS = 5
 private const val PLAYER_SHORTCUT_LONG_PRESS_MS = 600L
-/** "Skip button: first 10 seconds" — how long it stays after the playhead reaches the part. */
-private const val SKIP_BUTTON_FIRST_MS = 10_000L
 /** Where the skip button sits: above the controls' dock, so the two never touch. */
 private val SKIP_PILL_BOTTOM = 150.dp
 
@@ -332,8 +330,7 @@ fun PlayerHud(
     val skipWindowOpen by remember(activeSkip, skipButtonShow) {
         derivedStateOf {
             val a = activeSkip
-            a != null && (skipButtonShow == tv.own.owntv.core.skip.SkipButtonShow.WHOLE ||
-                position.value - a.enteredAtMs < SKIP_BUTTON_FIRST_MS)
+            a != null && skipButtonShow.showsAt(position.value - a.enteredAtMs)
         }
     }
     val showSkipPill = activeSkip != null && !isLive && error == null && !showNextCard && !showNextNotice &&
