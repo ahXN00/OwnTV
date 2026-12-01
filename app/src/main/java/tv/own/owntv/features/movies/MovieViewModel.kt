@@ -113,11 +113,6 @@ class MovieViewModel(
     private val skip: tv.own.owntv.player.SkipSegmentController,
 ) : ViewModel() {
 
-    /** Settings › Profile › the profile › Save watch history. Off: nothing new is written to History
-     *  (resume points are saved apart and are not affected). */
-    private suspend fun historyOn(profileId: Long): Boolean =
-        runCatching { settings.historyEnabled(profileId).first() }.getOrDefault(true)
-
     /** The categories' search text, held here so it survives the player (see LiveViewModel). */
     private val _categoryQuery = kotlinx.coroutines.flow.MutableStateFlow("")
     val categoryQuery: kotlinx.coroutines.flow.StateFlow<String> = _categoryQuery
@@ -690,7 +685,7 @@ class MovieViewModel(
                 httpHeaders = SourceOverrides.headersWithReferer(movie.httpHeaders, source),
                 startPositionMs = savedPositionMs(movie),
             )
-            if (pid != null && historyOn(pid)) {
+            if (pid != null && settings.savesHistory(pid)) {
                 runCatching {
                     historyDao.record(WatchHistoryEntity(profileId = pid, mediaType = MediaType.MOVIE, itemId = movie.id))
                 }.onFailure { t -> Log.w(TAG, "external play history record failed movieId=${movie.id} profile=$pid", t) }
@@ -720,7 +715,7 @@ class MovieViewModel(
                     httpHeaders = SourceOverrides.headersWithReferer(movie.httpHeaders, source),
                     startPositionMs = startPositionMs, // the screen's Resume / Start over answer
                 )
-                if (pid != null && historyOn(pid)) {
+                if (pid != null && settings.savesHistory(pid)) {
                     runCatching {
                         historyDao.record(WatchHistoryEntity(profileId = pid, mediaType = MediaType.MOVIE, itemId = movie.id))
                     }.onFailure { t -> Log.w(TAG, "external play history record failed movieId=${movie.id} profile=$pid", t) }
@@ -767,7 +762,7 @@ class MovieViewModel(
             if (pid != null) {
                 subtitleController.setMovie(pid, movie, details?.tmdbId?.toLong())
             }
-            if (pid != null && historyOn(pid)) {
+            if (pid != null && settings.savesHistory(pid)) {
                 runCatching {
                     historyDao.record(WatchHistoryEntity(profileId = pid, mediaType = MediaType.MOVIE, itemId = movie.id))
                 }.onFailure { t ->

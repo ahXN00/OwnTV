@@ -119,11 +119,6 @@ class SeriesViewModel(
     private val skip: tv.own.owntv.player.SkipSegmentController,
 ) : ViewModel() {
 
-    /** Settings › Profile › the profile › Save watch history. Off: nothing new is written to History
-     *  (resume points are saved apart and are not affected). */
-    private suspend fun historyOn(profileId: Long): Boolean =
-        runCatching { settings.historyEnabled(profileId).first() }.getOrDefault(true)
-
     /** The categories' search text, held here so it survives the player (see LiveViewModel). */
     private val _categoryQuery = kotlinx.coroutines.flow.MutableStateFlow("")
     val categoryQuery: kotlinx.coroutines.flow.StateFlow<String> = _categoryQuery
@@ -1008,7 +1003,7 @@ class SeriesViewModel(
                 httpHeaders = tv.own.owntv.core.settings.SourceOverrides.headersWithReferer(episode.httpHeaders, source),
                 startPositionMs = savedPositionMs(episode),
             )
-            if (pid != null && historyOn(pid)) {
+            if (pid != null && settings.savesHistory(pid)) {
                 runCatching {
                     historyDao.record(WatchHistoryEntity(profileId = pid, mediaType = MediaType.EPISODE, itemId = episode.id))
                 }.onFailure { t -> Log.w(TAG, "external play episode history record failed episodeId=${episode.id} profile=$pid", t) }
@@ -1052,7 +1047,7 @@ class SeriesViewModel(
                     httpHeaders = tv.own.owntv.core.settings.SourceOverrides.headersWithReferer(episode.httpHeaders, source),
                     startPositionMs = startPositionMs, // the screen's Resume / Start over answer
                 )
-                if (pid != null && historyOn(pid)) {
+                if (pid != null && settings.savesHistory(pid)) {
                     runCatching {
                         historyDao.record(WatchHistoryEntity(profileId = pid, mediaType = MediaType.EPISODE, itemId = episode.id))
                     }.onFailure { t -> Log.w(TAG, "external play episode history record failed episodeId=${episode.id} profile=$pid", t) }
@@ -1115,7 +1110,7 @@ class SeriesViewModel(
                 // Remember the queue so player-driven advances re-point the context.
                 playingQueue = PlayingQueue(show, queue, pid, parentTmdbId)
             }
-            if (pid != null && historyOn(pid)) {
+            if (pid != null && settings.savesHistory(pid)) {
                 runCatching {
                     historyDao.record(WatchHistoryEntity(profileId = pid, mediaType = MediaType.EPISODE, itemId = episode.id))
                 }.onFailure { t ->

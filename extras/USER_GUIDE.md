@@ -844,8 +844,10 @@ and **Download all episodes** first ask "Download N episodes?".
 ### 🕐 Save watch history
 **Where:** Settings → **Profile** → OK on a profile → **Save watch history**
 On by default. Off stops adding what that profile watches to History, the Home recent rows and the
-Android TV home screen's recent channels. Resume points are still saved. What is already in History
-stays until you clear it (⋯ More → History → **Clear watch history**).
+Android TV home screen's recent channels, and hides **Continue watching** — on Home and on the Android
+TV home screen. Resume points are still saved, so a film or episode you open again still offers
+**Resume**. What is already in History stays until you clear it (⋯ More → History → **Clear watch
+history**).
 
 ### 🔐 Settings lock
 **Where:** Settings → App → **Settings lock**
