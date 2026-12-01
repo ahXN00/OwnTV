@@ -42,6 +42,7 @@
 
 ### 🐛 Fixes
 - **📺 Channel list over the player keeps "now playing" and progress up to date**
+- **📺 Live TV: rows, the LIVE NOW / NEXT card and the channel banner move on when a programme ends (#400)**
 - **📏 Player top bar: "Live next" is readable instead of cut to a few letters**
 - **🎬 Stalker films play on portals that need the film's file first, and say so when a film cannot open (#390)**
 - **🎞️ Stalker films and episodes play on portals that list their files by storage address (#397)** (community PR ahXN00/OwnTV_Core#98 by @imom39a)
