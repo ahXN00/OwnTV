@@ -148,6 +148,8 @@ private sealed interface PageLine {
 internal fun ProgrammeDayPage(
     vm: EpgViewModel,
     channel: ChannelEntity,
+    /** Settings → "Channel numbers": off leaves the number out of the header. */
+    showNumber: Boolean,
     /** Open on this programme (its start time, on the user's clock); null opens on the one on now. */
     focusStartMs: Long?,
     /** The day to open on when no programme is asked for: 0 today, -1 yesterday. */
@@ -297,7 +299,7 @@ internal fun ProgrammeDayPage(
                 .focusable(),
         ) {
             Column(Modifier.fillMaxSize().padding(start = 120.mpx, end = 120.mpx, top = 56.mpx, bottom = 40.mpx)) {
-                PageHeader(channel)
+                PageHeader(channel, showNumber)
                 Row(Modifier.weight(1f).fillMaxWidth().padding(top = 24.mpx), horizontalArrangement = Arrangement.spacedBy(32.mpx)) {
                 DayPanel(dayOrder, day, today, onDays, Modifier.width(280.mpx).fillMaxHeight())
                 Box(Modifier.weight(1f).fillMaxHeight()) {
@@ -343,12 +345,12 @@ internal fun ProgrammeDayPage(
 }
 
 @Composable
-private fun PageHeader(channel: ChannelEntity) {
+private fun PageHeader(channel: ChannelEntity, showNumber: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.mpx)) {
         LivePlate(channel.displayLogoUrl, 84.mpx, 60.mpx)
         Column(Modifier.weight(1f)) {
             Text(
-                listOfNotNull(channel.number?.toString(), ProviderTags.parse(channel.name).name).joinToString(" · "),
+                listOfNotNull(channel.number?.takeIf { showNumber }?.toString(), ProviderTags.parse(channel.name).name).joinToString(" · "),
                 style = stageText(32, 800), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Text(stringResource(R.string.content_programme_details), style = stageText(17, 500), color = StageColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
