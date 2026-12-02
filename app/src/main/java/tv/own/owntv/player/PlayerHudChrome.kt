@@ -15,6 +15,7 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -112,7 +113,14 @@ internal fun TopBar(
         }
         Column(Modifier.weight(1f)) {
             val chipRow: @Composable () -> Unit = {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // One line: a chip that does not fit is left out whole. In a Row the last one was
+                // squeezed instead and broke mid-word ("STERE" / "O") when a long channel's chips
+                // outgrew the left half.
+                FlowRow(
+                    maxLines = 1,
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     if (ultraHdBadge) res?.let { UltraHdBadge(it) }
                     val durMin = (duration / 60000)
                     val parts = buildList {
@@ -122,8 +130,11 @@ internal fun TopBar(
                         addAll(if (ultraHdBadge) chips.filterNot { it == res } else chips)
                     }
                     parts.forEachIndexed { i, label ->
-                        if (i > 0) Box(Modifier.size(3.dp).clip(CircleShape).background(hudInk.copy(alpha = 0.3f)))
-                        Text(label, style = tv.own.owntv.ui.theme.stageText(22, 700), color = hudInk.copy(alpha = 0.5f))
+                        // The dot travels with the chip after it, so a dropped chip never leaves one behind.
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (i > 0) Box(Modifier.size(3.dp).clip(CircleShape).background(hudInk.copy(alpha = 0.3f)))
+                            Text(label, style = tv.own.owntv.ui.theme.stageText(22, 700), color = hudInk.copy(alpha = 0.5f), maxLines = 1, softWrap = false)
+                        }
                     }
                     // The LIVE badge has left the top bar: live status belongs beside the timeline that
                     // describes it, so it is now the stateful badge at the right end of the dock's band A.
