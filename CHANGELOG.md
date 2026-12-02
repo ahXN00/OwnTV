@@ -38,10 +38,12 @@
 - **❤️ Remote shortcuts "Add or remove favorite" and "Record or download"** (rebuilt from community PR #389 by @Pax24fr)
 - **⬅️ Move window: ◀ goes to Cancel, ▶ to Save**
 - **📊 Settings: TheIntroDB's daily allowance beside its row; TMDB with your own key says "No daily limit"**
+- **🕐 "Save watch history" for Live TV, Movies and Series, and "Allow downloads", in Settings › Watching & recording (#401)** (community PR #402 by @Zokii0)
 - **🔐 DRM: the newer Kodi `drm` and `drm_legacy` playlist lines (#393)**
 
 ### 🐛 Fixes
 - **📺 Channel list over the player keeps "now playing" and progress up to date**
+- **📺 Live TV: rows, the LIVE NOW / NEXT card and the channel banner move on when a programme ends (#400)**
 - **📏 Player top bar: "Live next" is readable instead of cut to a few letters**
 - **🎬 Stalker films play on portals that need the film's file first, and say so when a film cannot open (#390)**
 - **🎞️ Stalker films and episodes play on portals that list their files by storage address (#397)** (community PR ahXN00/OwnTV_Core#98 by @imom39a)

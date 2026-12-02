@@ -34,11 +34,19 @@ class ProfilesViewModel(
     /** A protected profile's profile PIN or Settings PIN. */
     suspend fun verifyProtected(profile: ProfileEntity, pin: String) = protection.verify(profile, pin)
 
-    /** Whether [profileId] may download (Settings › Profile › the profile › Allow downloads). */
+    /** Whether [profileId] may download (Settings › Watching & recording › Allow downloads). */
     fun downloadsAllowed(profileId: Long): kotlinx.coroutines.flow.Flow<Boolean> = settings.downloadsAllowed(profileId)
 
     fun setDownloadsAllowed(profileId: Long, allowed: Boolean) {
         viewModelScope.launch { settings.setDownloadsAllowed(profileId, allowed) }
+    }
+
+    /** Whether [profileId] keeps a watch history for [type]'s section (Settings › Watching & recording › Save watch history). */
+    fun historyEnabled(profileId: Long, type: tv.own.owntv.core.model.MediaType): kotlinx.coroutines.flow.Flow<Boolean> =
+        settings.historyEnabled(profileId, type)
+
+    fun setHistoryEnabled(profileId: Long, type: tv.own.owntv.core.model.MediaType, enabled: Boolean) {
+        viewModelScope.launch { manager.setHistoryEnabled(profileId, type, enabled) }
     }
 
     // Eagerly on purpose: MainActivity's splash gate blocks the first frame on this list, so the

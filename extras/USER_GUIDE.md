@@ -798,6 +798,7 @@ Filters, channels as On-now cards, films and shows as posters. Hold OK → **Rem
 **Where:** ⋯ More → History
 Filters, rows with picture, time and progress; **Resume** or **Remove** per item, or **Clear watch
 history**.
+To stop the profile in use adding to it, turn off **Save watch history** (Live TV, Movies or Series).
 
 ### 📥 Downloads
 **Where:** the rail → Downloads
@@ -836,9 +837,18 @@ A new profile can have its picture straight away: **Your own picture** is also i
 creates a profile, and in Settings → **Profile** when you edit one.
 
 ### ⬇️ Allow downloads
-**Where:** Settings → **Profile** → OK on a profile → **Allow downloads**
-Off takes every Download button and menu item away from that profile. With it on, **Download season**
+**Where:** Settings → **Watching & recording** → Profile → **Allow downloads**
+For the profile in use. Off takes every Download button and menu item away from it. With it on, **Download season**
 and **Download all episodes** first ask "Download N episodes?".
+
+### 🕐 Save watch history
+**Where:** Settings → **Watching & recording** → Profile → **Save watch history**
+For the profile in use, with one switch each for **Live TV**, **Movies** and **Series**; all on by
+default. A section switched off stops adding what is watched there to History (for Live TV also the
+Home recent rows and the Android TV home screen's recent channels), and hides its titles from
+**Continue watching** — on Home and on the Android TV home screen. Resume points are still saved, so a film or episode you open again still offers
+**Resume**. What is already in History stays until you clear it (⋯ More → History → **Clear watch
+history**).
 
 ### 🔐 Settings lock
 **Where:** Settings → App → **Settings lock**
