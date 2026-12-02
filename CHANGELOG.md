@@ -75,6 +75,12 @@
 - **🏠 Live TV: Home or the screensaver while a channel opens no longer plays it behind the home screen; it comes back on return**
 - **🧭 Home: the channel or film you just watched is shown first in Keep watching, not hidden off-screen**
 - **🔤 Local subtitles: UTF-8 files no longer show Chinese characters**
+- **⏪ Catch-up of interlaced channels plays smoothly on mpv, on the hardware decoder**
+- **📏 Catch-up scrub bar shows the programme's real length**
+- **🔊 Surround failsafe no longer cuts the sound on interlaced channels**
+- **🔐 Pause and rewind works on AES-128 encrypted HLS channels**
+- **📺 Continue chip and "Last channel" no longer show a channel from a deleted playlist**
+- **🏷️ Player: the info line at the top stays on one line (no more "STERE/O")**
 
 ## v5.2.2 — 2026-11-09
 
