@@ -1925,7 +1925,7 @@ class LiveViewModel(
             val pid = currentProfileId() ?: return@launch
             // Save watch history off for this profile: no History row and no launcher refresh,
             // so the channel shows up neither in History nor in the recent-channels rows.
-            if (!settings.savesHistory(pid)) return@launch
+            if (!settings.savesHistory(pid, MediaType.LIVE)) return@launch
             Log.d(TAG, "ensurePlaying history profile=$pid channelId=${channel.id}")
             runCatching {
                 historyDao.record(WatchHistoryEntity(profileId = pid, mediaType = MediaType.LIVE, itemId = channel.id))

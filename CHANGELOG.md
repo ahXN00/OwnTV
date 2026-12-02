@@ -38,7 +38,7 @@
 - **❤️ Remote shortcuts "Add or remove favorite" and "Record or download"** (rebuilt from community PR #389 by @Pax24fr)
 - **⬅️ Move window: ◀ goes to Cancel, ▶ to Save**
 - **📊 Settings: TheIntroDB's daily allowance beside its row; TMDB with your own key says "No daily limit"**
-- **🕐 "Save watch history" per profile: off keeps History, Continue watching and the Android TV home screen rows empty of what it watches (#401)** (community PR #402 by @Zokii0)
+- **🕐 "Save watch history" for Live TV, Movies and Series, and "Allow downloads", in Settings › Watching & recording (#401)** (community PR #402 by @Zokii0)
 - **🔐 DRM: the newer Kodi `drm` and `drm_legacy` playlist lines (#393)**
 
 ### 🐛 Fixes

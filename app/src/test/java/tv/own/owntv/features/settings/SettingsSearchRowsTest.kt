@@ -49,6 +49,10 @@ class SettingsSearchRowsTest {
         )
 
     @Test
+    fun `profile rows on Watching and recording are searchable`() =
+        check("ProfileWatchingRows.kt", "PROFILE_WATCHING_SEARCH_ROWS", notRows = setOf("settings_profile_group"))
+
+    @Test
     fun `player button rows are searchable`() = check("PlayerButtonsSettingsScreen.kt", "PLAYER_BUTTONS_SEARCH_ROWS")
 
     // A Stage full page's own title is the screen itself, which has a search entry of its own.
