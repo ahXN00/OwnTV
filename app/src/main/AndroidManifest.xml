@@ -47,6 +47,14 @@
          without it Search would hide the microphone even where one exists. -->
     <queries>
         <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="content" android:mimeType="video/*" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="content" android:mimeType="audio/*" />
+        </intent>
+        <intent>
             <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
         </intent>
     </queries>

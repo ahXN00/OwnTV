@@ -28,9 +28,10 @@ import tv.own.owntv.core.database.entity.SourceEntity
 import tv.own.owntv.ui.components.trapAllFocusExit
 
 /**
- * The Stage playlist switcher: the options-menu style, 520 wide under the playlist pill, over
+ * The Stage playlist switcher: the options-menu style, 620 wide under the playlist pill, over
  * the Stage scrim with the pill itself redrawn above it, lit, at [pillBounds]. Rows: "All playlists"
- * with the layers icon, then each playlist with its mark and channel count; a ✓ marks the current one.
+ * with the layers icon, then the playlists with their marks and channel counts, then the media servers
+ * (Jellyfin) with a server mark and their film and series counts; a ✓ marks the current one.
  * Under the list, outside its scroll, "Resync now" for the current choice (one playlist, or all).
  */
 @Composable
@@ -44,8 +45,17 @@ fun StagePlaylistMenu(
     onDismiss: () -> Unit,
 ) {
     val channelDao = org.koin.compose.koinInject<tv.own.owntv.core.database.dao.ChannelDao>()
-    val counts by androidx.compose.runtime.produceState(emptyMap<Long, Int>(), playlists) {
-        value = playlists.associate { it.id to runCatching { channelDao.countForSourceOnce(it.id) }.getOrDefault(0) }
+    val movieDao = org.koin.compose.koinInject<tv.own.owntv.core.database.dao.MovieDao>()
+    val seriesDao = org.koin.compose.koinInject<tv.own.owntv.core.database.dao.SeriesDao>()
+    val (servers, lists) = remember(playlists) { playlists.partition { it.type == tv.own.owntv.core.model.SourceType.JELLYFIN } }
+    val counts by androidx.compose.runtime.produceState(emptyMap<Long, Int>(), lists) {
+        value = lists.associate { it.id to runCatching { channelDao.countForSourceOnce(it.id) }.getOrDefault(0) }
+    }
+    // A media server has no channels; what it holds is films and series.
+    val libraryCounts by androidx.compose.runtime.produceState(emptyMap<Long, Pair<Int, Int>>(), servers) {
+        value = servers.associate {
+            it.id to (runCatching { movieDao.countForSourceOnce(it.id) }.getOrDefault(0) to runCatching { seriesDao.countForSourceOnce(it.id) }.getOrDefault(0))
+        }
     }
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val numbers = remember(locale) { java.text.NumberFormat.getIntegerInstance(locale) }
@@ -74,7 +84,7 @@ fun StagePlaylistMenu(
             Modifier
                 .align(Alignment.TopEnd)
                 .padding(top = 104.mpx, end = 100.mpx, bottom = 24.mpx)
-                .width(520.mpx)
+                .width(620.mpx)
                 .trapAllFocusExit()
                 .focusGroup(),
         ) {
@@ -83,7 +93,7 @@ fun StagePlaylistMenu(
                 subtitle = stringResource(R.string.content_playlist_picker_subtitle),
             )
             // The list scrolls under a fixed heading: without it the menu ran off the bottom of the screen
-            // at about 17 playlists, and the rest could not be reached (#6).
+            // at about 17 playlists, and the rest could not be reached.
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                 tv.own.owntv.ui.stage.StageMenuItem(
                     text = stringResource(R.string.content_all_playlists),
@@ -92,18 +102,44 @@ fun StagePlaylistMenu(
                     onClick = { onSelect(-1L); onDismiss() },
                     modifier = if (activeId <= 0) Modifier.focusRequester(selectedFocus) else Modifier,
                 )
-                playlists.forEachIndexed { index, source ->
+                if (lists.isNotEmpty()) {
+                    tv.own.owntv.ui.stage.StagePopupDivider()
+                    if (servers.isNotEmpty()) tv.own.owntv.ui.stage.StagePopupLabel(stringResource(R.string.settings_playlists).uppercase())
+                }
+                lists.forEach { source ->
                     val current = source.id == activeId
                     tv.own.owntv.ui.stage.StageMenuItem(
                         text = source.name,
-                        leading = { tv.own.owntv.ui.stage.StagePlaylistMark(tv.own.owntv.ui.stage.PlaylistMark.of(source.name, index)) },
+                        leading = { tv.own.owntv.ui.stage.StagePlaylistMark(tv.own.owntv.ui.stage.PlaylistMark.of(source.name, playlists.indexOf(source))) },
                         value = if (current) null else counts[source.id]?.let(numbers::format),
                         checked = current,
                         onClick = { onSelect(source.id); onDismiss() },
                         modifier = if (current) Modifier.focusRequester(selectedFocus) else Modifier,
                     )
                 }
+                if (servers.isNotEmpty()) {
+                    tv.own.owntv.ui.stage.StagePopupDivider()
+                    tv.own.owntv.ui.stage.StagePopupLabel(stringResource(R.string.content_media_servers).uppercase())
+                }
+                servers.forEach { source ->
+                    val current = source.id == activeId
+                    val held = libraryCounts[source.id]
+                    tv.own.owntv.ui.stage.StageMenuItem(
+                        text = source.name,
+                        icon = tv.own.owntv.ui.components.OwnTVIcon.NETWORK,
+                        value = held?.takeUnless { current }?.let { (films, shows) ->
+                            listOfNotNull(
+                                films.takeIf { it > 0 }?.let { androidx.compose.ui.res.pluralStringResource(R.plurals.sync_count_movies, it, numbers.format(it)) },
+                                shows.takeIf { it > 0 }?.let { androidx.compose.ui.res.pluralStringResource(R.plurals.sync_count_series, it, numbers.format(it)) },
+                            ).joinToString(stringResource(R.string.content_epg_bits_separator)).ifBlank { null }
+                        },
+                        checked = current,
+                        onClick = { onSelect(source.id); onDismiss() },
+                        modifier = if (current) Modifier.focusRequester(selectedFocus) else Modifier,
+                    )
+                }
             }
+            tv.own.owntv.ui.stage.StagePopupDivider()
             tv.own.owntv.ui.stage.StageMenuItem(
                 text = stringResource(R.string.settings_sources_resync_now_full),
                 icon = tv.own.owntv.ui.components.OwnTVIcon.REFRESH,

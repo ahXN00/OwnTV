@@ -185,6 +185,8 @@ for 6 s) · Play after a pause of over a minute on live goes back to the live ed
 
 ## 3. Browse
 
+Jellyfin servers appear in the playlist switcher. OwnTV can sign in with Quick Connect or a password and sync movies, shows, seasons and episodes for browsing and search. Movies and episodes play inside OwnTV with two-way resume and watched status. Files includes a Jellyfin music browser with live server listings and lyrics. Downloads can save to the device or a writable WebDAV folder that Jellyfin scans.
+
 ### 3.1 Home
 
 **Now Trending** opens Home: 4–10 current TMDB titles, shown only after matching titles the active
@@ -289,14 +291,14 @@ section gets the series it files among its films.
 The **Stage** interface (designed in #227) is the app's one interface. Every screen sits on a full-width Stage page in the
 **Plus Jakarta Sans** font, with one line-icon set, CSS-exact focus glows and a shared Stage popup kit.
 
-- **Navigation rail** — Search, Home, Live TV, Sports, TV Guide, Movies, Series, Downloads and More, the
+- **Navigation rail** — Search, Home, Live TV, Sports, TV Guide, Movies, Series, Downloads, Files and More, the
   wordmark at the top and the profile's avatar (or own picture) at the bottom; a **Now playing** item
   appears while something is docked or in Audio mode. Settings → Layout → **Navigation**: **Floating**
   (a capsule over the content that opens on ◀ and hides after 2 / 4 / 8 s) or **Docked** (always
   present, content reflows; recommended); **Size** Compact / Normal / Wide (+ counts and profile line)
   / Extra wide (+ a details line per item); **Length** Fit to items / Full height; **Widen on focus** (off by default)
   for Docked + Compact (off by default); **Menu items** Dynamic (follows the playlist) or Static (tick Home, Live TV,
-  TV Guide, Movies, Series, Downloads; Search and More are never hideable). ▶ out of the rail always
+  TV Guide, Movies, Series, Downloads, Files; Search and More are never hideable). ▶ out of the rail always
   returns to the exact control left from.
 - **Top-right cluster** — the **Continue** pill (Resume / Play / Next episode / Last channel), the
   playlist pill, and a large clock with date and weather in user-chosen colours. **Audio mode** rests
@@ -440,6 +442,13 @@ exception. Sources can be shared between profiles, and profiles switch without l
 ---
 
 ## 7. Downloads & storage
+
+**Files** browses internal, removable and app storage independently of playlists. It sorts local
+video and audio, queues the selected folder, and picks up subtitles with a matching filename.
+The TV remembers the selected Grid or List view and shows thumbnails and details as focus moves.
+Folders offer search, lazy item counts, and confirmed deletion for media outside the current playback.
+The full-screen audio player has album art, a waveform, timed lyrics, a folder queue with shuffle and
+repeat, and an ambient display. Local resume belongs to the active profile and stays on the device.
 
 Offline downloads for films and episodes (never live channels) — singly or a whole season — with
 pause, resume, retry, delete and play in an external player, shown on the Downloads screen (3.2) with

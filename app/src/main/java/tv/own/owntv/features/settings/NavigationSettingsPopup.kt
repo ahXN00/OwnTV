@@ -160,6 +160,7 @@ private val MenuSections = listOf(
     MainSection.MOVIES to OwnTVIcon.MOVIES,
     MainSection.SERIES to OwnTVIcon.SERIES,
     MainSection.DOWNLOADS to OwnTVIcon.DOWNLOADS,
+    MainSection.FILES to OwnTVIcon.FOLDER,
 )
 
 internal val NavSize.labelRes: Int

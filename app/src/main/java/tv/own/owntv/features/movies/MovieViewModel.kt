@@ -111,6 +111,8 @@ class MovieViewModel(
     private val subtitleController: tv.own.owntv.core.subtitles.SubtitleController,
     /** Leaving during the end credits saves the film as finished. */
     private val skip: tv.own.owntv.player.SkipSegmentController,
+    /** A Jellyfin film's resume point and watched state, fetched fresh when the film is selected. */
+    private val jellyfinProgress: tv.own.owntv.core.jellyfin.JellyfinProgress,
 ) : ViewModel() {
 
     /** The categories' search text, held here so it survives the player (see LiveViewModel). */
@@ -322,6 +324,7 @@ class MovieViewModel(
             if (m == null) { emit(null); return@transformLatest }
             resolvedMeta[m.id]?.let { emit(MovieMeta(m.id, it)); return@transformLatest }
             delay(tv.own.owntv.core.metadata.MetadataRepository.FOCUS_DEBOUNCE_MS)
+            jellyfinProgress.refreshTitle(MediaType.MOVIE, m.id)
             val cache = runCatching { metadata.resolveMovie(m) }.getOrNull()
             if (cache != null) {
                 if (resolvedMeta.size > 500) resolvedMeta.clear()
@@ -657,6 +660,7 @@ class MovieViewModel(
     /** Stalker movies resolve to a real URL at play time; anything else returns streamUrl as-is.
      *  Null = resolve failed (portal/auth error), already reported — the caller should not start playback. */
     private suspend fun resolvedUrlOrNull(movie: MovieEntity): String? {
+        if (tv.own.owntv.core.jellyfin.isJellyfinCatalogItem(movie.streamUrl)) return null
         val source = sourceDao.getById(movie.sourceId)
         if (!streamUrlResolver.needsResolve(source)) return movie.streamUrl
         return try {
@@ -704,7 +708,8 @@ class MovieViewModel(
             // A protected item cannot go to an external player: no standard intent extra
             // carries a licence URL, so the other app would open it and fail on the first segment.
             // Play it here instead, where the licence request can actually be made.
-            if (settings.externalPlayerMovies.first() && movie.drmConfig == null) {
+            val jellyfin = tv.own.owntv.core.jellyfin.isJellyfinCatalogItem(movie.streamUrl)
+            if (!jellyfin && settings.externalPlayerMovies.first() && movie.drmConfig == null) {
                 Log.d(TAG, "play movieId=${movie.id} -> external player")
                 val url = resolvedUrlOrNull(movie) ?: return@launch
                 val source = sourceDao.getById(movie.sourceId)
@@ -726,7 +731,7 @@ class MovieViewModel(
             val sourceUa = source?.userAgent
             // Stalker: mint the playable URL right before playback (create_link, type=vod). The stored
             // streamUrl stays the cmd — it's the item's identity (engine pins, downloads, history).
-            val playUrl = resolvedUrlOrNull(movie) ?: return@launch
+            val playUrl = if (jellyfin) movie.streamUrl else resolvedUrlOrNull(movie) ?: return@launch
             Log.d(TAG, "play movieId=${movie.id} profile=$pid startPositionMs=$startPositionMs")
             val pinKey = tv.own.owntv.core.player.enginePinKey(movie.sourceId, "MOVIE", movie.remoteId)
             player.play(
@@ -742,6 +747,7 @@ class MovieViewModel(
                 manifestType = movie.manifestType,
                 // Engine pins key on this, not on playUrl (a Stalker playUrl is minted per play).
                 contentKey = pinKey,
+                jellyfinSourceId = source?.id?.takeIf { jellyfin },
                 // A Stalker create_link URL dies before a long film ends; give the player a way to
                 // mint a fresh one instead of retrying the expired link. Null for M3U/Xtream, which also
                 // clears any provider the previous item left on the player.
@@ -772,9 +778,11 @@ class MovieViewModel(
         }
     }
 
-    suspend fun playByIdAsync(movieId: Long, startPositionMs: Long = 0): Boolean {
+    suspend fun playByIdAsync(movieId: Long, startPositionMs: Long = 0, onInternal: () -> Unit = {}): Boolean {
         val movie = movieDao.getById(movieId) ?: return false
         play(movie, startPositionMs)
+        if (!settings.externalPlayerMovies.first() || movie.drmConfig != null ||
+            tv.own.owntv.core.jellyfin.isJellyfinCatalogItem(movie.streamUrl)) onInternal()
         return true
     }
 

@@ -53,10 +53,10 @@ fun AddSourceChooserScreen(
         StageSettingRow(
             icon = OwnTVIcon.PENCIL,
             title = here,
-            desc = stringResource(R.string.settings_line_add_type_here),
+            desc = stringResource(R.string.setup_add_playlist_description),
             value = SettingValue.Opens(null),
             onClick = onManual,
-            help = SettingHelp(here, stringResource(R.string.settings_help_add_type_here), hints = hints),
+            help = SettingHelp(here, stringResource(R.string.setup_add_playlist_description), hints = hints),
         )
     }
 }

@@ -1240,6 +1240,17 @@ class SettingsViewModel(
         )
     }
 
+    fun addJellyfin(name: String, connection: tv.own.owntv.core.jellyfin.JellyfinClient.Connection) =
+        runImport { importer.jellyfin(connection, name) }
+
+    fun editJellyfin(id: Long, name: String, connection: tv.own.owntv.core.jellyfin.JellyfinClient.Connection? = null) {
+        viewModelScope.launch { sourceEditor.editJellyfin(id, name, connection) }
+    }
+
+    fun signOutJellyfin(id: Long) {
+        viewModelScope.launch { sourceEditor.signOutJellyfin(id) }
+    }
+
     // ---- "Test" on a saved playlist row ----
 
     /** Null while no test is on screen; [SourceTestUi.Running] while the call is in flight. */

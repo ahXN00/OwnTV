@@ -272,7 +272,7 @@ class ShellViewModel(
     init {
         // v4.3.0 — if the section the user is viewing becomes hidden (in either mode), jump to the first
         // still-visible browse item; if every browse item is hidden, fall back to Settings (always pinned).
-        // SEARCH and SETTINGS are never auto-redirected away from.
+        // Search, Files and the pinned destinations can stay open when the menu changes.
         visibleSections
             .onEach { visible ->
                 val current = _selectedSection.value
@@ -282,6 +282,7 @@ class ShellViewModel(
                 if (current in visible ||
                     current == MainSection.SETTINGS ||
                     current == MainSection.SEARCH ||
+                    current == MainSection.FILES ||
                     current == MainSection.MORE
                 ) {
                     return@onEach

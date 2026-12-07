@@ -89,7 +89,7 @@ Enter the app immediately. A status pill at the bottom shows progress.
 ```
 
 ### 🧭 The rail
-Search, Home, Live TV, TV Guide, Movies, Series, Downloads and **⋯ More**, with the logo at the top and
+Search, Home, Live TV, TV Guide, Movies, Series, Downloads, Files and **⋯ More**, with the logo at the top and
 your avatar at the bottom. **Left** from anything reaches it; **Right** always goes back to exactly the
 control you left. While something plays in the mini-player or in Audio mode, a **Now playing** item
 appears under the logo. With the mini-player open, **hold Back** from anywhere to jump into its
@@ -202,6 +202,42 @@ One HD" shows as "News One". **Also remove** takes your own words, separated by 
 the start or end of every name. Saving refreshes the playlist. Guide matching still uses the
 provider's names, channels you renamed in Customize keep your name, and favourites and history stay
 put. Switch it off and the next refresh brings the original names back.
+
+### Jellyfin
+
+OwnTV connects to a Jellyfin 10.10 or later server you already run; setting up the server itself is
+done in Jellyfin.
+
+**Where:** Settings → Sources & guide → Playlists → Add Source → **Jellyfin**
+
+Enter the server's address, then sign in with your Jellyfin username and password, or choose
+**Quick Connect** and enter the code it shows in Jellyfin on a device that is already signed in. You can
+also send the address, username and password from the Companion page and confirm the sign-in on the TV. OwnTV then lists the server's libraries; choose **Start Import**. The server joins your playlists.
+
+Select the server in the playlist switcher to browse and search its movie and series libraries. The
+playlist menu lets you rename, re-sync or sign out. Movies and episodes play in OwnTV and resume where
+you left off, in OwnTV or in Jellyfin; recently watched titles and finished episodes sync with the server.
+
+The server also appears in **Files** under the **Jellyfin** tab. Open **Jellyfin music** there to browse
+artists, albums and songs, with **Recently added**, **Recently played** and search. The player queues the
+album and uses Jellyfin's lyrics and artwork when the server has them.
+
+### WebDAV servers
+
+A WebDAV server — rclone, Nextcloud, a NAS — can be browsed in Files and used as a download
+destination. Setting up the share is done on the server; OwnTV only needs its address and an account.
+
+**Where:** Settings → Sources & guide → Playlists → **Add WebDAV server** · Downloads → **Download servers**
+
+Enter the WebDAV address (for example `https://server/dav`), an optional name, your username and
+password, then choose **Test connection**. Pick a folder — or create one with **New folder** — and
+choose **Use this folder**. A Jellyfin address cannot be used here: Jellyfin only plays.
+
+When you download a film or episode, **Download to** offers **This device** or one of your download
+servers. To see a finished file in Jellyfin, add the server folder it was saved to to a Jellyfin
+library. If the server is offline when a download starts, you can continue on this device or stop.
+
+For a backup that carries Jellyfin sign-in and the WebDAV password, select **Sources**, **Settings**, **History**, and **Resume** and set a backup password. The backup also carries the saved server and folder, plus resume and recent activity.
 
 ### 🗂️ Several playlists at once
 **Where:** the playlist pill in the top-right
@@ -767,7 +803,7 @@ switch channel rows between **Cards** and **On now** (an inline mini-guide).
 - **Widen on focus** — off by default; Docked + Compact only: the names slide out over the content while the rail has
   focus.
 - **Menu items** — **Dynamic** follows what the playlist has; **Static** lists Home, Live TV, TV
-  Guide, Movies, Series and Downloads so you tick each one. Search and More always stay.
+  Guide, Movies, Series, Downloads and Files so you tick each one. Search and More always stay.
 
 ---
 
@@ -800,7 +836,39 @@ Filters, rows with picture, time and progress; **Resume** or **Remove** per item
 history**.
 To stop the profile in use adding to it, turn off **Save watch history** (Live TV, Movies or Series).
 
+### 📁 Files
+
+Open **Files** in the sidebar to play your own videos and music, even without a playlist. Choose
+internal storage, a USB drive, or OwnTV's app storage. If shared storage is locked, choose **Grant
+full storage access** and enable OwnTV in Android's storage permission screen. Press Back to go up a folder.
+
+Choose **Grid** for larger thumbnails or **List** for filenames and file sizes. OwnTV remembers your
+view. The details panel follows the highlighted item and shows available media information, including
+duration, resolution and subtitles. Use the folder buttons to jump back to a storage location.
+
+Use **Search** to filter this folder. Folder cards show how many playable files and folders they contain.
+Open **Actions** or long-press a file to open it in an external player, see its info, or delete it after
+confirming. Your profile remembers unfinished files on this device for 90 days. Choose **Resume** or
+**Start over** when you open one. A video picks up subtitles with the same base filename.
+
+Select a song to open the full-screen music player and queue the music in that folder. Open **Lyrics**,
+**Up next**, or **Info** with the remote. Use Left and Right on the seek bar, or select a timed lyric
+to jump to that line. **Shuffle** changes the queue order and **Repeat** cycles through off, all,
+and one. Press Back to keep playing from the top bar, then **Expand** to return. After a minute
+without remote input, the screen switches to ambient mode while music plays. Press any key to wake it.
+
+Files always has a **This device** tab; a **Jellyfin** tab appears once a Jellyfin server is added and a
+**WebDAV** tab once a WebDAV server is saved (see **Jellyfin** and **WebDAV servers** above). **Manage
+folders** lists the folders you added to Files; until you add one, each tab opens at the top of the
+storage or server. Choose **Add folder**, pick **This device**, **Jellyfin** or **WebDAV** and the
+server, then tick the folders you want — **Select all** ticks every folder in the list — and choose
+**Add folders**, or open a folder and choose **Add this folder**.
+
+To use only lyrics and covers from your files, turn off **Find lyrics online** and **Find album
+covers online** in **Settings → Content & metadata**.
+
 ### 📥 Downloads
+
 **Where:** the rail → Downloads
 Tabs **Recordings / Movies / Series** with counts, opening on Recordings; the title shows the storage's name and free space,
 and the folder the tab saves to sits under **Download folder**. Rows are grouped **Downloading** and
