@@ -260,6 +260,8 @@ in with your own OpenSubtitles account and are subject to their terms and downlo
 
 <img src="extras/partner-logos/theintrodb_logo.svg" alt="TheIntroDB" height="120">
 
+**Lyrics and album art** are provided by [LRCLIB](https://lrclib.net/), [MusicBrainz](https://musicbrainz.org/) and the [Cover Art Archive](https://coverartarchive.org/).
+
 Skip times for intros, recaps, end credits and previews come from [TheIntroDB](https://theintrodb.org/),
 a free database built by its community — anyone can add the times a title is still missing there. The
 TheIntroDB logo is the project's own artwork, used unchanged under CC BY-SA 4.0.

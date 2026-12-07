@@ -940,7 +940,7 @@ class SeriesViewModel(
         }
     }
 
-    suspend fun playFromHomeAsync(seriesId: Long, episodeId: Long, startPositionMs: Long = 0): Boolean {
+    suspend fun playFromHomeAsync(seriesId: Long, episodeId: Long, startPositionMs: Long = 0, onInternal: () -> Unit = {}): Boolean {
         val episode = seriesDao.getEpisodeById(episodeId) ?: return false
         val showId = if (seriesId > 0) seriesId else episode.seriesId
         val show = seriesDao.getSeriesById(showId) ?: return false
@@ -951,6 +951,8 @@ class SeriesViewModel(
         val queue = seriesDao.episodesBySeries(show.id).first().sortedWith(tv.own.owntv.core.content.EpisodeOrder.episodes)
         if (queue.isEmpty()) return false
         playEpisodeQueue(show, queue, episode, startPositionMs)
+        if (!settings.externalPlayerSeries.first() || episode.drmConfig != null ||
+            tv.own.owntv.core.jellyfin.isJellyfinCatalogItem(episode.streamUrl)) onInternal()
         return true
     }
 
@@ -975,6 +977,7 @@ class SeriesViewModel(
     /** Stalker episodes resolve to a real URL at play time (create_link, series=<ep>); anything else
      *  returns streamUrl as-is. Null = resolve failed — the caller should not start playback. */
     private suspend fun resolvedEpisodeUrlOrNull(episode: EpisodeEntity): String? {
+        if (tv.own.owntv.core.jellyfin.isJellyfinCatalogItem(episode.streamUrl)) return null
         val show = seriesDao.getSeriesById(episode.seriesId)
         val source = show?.let { sourceDao.getById(it.sourceId) }
         if (!streamUrlResolver.needsResolve(source)) return episode.streamUrl
@@ -1023,6 +1026,7 @@ class SeriesViewModel(
     }
 
     fun playEpisodeQueue(show: SeriesEntity, queue: List<EpisodeEntity>, episode: EpisodeEntity, startPositionMs: Long = 0) {
+        val jellyfin = tv.own.owntv.core.jellyfin.isJellyfinCatalogItem(episode.streamUrl)
         _openedSeries.value = show
         _playingSeries.value = show
         _lastPlayedEpisodeId.value = episode.id
@@ -1035,7 +1039,7 @@ class SeriesViewModel(
             // A protected item cannot go to an external player: no standard intent extra
             // carries a licence URL, so the other app would open it and fail on the first segment.
             // Play it here instead, where the licence request can actually be made.
-            if (settings.externalPlayerSeries.first() && episode.drmConfig == null) {
+            if (!jellyfin && settings.externalPlayerSeries.first() && episode.drmConfig == null) {
                 Log.d(TAG, "playEpisodeQueue seriesId=${show.id} episodeId=${episode.id} -> external player")
                 val url = resolvedEpisodeUrlOrNull(episode) ?: return@launch
                 val source = sourceDao.getById(show.sourceId)
@@ -1092,6 +1096,7 @@ class SeriesViewModel(
                         httpHeaders = tv.own.owntv.core.settings.SourceOverrides.headersWithReferer(ep.httpHeaders, source),
                         drmConfig = ep.drmConfig,
                         manifestType = ep.manifestType,
+                        jellyfinSourceId = source?.id?.takeIf { jellyfin },
                     )
                 },
                 startIndex = startIndex,

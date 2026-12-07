@@ -61,6 +61,9 @@ class SetupViewModel(
     val state: StateFlow<SourceImporter.ImportState> = importer.state
     val progress = importer.progress
 
+    fun startJellyfin(name: String, connection: tv.own.owntv.core.jellyfin.JellyfinClient.Connection) =
+        runImport { importer.jellyfin(connection, name) }
+
     // Semi-auto EPG: after the first playlist imports, offer a one-tap guide sync (with a live count) if it
     // has a guide feed.
     private var pendingEpgSource: SourceEntity? = null

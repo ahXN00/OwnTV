@@ -9,7 +9,10 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
@@ -34,6 +37,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +53,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -57,6 +62,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import androidx.tv.material3.Text
@@ -75,6 +82,9 @@ import tv.own.owntv.ui.theme.mpx
 import tv.own.owntv.ui.theme.stageAccent
 import tv.own.owntv.ui.theme.stageText
 import tv.own.owntv.R
+import org.koin.compose.koinInject
+import tv.own.owntv.core.files.AudioTags
+import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.core.i18n.HorizontalDirection
 import tv.own.owntv.core.i18n.horizontalDirection
 import tv.own.owntv.ui.components.OwnTVIcon
@@ -122,6 +132,20 @@ fun AudioNowPlayingBar(
     val isPlaying by player.isPlaying.collectAsStateWithLifecycle()
     val meta by player.currentMeta.collectAsStateWithLifecycle()
     val volume by player.volume.collectAsStateWithLifecycle()
+    val audioFile = meta.localFile?.takeIf { meta.kind == MediaKind.AUDIO }
+    val track = meta.jellyfinTrack
+    val localAudio = audioFile != null || track != null
+    val http = koinInject<okhttp3.OkHttpClient>()
+    val onlineCovers by koinInject<SettingsRepository>().onlineCovers.collectAsStateWithLifecycle(null)
+    val details by produceState<AudioTags?>(null, audioFile, track) {
+        value = (player as? OwnTVPlayer)?.audioTags(meta)
+    }
+    val artwork by produceState<Bitmap?>(null, audioFile, track, details, onlineCovers) {
+        value = null
+        value = (player as? OwnTVPlayer)?.audioArtwork(meta, details, onlineCovers == true, http)
+    }
+    val palette = LocalStagePalette.current
+    val muted = volume <= 0
     // Held as State and read only by the time label and the hairline's draw lambda, so the
     // once-a-second tick does not recompose the whole bar.
     val positionState = player.position.collectAsStateWithLifecycle()
@@ -141,13 +165,14 @@ fun AudioNowPlayingBar(
     val slotCount = 7
     val requesters = remember { List(slotCount) { FocusRequester() } }
     val seekable = !isLive && duration > 0L
-    val canBack = if (isLive) canPrev else seekable
-    val canForward = if (isLive) canNext else seekable
-    val enabled = booleanArrayOf(canBack, true, canForward, onToggleFavorite != null, true, true, true)
+    val skipsTracks = isLive || localAudio
+    val canBack = if (skipsTracks) canPrev else seekable
+    val canForward = if (skipsTracks) canNext else seekable
+    val enabled = booleanArrayOf(canBack, true, canForward, !localAudio && onToggleFavorite != null, true, true, true)
     val navSlots = (0 until slotCount).filter { enabled[it] }
     var focusedSlot by remember { mutableIntStateOf(1) } // play by default
 
-    val expanded = (hasFocus || active) && focusable
+    val expanded = localAudio || (hasFocus || active) && focusable
     val hasTime = !isLive && duration > 0L
 
     fun moveFocus(dir: Int) {
@@ -219,7 +244,13 @@ fun AudioNowPlayingBar(
                 Modifier
                     .height(76.mpx)
                     .then(
-                        if (active) {
+                        if (localAudio) {
+                            val shape = RoundedCornerShape(17.mpx)
+                            Modifier.background(palette.glassTint, shape).border(
+                                if (hasFocus) 2.mpx else 1.mpx,
+                                if (hasFocus) accent.focus else palette.ink.copy(alpha = 0.10f), shape,
+                            )
+                        } else if (active) {
                             Modifier.stageGlass(r, overContent = true).drawBehind { drawInnerRing(accent.accent, 2.mpx.toPx(), r.toPx()) }
                         } else {
                             // The FX sweep is translucent; the glass under it keeps the text readable over a wallpaper.
@@ -238,23 +269,27 @@ fun AudioNowPlayingBar(
                         .background(if (logo.isNullOrBlank()) accent.accent.copy(alpha = 0.16f) else Color.White),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (!logo.isNullOrBlank()) {
+                    val cover = artwork
+                    if (cover != null && localAudio) {
+                        Image(cover.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    } else if (!logo.isNullOrBlank()) {
                         AsyncImage(model = logo, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize().padding(6.mpx))
                     } else {
                         Equalizer(playing = isPlaying, color = accent.accent, modifier = Modifier.size(22.mpx, 18.mpx))
                     }
                 }
                 Column(Modifier.width(260.mpx)) {
-                    Text(
-                        meta.title ?: "",
-                        style = stageText(19, 700),
-                        color = StageColors.Text,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.fillMaxWidth().then(
-                            if (hasFocus) Modifier.basicMarquee(iterations = Int.MAX_VALUE) else Modifier,
-                        ),
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.mpx)) {
+                        Text(
+                            details?.title ?: meta.title.orEmpty(), style = stageText(19, 700),
+                            color = StageColors.Text,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false).then(
+                                if (hasFocus) Modifier.basicMarquee(iterations = Int.MAX_VALUE) else Modifier,
+                            ),
+                        )
+                        if (localAudio) Equalizer(isPlaying, accent.accent, Modifier.size(16.mpx, 12.mpx))
+                    }
                     Spacer(Modifier.height(3.mpx))
                     // The station line: what is playing, then LIVE; or how far through a recording you are.
                     // The dot between them is drawn, not typed, so it needs no separator string.
@@ -266,7 +301,21 @@ fun AudioNowPlayingBar(
                             }
                             LiveRow()
                         } else if (hasTime) {
+                            if (localAudio) details?.artist?.let { artist ->
+                                Text(artist, style = stageText(14, 500), color = StageColors.Muted,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                                StationDot(StageColors.Muted)
+                            }
                             TimeLabel({ positionState.value }, duration)
+                        }
+                    }
+                    if (localAudio && hasTime) {
+                        val trackColor = palette.ink.copy(alpha = 0.12f)
+                        Canvas(Modifier.padding(top = 5.mpx).fillMaxWidth().height(3.mpx)) {
+                            val fraction = (positionState.value.toFloat() / duration).coerceIn(0f, 1f)
+                            val corners = CornerRadius(size.height / 2)
+                            drawRoundRect(trackColor, cornerRadius = corners)
+                            drawRoundRect(accent.accent, size = Size(size.width * fraction, size.height), cornerRadius = corners)
                         }
                     }
                 }
@@ -275,28 +324,31 @@ fun AudioNowPlayingBar(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.mpx),
                 ) {
-                    AudioBtn(0, if (isLive) OwnTVIcon.SKIP_PREVIOUS else OwnTVIcon.SEEK_BACK, active && enabled[0], enabled[0], requesters, { focusedSlot = it }) {
-                        if (isLive) onPrev() else player.seekBy(-seekStep)
+                    AudioBtn(0, if (skipsTracks) OwnTVIcon.SKIP_PREVIOUS else OwnTVIcon.SEEK_BACK, active && enabled[0], enabled[0], requesters, { focusedSlot = it }, musicStyle = localAudio) {
+                        if (skipsTracks) onPrev() else player.seekBy(-seekStep)
                     }
                     // Play/pause leads the row: one step bigger, on its own white-10% disc.
-                    AudioBtn(1, if (isPlaying) OwnTVIcon.PAUSE else OwnTVIcon.PLAY, active, true, requesters, { focusedSlot = it }, big = true) { player.togglePlayPause() }
-                    AudioBtn(2, if (isLive) OwnTVIcon.SKIP_NEXT else OwnTVIcon.SEEK_FORWARD, active && enabled[2], enabled[2], requesters, { focusedSlot = it }) {
-                        if (isLive) onNext() else player.seekBy(seekStep)
+                    AudioBtn(1, if (isPlaying) OwnTVIcon.PAUSE else OwnTVIcon.PLAY, active, true, requesters, { focusedSlot = it }, big = true, musicStyle = localAudio) { player.togglePlayPause() }
+                    AudioBtn(2, if (skipsTracks) OwnTVIcon.SKIP_NEXT else OwnTVIcon.SEEK_FORWARD, active && enabled[2], enabled[2], requesters, { focusedSlot = it }, musicStyle = localAudio) {
+                        if (skipsTracks) onNext() else player.seekBy(seekStep)
                     }
                     // The heart keeps its coral wherever it appears in the app, so one colour still
                     // means "favourite" here as it does on a poster.
-                    AudioBtn(3, OwnTVIcon.FAVORITE, active && enabled[3], enabled[3], requesters, { focusedSlot = it }, favorite = favorite) {
+                    if (!localAudio) AudioBtn(3, OwnTVIcon.FAVORITE, active && enabled[3], enabled[3], requesters, { focusedSlot = it }, favorite = favorite) {
                         onToggleFavorite?.invoke()
                     }
-                    AudioBtn(4, if (volume <= 0) OwnTVIcon.VOLUME_MUTE else OwnTVIcon.VOLUME_HIGH, active, true, requesters, { focusedSlot = it }) { player.toggleMute() }
-                    AudioBtn(5, OwnTVIcon.EXPAND, active, true, requesters, { focusedSlot = it }, onClick = onExpand)
+                    AudioBtn(4, if (muted) OwnTVIcon.VOLUME_MUTE else OwnTVIcon.VOLUME_HIGH,
+                        active, true, requesters, { focusedSlot = it }, musicStyle = localAudio,
+                        description = stringResource(if (muted) R.string.player_unmute else R.string.player_mute),
+                        onClick = player::toggleMute)
+                    AudioBtn(5, OwnTVIcon.EXPAND, active, true, requesters, { focusedSlot = it }, musicStyle = localAudio, onClick = onExpand)
                     // Close stops Audio Mode altogether. Back only leaves the focus trap — the two
                     // used to be the same key, which is why there was no way to end a session here.
-                    AudioBtn(6, OwnTVIcon.CLOSE, active, true, requesters, { focusedSlot = it }, onClick = onClose)
+                    AudioBtn(6, OwnTVIcon.CLOSE, active, true, requesters, { focusedSlot = it }, musicStyle = localAudio, onClick = onClose)
                 }
             }
             // The progress hairline along the card's bottom edge (recordings only), inset 22.
-            if (hasTime) {
+            if (hasTime && !localAudio) {
                 val lineColor = accent.accent
                 val track = StageColors.Ink.copy(alpha = 0.12f)
                 Box(
@@ -433,6 +485,8 @@ private fun AudioBtn(
     big: Boolean = false,
     /** The favourite heart: coral and solid while the item is a favourite. */
     favorite: Boolean = false,
+    musicStyle: Boolean = false,
+    description: String? = null,
     onClick: () -> Unit,
 ) {
     val a = stageAccent
@@ -444,17 +498,23 @@ private fun AudioBtn(
         modifier = Modifier
             .size(d)
             .alpha(if (enabled) 1f else 0.35f)
+            .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier)
             .focusRequester(requesters[slot])
             .onFocusChanged { if (it.isFocused) onFocused(slot) }
             .focusProperties { canFocus = focusable && enabled },
         // `.audc .ab.big`: ink 10% (8% in light).
-        idle = if (big) Modifier.background(StageColors.Ink.copy(alpha = if (LocalStagePalette.current.isLight) 0.08f else 0.10f), CircleShape) else Modifier,
+        idle = when {
+            musicStyle -> Modifier.background(if (big) a.accent else StageColors.Ink.copy(alpha = 0.10f), CircleShape)
+            big -> Modifier.background(StageColors.Ink.copy(alpha = if (LocalStagePalette.current.isLight) 0.08f else 0.10f), CircleShape)
+            else -> Modifier
+        },
         contentAlignment = Alignment.Center,
     ) { focused ->
         OwnTVIcon(
             icon,
             tint = when {
                 focused -> a.onAccent
+                musicStyle -> if (big) a.onAccent else StageColors.Text
                 favorite -> colors.favorite
                 else -> stageTone(Color(0xFFE6EEEA), StageColors.ItemText)
             },

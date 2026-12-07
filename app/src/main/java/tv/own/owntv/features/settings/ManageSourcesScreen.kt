@@ -64,9 +64,14 @@ import tv.own.owntv.ui.components.OwnTVSpinner
 
 /** List / add / re-sync / delete the active profile's IPTV sources. */
 @Composable
-fun ManageSourcesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun ManageSourcesScreen(onBack: () -> Unit, modifier: Modifier = Modifier, startOnAdd: Boolean = false) {
     val vm: SettingsViewModel = koinViewModel()
-    val sources by vm.sources.collectAsStateWithLifecycle()
+    val allSources by vm.sources.collectAsStateWithLifecycle()
+    // Online playlists first, then the home servers: the order the page shows its two groups in.
+    val sources = remember(allSources) { allSources.sortedBy { it.type == SourceType.JELLYFIN } }
+    val destination = org.koin.compose.koinInject<tv.own.owntv.core.download.DownloadDestination>()
+    val webdav by destination.servers.collectAsStateWithLifecycle()
+    val locale = androidx.compose.ui.text.intl.Locale.current.platformLocale
     val importState by vm.importState.collectAsStateWithLifecycle()
     val progress by vm.progress.collectAsStateWithLifecycle()
     val playlistAutoRefresh by vm.playlistAutoRefresh.collectAsStateWithLifecycle()
@@ -79,7 +84,7 @@ fun ManageSourcesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val defaultPlaylistName = stringResource(R.string.setup_name_default_playlist)
     val defaultPortalName = stringResource(R.string.setup_default_portal)
 
-    var showAdd by remember { mutableStateOf(false) }
+    var showAdd by remember { mutableStateOf(startOnAdd) }
     // Within "Add source": null = the Remote|Manual chooser, else the chosen path.
     var addMode by remember { mutableStateOf<AddMode?>(null) }
     var editingSource by remember { mutableStateOf<SourceEntity?>(null) }
@@ -173,6 +178,8 @@ fun ManageSourcesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             val src = editingSource!!
             AddSourceScreen(
                 initial = src,
+                onStartJellyfin = { name, connection -> vm.editJellyfin(src.id, name, connection); editingSource = null },
+                onRenameJellyfin = { name -> vm.editJellyfin(src.id, name); editingSource = null },
                 initialAutoRefresh = playlistAutoRefresh[src.id] ?: PlaylistRefresh.OFF,
                 initialIsDefault = src.id == defaultId,
                 onStartXtream = { n, server, u, p, ua, ref, epg, autoRefresh, live, movies, series, isDefault, preferHls, catchupPreferHls ->
@@ -224,6 +231,7 @@ fun ManageSourcesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         modifier = Modifier,
                     )
                     AddMode.MANUAL -> AddSourceScreen(
+                        onStartJellyfin = vm::addJellyfin,
                         onStartXtream = { n, server, u, p, ua, ref, epg, autoRefresh, live, movies, series, isDefault, preferHls, catchupPreferHls ->
                             vm.addXtream(n.ifBlank { defaultIptvName }, server, u, p, ua, epg, autoRefresh, live, movies, series, isDefault, preferHls, catchupPreferHls, httpReferer = ref)
                         },
@@ -311,10 +319,18 @@ fun ManageSourcesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         icon = tv.own.owntv.ui.components.OwnTVIcon.ADD, boxed = true,
                         modifier = Modifier.focusRequester(addFocus),
                     )
+                    tv.own.owntv.ui.stage.StageTool(
+                        stringResource(R.string.settings_sources_add_webdav), onClick = { destination.addServer() },
+                        icon = tv.own.owntv.ui.components.OwnTVIcon.NETWORK, boxed = true,
+                    )
                 },
             ) {
-                if (sources.isEmpty()) StageSettingsNote(stringResource(R.string.settings_sources_empty), null)
+                if (sources.isEmpty() && webdav.isEmpty()) StageSettingsNote(stringResource(R.string.settings_sources_empty), null)
+                val homeLabel = stringResource(R.string.settings_sources_home).uppercase(locale)
                 sources.forEachIndexed { index, source ->
+                    val home = source.type == SourceType.JELLYFIN
+                    if (index == 0 && !home) tv.own.owntv.ui.stage.StageGroupLabel(stringResource(R.string.settings_sources_online).uppercase(locale))
+                    if (home && sources.getOrNull(index - 1)?.type != SourceType.JELLYFIN) tv.own.owntv.ui.stage.StageGroupLabel(homeLabel)
                     val isDefault = source.id == defaultId
                     val counts by remember(source.id) { vm.contentCounts(source.id) }.collectAsStateWithLifecycle(null)
                     val syncState by remember(source.id) { vm.syncState(source.id) }.collectAsStateWithLifecycle(CatalogSyncState.Idle)
@@ -339,8 +355,21 @@ fun ManageSourcesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         onTest = { contextId = source.id; contextIndex = index; vm.testSource(source) },
                         onResync = { contextId = source.id; contextIndex = index; resyncChoice = source },
                         onCleanNames = { contextId = source.id; contextIndex = index; nameCleanup = source },
+                        onSignOut = { vm.signOutJellyfin(source.id) },
                         onCancelSync = { contextId = source.id; contextIndex = index; vm.cancelResync(source) },
                         onDelete = { contextId = source.id; contextIndex = index; confirmDelete = source },
+                    )
+                }
+                // WebDAV servers: the same list as Downloads › Download servers, edited in the same form.
+                if (webdav.isNotEmpty() && sources.none { it.type == SourceType.JELLYFIN }) tv.own.owntv.ui.stage.StageGroupLabel(homeLabel)
+                webdav.forEach { server ->
+                    StageSettingRow(
+                        icon = OwnTVIcon.NETWORK,
+                        title = server.title,
+                        desc = listOfNotNull(stringResource(R.string.setup_webdav), server.root.substringAfter("://").takeIf { it != server.title },
+                            stringResource(R.string.settings_sources_webdav_use)).joinToString(stringResource(R.string.settings_sources_details_separator)),
+                        value = SettingValue.Action(stringResource(R.string.common_edit)),
+                        onClick = { destination.edit(server) },
                     )
                 }
             }
@@ -410,6 +439,7 @@ private fun SourceRow(
     onTest: () -> Unit,
     onResync: () -> Unit,
     onCleanNames: () -> Unit,
+    onSignOut: () -> Unit,
     onCancelSync: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -420,6 +450,7 @@ private fun SourceRow(
             SourceType.XTREAM -> R.string.settings_sources_type_xtream
             SourceType.M3U -> R.string.settings_sources_type_m3u
             SourceType.STALKER -> R.string.settings_sources_type_stalker
+            SourceType.JELLYFIN -> R.string.setup_jellyfin
             SourceType.LOCAL_BACKUP -> R.string.settings_sources_backup
         },
         source.url,
@@ -441,17 +472,18 @@ private fun SourceRow(
         else -> null
     }
     val back = rowFocus ?: remember { FocusRequester() }
-    val actions = if (isDeleting) emptyList() else listOf(
+    val actions = if (isDeleting) emptyList() else listOfNotNull(
         // Re-sync first, the action used most, as on the phone. A stray press only opens its choice dialog.
         StageAction(
             OwnTVIcon.REFRESH,
             stringResource(if (syncState.isActive) R.string.settings_sources_cancel else R.string.settings_sources_resync),
             if (syncState.isActive) onCancelSync else onResync,
         ),
-        StageAction(OwnTVIcon.PENCIL, stringResource(R.string.settings_sources_edit), onEdit),
+        StageAction(OwnTVIcon.PENCIL, stringResource(if (source.type == SourceType.JELLYFIN && source.password == null) R.string.jellyfin_sign_in else R.string.settings_sources_edit), onEdit),
         // "Info", not "Test": the expensive measurement lives behind Re-test inside the popup.
         StageAction(OwnTVIcon.INFO, stringResource(R.string.settings_sources_info), onTest),
-        StageAction(OwnTVIcon.SPARKLE, stringResource(R.string.settings_sources_clean_names), onCleanNames),
+        if (source.type != SourceType.JELLYFIN) StageAction(OwnTVIcon.SPARKLE, stringResource(R.string.settings_sources_clean_names), onCleanNames) else null,
+        if (source.type == SourceType.JELLYFIN && source.password != null) StageAction(OwnTVIcon.CLOSE, stringResource(R.string.jellyfin_sign_out), onSignOut) else null,
         StageAction(OwnTVIcon.TRASH, stringResource(R.string.settings_sources_delete), onDelete, danger = true),
     )
     StageSettingRow(
@@ -504,7 +536,7 @@ private fun CatalogSyncState.Syncing.countsLabel(sourceType: SourceType, stored:
             moviesActive = false,
             seriesActive = false,
         )
-        SourceType.XTREAM -> SyncProgressCounts(
+        SourceType.XTREAM, SourceType.JELLYFIN -> SyncProgressCounts(
             live = live,
             movies = movies,
             series = series,

@@ -9,7 +9,17 @@
 
 ## v5.2.3 — unreleased
 
+**Database v58**
+
 ### ✨ New features
+- **🎵 Music player with lyrics, album covers, shuffle and repeat**
+- **Local file resume, folder search and file deletion**
+- **📁 Files section for local video and audio, including USB storage**
+- **Grid and List views in Files**, with thumbnails and details for the selected file
+- **Connect to Jellyfin and browse its movie and series libraries**
+- **Jellyfin movie and episode playback with synced resume and watched status**
+- **Jellyfin music, server lyrics, and intro and credits markers**
+- **Local or WebDAV server destinations for movie and episode downloads**
 - **⏭️ Skip intro, recap, end credits and preview, from TheIntroDB**
 - **🎬 Next-episode countdown starts with the end credits**
 - **🔑 Settings › Content & metadata › TheIntroDB, with an optional API key**

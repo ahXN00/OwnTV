@@ -54,6 +54,8 @@ class DownloadsViewModel(
     private val metadata: tv.own.owntv.core.metadata.MetadataRepository,
     tracker: tv.own.owntv.core.download.DownloadActivityTracker,
     private val playingFiles: PlayingFileCategory,
+    /** Where a download resumes and which Jellyfin server it reports to: core's rule, as on the phone. */
+    private val downloadPlayback: tv.own.owntv.core.download.DownloadPlayback,
 ) : ViewModel() {
 
     /** What playing does to a running download on a one-stream playlist (the Downloads screen's tool). */
@@ -203,19 +205,22 @@ class DownloadsViewModel(
 
     /** Play a completed download from its local file. */
     fun play(download: DownloadEntity) {
-        val path = download.filePath ?: return
+        val path = download.filePath?.takeUnless { tv.own.owntv.core.download.isServerDownload(it) } ?: return
         _lastPlayedId.value = download.id
         viewModelScope.launch {
             // External player (global toggle): share the downloaded file with an external app via its
             // FileProvider URI. Otherwise play it in the built-in player.
             val pid = settings.activeProfileId.first()
             if (!isDownloadAllowed(download, pid)) return@launch
-            if (settings.externalPlayerFor(download.mediaType).first()) {
+            val start = downloadPlayback.start(pid, download.mediaType, download.itemId)
+            // A Jellyfin download plays here, where its watched state can be reported back to the server.
+            if (start.jellyfinSourceId == null && settings.externalPlayerFor(download.mediaType).first()) {
                 externalPlayerLauncher.launch(path, download.title)
                 return@launch
             }
             playingFiles.started(path, categoryOf(download))
-            player.play(path, title = download.title, isLive = false)
+            player.play(path, title = download.title, isLive = false, startPositionMs = start.startPositionMs,
+                jellyfinSourceId = start.jellyfinSourceId, jellyfinOfflineUri = start.jellyfinUri)
             setSubtitleContext(download, path)
         }
     }
