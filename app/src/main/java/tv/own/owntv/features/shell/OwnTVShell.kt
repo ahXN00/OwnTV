@@ -2031,6 +2031,7 @@ fun OwnTVShell(
                     tv.own.owntv.features.epg.ProgrammeDayPage(
                         vm = epgVm,
                         channel = ch,
+                        showNumber = directTuneEnabled,
                         focusStartMs = archiveFocusMs,
                         startDay = -1,
                         onWatch = { if (timeshifted || catchupActive) liveVm.goToLive() },

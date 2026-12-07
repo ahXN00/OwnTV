@@ -91,6 +91,7 @@
 - **🔐 Pause and rewind works on AES-128 encrypted HLS channels**
 - **📺 Continue chip and "Last channel" no longer show a channel from a deleted playlist**
 - **🏷️ Player: the info line at the top stays on one line (no more "STERE/O")**
+- **🔢 Channel numbers off also hides them in the TV Guide, the Live TV preview, Search and channel menus**
 
 ## v5.2.2 — 2026-11-09
 
