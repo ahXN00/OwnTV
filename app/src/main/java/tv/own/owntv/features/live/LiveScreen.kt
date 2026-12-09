@@ -1533,7 +1533,7 @@ internal fun EpgOffsetDialog(
     onSet: (Int?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var minutes by remember { mutableStateOf(currentMinutes ?: globalMinutes) }
+    var minutes by remember { mutableIntStateOf(currentMinutes ?: globalMinutes) }
     val valueFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { kotlinx.coroutines.delay(60); runCatching { valueFocus.requestFocus() } }
     tv.own.owntv.ui.stage.StagePopup(

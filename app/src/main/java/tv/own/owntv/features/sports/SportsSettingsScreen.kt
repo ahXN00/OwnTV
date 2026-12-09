@@ -2,6 +2,7 @@ package tv.own.owntv.features.sports
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -265,7 +266,7 @@ private fun LeaguePicker(vm: SportsSettingsViewModel, c: SportsConfig, rowsFocus
     val leaguesFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     // The leagues pane is ordered once per sport (and after a Move), not on every switch: a league that
     // jumped to the top when switched on took the focus with it.
-    var orderVersion by remember { mutableStateOf(0) }
+    var orderVersion by remember { mutableIntStateOf(0) }
     // A saved Move re-orders the pane once the new order has reached the settings (the save is async).
     var reorderPending by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(c.leagues) { if (reorderPending) { reorderPending = false; orderVersion++ } }

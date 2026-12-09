@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -182,7 +183,7 @@ fun AddSourceScreen(
     val settings: SettingsRepository = koinInject()
     val profileDao: ProfileDao = koinInject()
     val scope = rememberCoroutineScope()
-    var hideNewCatsProfile by remember { mutableStateOf(-1L) }
+    var hideNewCatsProfile by remember { mutableLongStateOf(-1L) }
     LaunchedEffect(Unit) {
         val preferred = settings.activeProfileId.first()
         hideNewCatsProfile = profileDao.resolveExistingProfileId(preferred) ?: -1L

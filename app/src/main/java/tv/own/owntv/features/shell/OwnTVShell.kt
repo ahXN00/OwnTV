@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
@@ -654,10 +655,12 @@ fun OwnTVShell(
      * Turn the channel on screen into tile 1 of the grid, with [extra] filling the tiles after it.
      *
      * The fullscreen stream is stopped first, always: tile 1 opens an engine of its own, and a
-     * playlist that allows two streams would otherwise be asked for three.
+     * playlist that allows two streams would otherwise be asked for three. The live tune goes with
+     * it — a tune still opening, or a ladder that sees its engine stop, would start one behind the grid.
      */
     val openMultiview = { first: tv.own.owntv.core.database.entity.ChannelEntity?,
                           extra: List<tv.own.owntv.core.database.entity.ChannelEntity> ->
+        liveVm.clearLiveOnExo()
         liveVm.previewEngine.stop()
         player.stop()
         val state = tv.own.owntv.features.multiview.MultiviewState(
@@ -857,7 +860,7 @@ fun OwnTVShell(
     // player is full screen, else the row under the cursor (the Live list's preview follows it, and the
     // film and show lists keep theirs). Each says what it did, since a key press has no menu to show it.
     val context = androidx.compose.ui.platform.LocalContext.current
-    val shortcutRes = context.resources
+    val shortcutRes = androidx.compose.ui.platform.LocalResources.current
     val shortcutSection = if (playerMode == PlayerMode.FULLSCREEN) zapSource else selectedSection
     val favoriteByShortcut: () -> Unit = {
         val full = playerMode == PlayerMode.FULLSCREEN
@@ -1075,7 +1078,7 @@ fun OwnTVShell(
     val backDispatcher = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     var backHoldJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var backLongFired by remember { mutableStateOf(false) }
-    var shortcutKeyCode by remember { mutableStateOf(android.view.KeyEvent.KEYCODE_UNKNOWN) }
+    var shortcutKeyCode by remember { mutableIntStateOf(android.view.KeyEvent.KEYCODE_UNKNOWN) }
     var shortcutLongFired by remember { mutableStateOf(false) }
     var shortcutHoldJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val longPressBackArmed = playerMode == PlayerMode.MINI && !showExit && !showAvatarPicker && !showPlaylistPicker

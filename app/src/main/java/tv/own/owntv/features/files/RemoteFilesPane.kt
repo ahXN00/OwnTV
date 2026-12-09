@@ -112,7 +112,7 @@ internal fun remoteRoots(kind: FilePlaceKind, places: FilePlaces, jellyfin: List
 
 /** Where a remote tab is. Files is dropped while a file plays, so this lives as long as the app, not the screen. */
 private class RemoteSpot {
-    var rootIndex by mutableStateOf(-1)
+    var rootIndex by mutableIntStateOf(-1)
     var trail by mutableStateOf(listOf<Pair<String, String>>())
     var focusedPath by mutableStateOf<String?>(null)
 }

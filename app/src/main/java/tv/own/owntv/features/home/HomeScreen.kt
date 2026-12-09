@@ -212,8 +212,8 @@ fun HomeScreen(
     var inRows by remember { mutableStateOf(false) }
     val rowFirstFocusRequesters = remember { HomeRow.entries.associateWith { FocusRequester() } }
     // A Keep watching card plays its preview only after 3 s of continuous focus (the dwell below).
-    var previewIndex by remember { mutableStateOf(-1) }
-    var focusedHeroIndex by remember { mutableStateOf(-1) }
+    var previewIndex by remember { mutableIntStateOf(-1) }
+    var focusedHeroIndex by remember { mutableIntStateOf(-1) }
     val orderedRows = state.config.visibleOrder
     val heroVisible = HomeRow.HERO in orderedRows
     val hasNonHeroContent = orderedRows.any { it != HomeRow.HERO && rowHasData(it, state, sportsCards.size) }

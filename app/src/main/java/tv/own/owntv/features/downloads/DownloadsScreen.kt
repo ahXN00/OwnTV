@@ -31,6 +31,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -189,7 +191,7 @@ fun DownloadsScreen(
 
     // A deleted row takes its focus with it: move to the row that now sits in its place.
     var actedId by remember { mutableStateOf<Long?>(null) }
-    var actedIndex by remember { mutableStateOf(-1) }
+    var actedIndex by remember { mutableIntStateOf(-1) }
     LaunchedEffect(listIds) {
         val id = actedId ?: return@LaunchedEffect
         if (id in listIds) return@LaunchedEffect
@@ -207,7 +209,7 @@ fun DownloadsScreen(
     // then falls to the tabs. Put it back on that row — only when focus left the list at that very moment.
     var lastFocusedId by remember { mutableStateOf<Long?>(null) }
     var listFocused by remember { mutableStateOf(false) }
-    var listFocusLostAt by remember { mutableStateOf(0L) }
+    var listFocusLostAt by remember { mutableLongStateOf(0L) }
     val focusedGroup = lastFocusedId?.let { id ->
         if (tab == DownloadsTab.RECORDINGS) recordings.firstOrNull { it.id == id }?.status
         else downloads.firstOrNull { it.id == id }?.let { it.status == DownloadStatus.COMPLETED }

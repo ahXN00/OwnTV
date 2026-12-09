@@ -290,7 +290,7 @@ private fun SeriesGrid(
     // un-Favourite while on the Favorites category), it's gone from the paged list, so we re-focus the
     // nearest surviving neighbour by position instead of escaping to the category rail.
     var contextSeriesId by remember { mutableStateOf<Long?>(null) }
-    var contextSeriesIndex by remember { mutableStateOf(-1) }
+    var contextSeriesIndex by remember { mutableIntStateOf(-1) }
     val contextFocus = remember { androidx.compose.ui.focus.FocusRequester() }
 
     val selectedIndex = railItems.indexOfFirst { it.key == selectedKey }.coerceAtLeast(0)

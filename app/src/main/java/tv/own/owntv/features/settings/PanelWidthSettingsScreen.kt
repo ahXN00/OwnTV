@@ -235,10 +235,10 @@ private fun PanelWidthDialog(
     // The saved value is a `stateIn(WhileSubscribed)` StateFlow, so it starts at the default and the
     // stored number lands a frame later; a resync would let that late emission overwrite whatever the
     // user had already stepped to, and the edit would save as the default instead.
-    var detailsHeight by remember(section) { mutableStateOf(savedDetailsHeight) }
+    var detailsHeight by remember(section) { mutableIntStateOf(savedDetailsHeight) }
     // Cinematic's sheet: its own value, seeded once like the height; the Separate shares stay as they are.
     val savedSheet by vm.cinematicSheetWidth(section).collectAsStateWithLifecycle()
-    var sheetWidth by remember(section) { mutableStateOf(savedSheet) }
+    var sheetWidth by remember(section) { mutableIntStateOf(savedSheet) }
     // The red note only appears once the user has actually tried to save an unbalanced total.
     var showError by remember { mutableStateOf(false) }
     var showPreviewDisableConfirmation by remember { mutableStateOf(false) }

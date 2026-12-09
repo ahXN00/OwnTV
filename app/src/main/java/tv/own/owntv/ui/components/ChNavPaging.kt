@@ -3,6 +3,7 @@ package tv.own.owntv.ui.components
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -50,7 +51,7 @@ fun Modifier.chNavPaging(
     // modifier) around the category/content focus groups. The nested modifier invalidated focus on
     // the two-pane Live TV, Movies and Series screens.
     var activeKeyCode by remember { mutableIntStateOf(android.view.KeyEvent.KEYCODE_UNKNOWN) }
-    var pressedAt by remember { mutableStateOf(0L) }
+    var pressedAt by remember { mutableLongStateOf(0L) }
 
     onPreviewKeyEvent { event ->
         val keyCode = event.nativeKeyEvent.keyCode

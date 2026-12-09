@@ -392,7 +392,7 @@ included — or **switches** by itself, or only **notifies**.
 The guide is opt-in. After importing a playlist you are offered a one-tap sync. Later, add XMLTV
 feeds here — **Fill from playlist** takes the URL your playlist already carries — and set each feed's
 User-Agent and refresh interval. The refresh interval can also be **every N days**, the same choice a
-playlist offers.
+playlist offers. A feed can be plain XML or packed as `.gz` or `.xz`.
 
 When two feeds list the same channel, the one higher on the list is used. Open a feed and choose
 **Move up** or **Move down** to set the order; a lower feed still fills any hours the higher one
@@ -1168,7 +1168,8 @@ category the same way, and a channel watched from the Guide keeps the Guide's li
 **TV Guide follows Live TV** (off by default): the TV Guide opens on Live TV's remembered category, and
 a category picked in the Guide becomes Live TV's too. **Live TV categories:** switch off
 **Catch-up** or **All channels** to drop them from Live TV, the guide, the player and Multiview; without All
-channels, Live TV opens on your first category (or Favorites).
+channels, Live TV opens on your first category (or Favorites). All channels stays while the playlist
+has channels with no category, since they would otherwise be in no list at all.
 
 ### 🎞️ Animations
 **Where:** Settings → Appearance → **Animations** (a switch)

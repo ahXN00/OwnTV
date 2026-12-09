@@ -57,6 +57,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
@@ -154,7 +155,7 @@ internal fun JellyfinMusicScreen(
                 StageGroupItem(
                     option.name, OwnTVIcon.DNS, { lastSource = option.id; source = option },
                     modifier = if (index == focused) Modifier.focusRequester(pick) else Modifier,
-                    value = android.net.Uri.parse(option.url).host,
+                    value = option.url.toUri().host,
                 )
             }
         }
@@ -347,9 +348,7 @@ private fun MusicLibrary(
                 withFrameNanos { }
                 if (runCatching { target.requestFocus() }.getOrDefault(false)) focusWanted = false
             }
-            val cards = Modifier
-                .focusProperties { onEnter = { runCatching { itemFocus.requestFocus() } } }
-                .focusGroup()
+            val cards = Modifier.musicCards(itemFocus)
             when {
                 shown.entries.isEmpty() && shown.failed -> MusicState(OwnTVIcon.WARNING, stringResource(R.string.files_music_unreachable)) {
                     StageButton(stringResource(R.string.common_retry), { shown.failed = false; retry++ },
@@ -362,7 +361,7 @@ private fun MusicLibrary(
                     is JellyfinMusicFolder.Search -> stringResource(R.string.search_nothing_found, folder.query)
                     else -> stringResource(R.string.files_music_empty_folder)
                 })
-                album -> AlbumPage(shown, playingId, listState, cards, playFocus, focusItem, ::open, ::playAlbum)
+                album -> AlbumPage(shown, playingId, listState, itemFocus, playFocus, focusItem, ::open, ::playAlbum)
                 grid -> {
                     LoadMore(shown) { gridState.layoutInfo.let { (it.visibleItemsInfo.lastOrNull()?.index ?: 0) to it.totalItemsCount } }
                     LazyVerticalGrid(
@@ -484,12 +483,16 @@ private fun MusicTitle(title: String, server: String?) {
     }
 }
 
+/** The card list as one focus group: entering it lands on [itemFocus], the remembered card. */
+private fun Modifier.musicCards(itemFocus: FocusRequester): Modifier =
+    focusProperties { onEnter = { runCatching { itemFocus.requestFocus() } } }.focusGroup()
+
 @Composable
 private fun AlbumPage(
     level: MusicLevel,
     playingId: String?,
     listState: LazyListState,
-    cards: Modifier,
+    itemFocus: FocusRequester,
     playFocus: FocusRequester,
     focusItem: (Int, JellyfinMusicItem) -> Modifier,
     open: (JellyfinMusicItem) -> Unit,
@@ -521,7 +524,7 @@ private fun AlbumPage(
             }
         }
         LazyColumn(
-            Modifier.weight(1f).then(cards).fillMaxSize(),
+            Modifier.weight(1f).musicCards(itemFocus).fillMaxSize(),
             state = listState,
             contentPadding = PaddingValues(start = 6.mpx, end = 6.mpx, top = 4.mpx, bottom = 40.mpx),
             verticalArrangement = Arrangement.spacedBy(6.mpx),
