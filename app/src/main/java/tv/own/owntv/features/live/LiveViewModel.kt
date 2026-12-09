@@ -93,6 +93,7 @@ import tv.own.owntv.core.live.LiveTimeshift
 import tv.own.owntv.core.live.LiveKey
 import tv.own.owntv.core.live.LiveBuiltIns
 import tv.own.owntv.core.live.liveLandingKey
+import tv.own.owntv.core.live.shownLiveBuiltIns
 import tv.own.owntv.features.search.positionOf
 import tv.own.owntv.core.live.isChannelVisible
 import tv.own.owntv.core.live.liveCountFlow
@@ -676,6 +677,9 @@ class LiveViewModel(
     private val custResolved: StateFlow<CustState?> = combine(customOnceRead, hiddenCategoryIds) { c, h -> c?.let { CustState(it, h) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** A rail with the context and the built-in lists it was built for. */
+    private data class RailBuild(val ctx: Ctx?, val builtIns: LiveBuiltIns, val items: List<LiveRailItem>)
+
     /**
      * The rail with the context it was built for, so the category restore can tell a rail complete for
      * this profile and these playlists from the one still on screen from before a switch. Built from that
@@ -683,13 +687,13 @@ class LiveViewModel(
      * keeps the previous profile's edits for a moment after a switch, and a rail built from either
      * lacks the profile's custom categories and shows its hidden ones.
      */
-    private val railSnapshot: StateFlow<Pair<Ctx?, List<LiveRailItem>>> = ctx
+    private val railSnapshot: StateFlow<RailBuild> = ctx
         .flatMapLatest { c ->
-            if (c.profileId < 0) flowOf(null to defaultRail)
+            if (c.profileId < 0) flowOf(RailBuild(null, LiveBuiltIns(), defaultRail))
             else combine(
                 categoryDao.observe(c.sourceIds, MediaType.LIVE),
                 customize.visibleOnceRead(c.profileId, MediaType.LIVE).filterNotNull(),
-                combine(sortMode, settings.liveBuiltIns) { s, b -> s to b },
+                combine(sortMode, shownLiveBuiltIns(settings.liveBuiltIns, channelDao, c.sourceIds)) { s, b -> s to b },
                 // Catch-up sits between History and All, but ONLY when the provider actually advertises
                 // an archive — otherwise every user without catch-up gets a folder that can never fill.
                 channelDao.lockAwareCatchupCount(c.sourceIds.ifEmpty { listOf(-1L) }, sealedCategoryIds).distinctUntilChanged(),
@@ -705,7 +709,7 @@ class LiveViewModel(
                 )
                 val multiSourceNames = c.sourceNames.takeIf { it.size > 1 }.orEmpty()
                 val categoriesById = cats.associateBy { it.id }
-                c to railWithCatchup(catchupCount > 0, builtIns) + folders.map { e ->
+                RailBuild(c, builtIns, railWithCatchup(catchupCount > 0, builtIns) + folders.map { e ->
                     LiveRailItem(
                         key = e.categoryId?.let { LiveKey.Folder(it) } ?: LiveKey.Custom(e.customId!!),
                         title = e.displayName, locked = e.locked, sealed = e.sealed,
@@ -714,14 +718,22 @@ class LiveViewModel(
                             ?.sourceId
                             ?.let(multiSourceNames::get),
                     )
-                }
+                })
             }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null to defaultRail)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RailBuild(null, LiveBuiltIns(), defaultRail))
 
     val railItems: StateFlow<List<LiveRailItem>> = railSnapshot
-        .map { it.second }
+        .map { it.items }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), defaultRail)
+
+    /**
+     * The rail built for the profile and playlists in use, with the built-in lists it was built from;
+     * null while the one still held is the placeholder or from before a switch. Read together, so a
+     * selection is never checked against one playlist's rail and another playlist's built-in lists.
+     */
+    private val currentRail: Flow<Pair<LiveBuiltIns, List<LiveRailItem>>?> =
+        combine(railSnapshot, ctx) { r, c -> (r.builtIns to r.items).takeIf { r.ctx == c } }
 
     val channels: Flow<PagingData<ChannelEntity>> = combine(
         _selected,
@@ -1016,7 +1028,7 @@ class LiveViewModel(
 
     /** The first category list built for [c]'s profile and playlists — not the one left from before a switch. */
     private suspend fun completeRail(c: Ctx): List<LiveRailItem> =
-        railSnapshot.first { (built, _) -> built?.profileId == c.profileId && built.sourceIds == c.sourceIds }.second
+        railSnapshot.first { it.ctx?.profileId == c.profileId && it.ctx.sourceIds == c.sourceIds }.items
 
     /**
      * [completeRail] for a caller outside this view model: the TV Guide's restored category is checked
@@ -1050,7 +1062,7 @@ class LiveViewModel(
         // A hidden All / Catch-up — at a cold start, from a remembered key, after a playlist switch or
         // when switched off in Settings — is never left selected: it moves to fallbackKey.
         viewModelScope.launch {
-            reconcileHiddenSelection(railItems, defaultRail, settings.liveBuiltIns, _selected) { lockedKey != null }
+            reconcileHiddenSelection(currentRail, _selected) { lockedKey != null }
         }
         // Another playlist or profile can leave the selection on a folder the new playlists do not have:
         // its channels stayed listed under a wrong name. Such a folder falls back to All channels, or with All hidden to the new list's first category.

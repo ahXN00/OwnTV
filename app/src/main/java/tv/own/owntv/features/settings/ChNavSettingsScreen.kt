@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -257,7 +258,7 @@ private fun RemoteButtonCapturePopup(
 ) {
     val focus = remember { FocusRequester() }
     var activeKey by remember { mutableIntStateOf(AndroidKeyEvent.KEYCODE_UNKNOWN) }
-    var pressedAt by remember { mutableStateOf(0L) }
+    var pressedAt by remember { mutableLongStateOf(0L) }
     BackHandler { onDismiss() }
 
     // A Stage popup that takes the next key press; the panel catches it before the focused button does.

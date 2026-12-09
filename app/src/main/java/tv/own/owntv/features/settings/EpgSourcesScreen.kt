@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -43,7 +44,7 @@ fun EpgSourcesScreen(onBack: () -> Unit, modifier: Modifier = Modifier, startOnA
     // the nearest neighbour, else the first row, else "Add EPG". Without this the old code always
     // refocused the "Add EPG" button, which is why focus escaped the menu.
     var contextId by remember { mutableStateOf<Long?>(null) }
-    var contextIndex by remember { mutableStateOf(-1) }
+    var contextIndex by remember { mutableIntStateOf(-1) }
     val contextFocus = remember { FocusRequester() }
     val firstRowFocus = remember { FocusRequester() }
 

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -102,7 +103,7 @@ fun ManageSourcesScreen(onBack: () -> Unit, modifier: Modifier = Modifier, start
     // edit/re-sync/delete closes, focus lands back inside the list — on the same row if it survived,
     // else the nearest neighbour that slid into its slot, else the first row, else "Add Source".
     var contextId by remember { mutableStateOf<Long?>(null) }
-    var contextIndex by remember { mutableStateOf(-1) }
+    var contextIndex by remember { mutableIntStateOf(-1) }
     val contextFocus = remember { FocusRequester() }
     val firstRowFocus = remember { FocusRequester() }
 

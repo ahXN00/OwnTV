@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -151,7 +152,7 @@ private fun Tile(
     val focused = state.focused == index
     // Long OK is a key-down held past the system's long-press threshold; Compose reports the repeat
     // as another KeyDown, which is what separates "give it the sound" from "open the tile menu".
-    var okDownAt by remember { mutableStateOf(0L) }
+    var okDownAt by remember { mutableLongStateOf(0L) }
 
     Box(
         modifier

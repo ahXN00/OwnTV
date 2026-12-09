@@ -23,6 +23,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -188,7 +189,7 @@ internal fun FilesScreen(
     val sort by settings.filesSort.collectAsStateWithLifecycle(FileSort.NAME to false)
     val view by settings.filesViewMode.collectAsStateWithLifecycle(FileViewMode.LIST)
     val onlineCovers by settings.onlineCovers.collectAsStateWithLifecycle(false)
-    var refresh by remember { mutableStateOf(0) }
+    var refresh by remember { mutableIntStateOf(0) }
     val profile by settings.activeProfileId.collectAsStateWithLifecycle(null)
     val progressStore = koinInject<LocalFileProgressStore>()
     val progressFlow = remember(profile) { profile?.let(progressStore::observe) ?: flowOf(emptyMap()) }

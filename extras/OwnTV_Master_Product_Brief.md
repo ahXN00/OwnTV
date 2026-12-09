@@ -385,7 +385,8 @@ again on every wake.
 - **Several XMLTV feeds:** the order in EPG Sources is the guide priority — where two feeds list one
   channel, the higher one is drawn and a lower one only fills its gaps.
 - **Multiple XMLTV feeds** merge into one guide. Opt-in: importing a playlist does not auto-download
-  its guide. Each feed can use its own channel logos and has its own auto-refresh interval.
+  its guide. Each feed can use its own channel logos and has its own auto-refresh interval. Feeds may
+  be plain XML, `.gz` or `.xz`.
 - **Performance** — pre-loaded in the background; only your channels' programmes are stored; a
   malformed tag no longer aborts the guide; batched loading instead of a query per row.
 
