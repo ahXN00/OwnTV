@@ -42,13 +42,15 @@ fun LocalizedContent(
     content: @Composable () -> Unit,
 ) {
     val hostContext = LocalContext.current
-    val tag by localeStore.currentTag.collectAsStateWithLifecycle()
+    val storedTag by localeStore.currentTag.collectAsStateWithLifecycle()
+    // 国内版：空标签（「跟随系统」）按默认简体中文解析，见 DefaultLocale.kt。
+    val tag = resolveLocaleTag(storedTag)
 
     // The locale already applied to this Activity's base context (set by attachBaseContext). On a
     // script-family switch the locals cannot represent the new script's shaping, so we recreate and
     // let the fresh Activity wrap with the new tag. Same-script switches update the locals instantly
     // below — far cheaper than a recreate. This fires when the language picker writes [tag].
-    val baseContextTag = remember { localeStore.readBlocking() }
+    val baseContextTag = remember { resolveLocaleTag(localeStore.readBlocking()) }
     LaunchedEffect(tag) {
         val current = tag
         if (current != baseContextTag && !sameScriptFamily(current, baseContextTag)) {

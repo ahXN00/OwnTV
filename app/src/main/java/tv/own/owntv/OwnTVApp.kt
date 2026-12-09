@@ -64,7 +64,8 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
      * every Locale.getDefault() reader still depend on it.
      */
     override fun attachBaseContext(base: Context) {
-        val tag = tv.own.owntv.core.i18n.LocaleStore.from(base).readBlocking()
+        val stored = tv.own.owntv.core.i18n.LocaleStore.from(base).readBlocking()
+        val tag = tv.own.owntv.core.i18n.resolveLocaleTag(stored)
         tv.own.owntv.core.i18n.AppLocale.applyGlobally(tag)
         super.attachBaseContext(tv.own.owntv.core.i18n.AppLocale.wrap(base, tag))
     }
@@ -85,7 +86,8 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        val tag = tv.own.owntv.core.i18n.LocaleStore.from(this).readBlocking()
+        val stored = tv.own.owntv.core.i18n.LocaleStore.from(this).readBlocking()
+        val tag = tv.own.owntv.core.i18n.resolveLocaleTag(stored)
         tv.own.owntv.core.i18n.AppLocale.applyGlobally(tag)
     }
 

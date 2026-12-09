@@ -109,7 +109,8 @@ open class MainActivity : ComponentActivity() {
      * (see docs/internationalization.md 0b, "Both Application and Activity must wrap").
      */
     override fun attachBaseContext(newBase: android.content.Context) {
-        val tag = tv.own.owntv.core.i18n.LocaleStore.from(newBase).readBlocking()
+        val stored = tv.own.owntv.core.i18n.LocaleStore.from(newBase).readBlocking()
+        val tag = tv.own.owntv.core.i18n.resolveLocaleTag(stored)
         super.attachBaseContext(tv.own.owntv.core.i18n.AppLocale.wrap(newBase, tag))
     }
 
