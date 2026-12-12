@@ -488,6 +488,12 @@ their group.
 | **Watching & recording** | Seek step, Live rewind step, Resume playback, Auto-play next episode · Multiview, Max tiles, Mini-player, Picture-in-picture when leaving the app · Recording: keep one stream free, record what I'm watching, start early, keep going after the end · Profile (the one in use): Save watch history (Live TV / Movies / Series, in the panel), Allow downloads |
 | **App** | Language, App icon, Accent-colored logo, App startup, Auto start on boot / on wake-up, Check for updates (+ on startup) · Proxy, DNS · Measured stream stats, Detailed playback logging |
 
+- **Playback preferences** — saved zoom and volume counts and resets follow the active profile.
+  All profiles share saved audio sync for a stream. Output latency stays on the device. Both engines
+  support Prefer SDR. Only ExoPlayer uses custom DNS for playback. The audio menu explains when
+  hardware tunneling prevents a saved delay from taking effect.
+- **Channel numbers** — the Live TV switch covers the Guide, previews, player cards, menus, Search,
+  Sports, Home and the startup picker.
 - **Appearance** — any accent colour (presets, hex, a saturation square and hue bar as separate focus
   stops, live re-tint, Cancel restores), a separate **focus highlight**, one font family for the app and
   popups (**Plus Jakarta Sans** by default), main and popup text sizes, popup size and UI zoom stepped

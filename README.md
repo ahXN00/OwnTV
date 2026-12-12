@@ -63,6 +63,8 @@ Questions, ideas, bug reports — **join the OwnTV Telegram group:**
 - **Subtitles** — text, image and closed captions, plus OpenSubtitles search and local files
 - **Skip intro, recap, end credits and preview** in films and series — a button or automatically, from [TheIntroDB](https://theintrodb.org/)
 - Resume, next-episode auto-play, mini-player/PiP, picture-in-picture when you press Home, audio-only mode, live stream-info overlay
+- One **Channel numbers** switch for the Guide, previews, player, Search and channel pickers
+- Reset saved zoom and volume for one profile without changing anyone else’s settings
 - Media-session transport keys and proper audio focus — it behaves like a TV app
 - An **error log you can export** for any stream that misbehaves
 
