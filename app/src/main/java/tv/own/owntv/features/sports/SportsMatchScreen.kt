@@ -1,5 +1,6 @@
 package tv.own.owntv.features.sports
 
+import tv.own.owntv.features.shell.LocalShowChannelNumbers
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -130,6 +131,7 @@ fun SportsMatchScreen(
     val crumbFocus = remember { FocusRequester() }
 
     // The focused channel plays in the box above after the focus settles, exactly as in Live TV.
+    val showNumbers = LocalShowChannelNumbers.current
     val previewOn by liveVm.livePreviewEnabled.collectAsStateWithLifecycle()
     LaunchedEffect(focused?.channel?.id, previewOn) {
         val ch = focused?.channel ?: return@LaunchedEffect
@@ -243,7 +245,7 @@ fun SportsMatchScreen(
                 val video = focused ?: shown.firstOrNull()
                 GuideVideo(
                     channel = video?.channel,
-                    channelLine = video?.channel?.let { listOfNotNull(it.number?.toString(), ProviderTags.parse(it.name).name).joinToString(sep) },
+                    channelLine = video?.channel?.let { listOfNotNull(it.number?.takeIf { showNumbers }?.toString(), ProviderTags.parse(it.name).name).joinToString(sep) },
                     nowTitle = video?.guideTitle,
                     previewEngine = liveVm.previewEngine,
                     showVideo = previewOn && focused != null,

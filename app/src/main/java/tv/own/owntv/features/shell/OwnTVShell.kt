@@ -96,6 +96,9 @@ import tv.own.owntv.core.live.displayText
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
+/** Number visibility for channel captions, including logo fallbacks shared by several pages. */
+internal val LocalShowChannelNumbers = androidx.compose.runtime.compositionLocalOf { true }
+
 /** Which layer currently holds focus (drives Back navigation). */
 private enum class ShellLayer { SIDEBAR, CONTENT }
 
@@ -1058,6 +1061,7 @@ fun OwnTVShell(
 
     CompositionLocalProvider(
         LocalRemoteShortcuts provides remoteShortcutEnvironment,
+        LocalShowChannelNumbers provides directTuneEnabled,
         tv.own.owntv.features.shell.components.LocalClockWeather provides (weatherInfo to weatherFahrenheit),
     ) {
     Box(
