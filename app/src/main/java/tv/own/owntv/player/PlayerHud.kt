@@ -1,5 +1,6 @@
 package tv.own.owntv.player
 
+import tv.own.owntv.features.shell.LocalShowChannelNumbers
 import tv.own.owntv.ui.theme.hudShade
 import tv.own.owntv.ui.theme.hudInk
 import androidx.activity.compose.BackHandler
@@ -714,7 +715,8 @@ fun PlayerHud(
                 // mpv paths publish their metadata after an async resolve, which would show the old channel.
                 val named = tuned ?: zapChannel
                 if (named != null) {
-                    ChannelOsdCard(title = named.name, subtitle = named.number?.let { stringResource(R.string.player_channel_number, it) }, logoUrl = named.logoUrl, guide = zapGuide)
+                    val number = if (LocalShowChannelNumbers.current) named.number else null
+                    ChannelOsdCard(title = named.name, subtitle = number?.let { stringResource(R.string.player_channel_number, it) }, logoUrl = named.logoUrl, guide = zapGuide)
                 } else {
                     ChannelCard(player, guide = zapGuide)
                 }

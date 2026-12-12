@@ -99,6 +99,7 @@
 - **⏪ Timeshift: leaving a channel frees the provider's connection at once**
 - **📡 Stalker: a channel the portal gives no link for moves to the next engine**
 - **🧊 A live channel that freezes after playing on ExoPlayer is tried once on mpv**
+- **🔢 Turning off Channel numbers also hides them in the Guide, previews, Search, menus, zap cards, Sports, Home and the startup picker** (community PR #406 by @g-zuzz)
 
 ## v5.2.2 — 2026-11-09
 
