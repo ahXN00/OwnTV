@@ -256,6 +256,7 @@ fun PlayerHud(
     val engineChip by player.engineChip.collectAsStateWithLifecycle()
     val audioCount by player.audioCount.collectAsStateWithLifecycle()
     val audioDelayMs by player.audioDelayMs.collectAsStateWithLifecycle()
+    val tunneled by player.audioDelayTunneled.collectAsStateWithLifecycle()
     val audioDelayRemembered by player.audioDelayRemembered.collectAsStateWithLifecycle()
     val subCount by player.subCount.collectAsStateWithLifecycle()
     val zoomMode by player.zoomMode.collectAsStateWithLifecycle()
@@ -1010,10 +1011,11 @@ fun PlayerHud(
                 onDismiss = { dialog = HudDialog.NONE },
                 // A/V-sync nudge wherever the engine can actually shift audio: mpv, VOD *and* live (a live
                 // stream can arrive with the provider's own drift baked in), on mpv and ExoPlayer alike.
-                audioDelayMs = if (player.audioDelayAvailable()) audioDelayMs else null,
-                onAdjustAudioDelay = if (player.audioDelayAvailable()) ({ d -> player.adjustAudioDelay(d) }) else null,
+                audioDelayMs = audioDelayMs,
+                audioDelayTunneled = tunneled,
+                onAdjustAudioDelay = if (!tunneled && player.audioDelayAvailable()) ({ d -> player.adjustAudioDelay(d) }) else null,
                 audioDelayRemembered = audioDelayRemembered,
-                onToggleRememberAudioDelay = if (player.audioDelayAvailable()) ({ player.toggleRememberAudioDelay() }) else null,
+                onToggleRememberAudioDelay = if (!tunneled && player.audioDelayAvailable()) ({ player.toggleRememberAudioDelay() }) else null,
             )
         }
         HudDialog.SUBS -> {

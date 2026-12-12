@@ -65,7 +65,8 @@ internal fun TrackDialog(
     onSelect: (TrackOption) -> Unit,
     onOff: (() -> Unit)?,
     onDismiss: () -> Unit,
-    audioDelayMs: Int? = null,                 // non-null on the Audio dialog (VOD) → show the A/V-sync nudge
+    audioDelayMs: Int? = null,
+    audioDelayTunneled: Boolean = false,
     onAdjustAudioDelay: ((Int) -> Unit)? = null,
     // Whether this item already has a remembered A/V-sync offset, and the action that remembers or
     // forgets it. Both accompany [onAdjustAudioDelay].
@@ -160,8 +161,15 @@ internal fun TrackDialog(
                 )
             }
         }
-        // A/V-sync nudge (audio dialog, VOD only) — fixes a badly-muxed file where audio leads/lags the video.
-        if (onAdjustAudioDelay != null) {
+        if (audioDelayTunneled && audioDelayMs != null && (audioDelayRemembered || audioDelayMs != 0)) {
+            item {
+                Text(
+                    stringResource(R.string.player_av_sync_tunneled, formatDelay(audioDelayMs)),
+                    style = stageText(16, 500), color = StageColors.Muted,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 12.mpx),
+                )
+            }
+        } else if (onAdjustAudioDelay != null) {
             item {
                 // 25 ms steps, matching Settings: what this corrects is the display's own picture-processing
                 // delay, which lands in the tens of milliseconds — 50 ms could bracket it but not hit it.
