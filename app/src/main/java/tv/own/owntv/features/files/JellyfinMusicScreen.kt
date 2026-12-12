@@ -435,7 +435,7 @@ private fun LazyListScope.musicGroup(
     if (rows.isEmpty()) return
     item(key = "heading-$heading") {
         Text(stringResource(heading), Modifier.padding(start = 20.mpx, top = 18.mpx, bottom = 8.mpx),
-            color = StageColors.Muted, style = stageText(24, 800), maxLines = 1)
+            color = StageColors.Muted, style = stageText(24, 800), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     rows.forEach { (index, item) ->
         item(key = item.id) {
@@ -516,7 +516,7 @@ private fun AlbumPage(
                 pluralStringResource(R.plurals.files_music_song_count, tracks.size, tracks.size),
                 total.takeIf { it > 0 }?.let { DateUtils.formatElapsedTime(it / 1000) },
             ).joinToString(stringResource(R.string.content_epg_bits_separator))
-            Text(meta, Modifier.padding(top = 6.mpx), color = StageColors.Muted, style = stageText(18, 500), maxLines = 1)
+            Text(meta, Modifier.padding(top = 6.mpx), color = StageColors.Muted, style = stageText(18, 500), maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(Modifier.padding(top = 26.mpx), horizontalArrangement = Arrangement.spacedBy(14.mpx)) {
                 StageButton(stringResource(R.string.content_play), { playAlbum(false) }, Modifier.focusRequester(playFocus),
                     icon = OwnTVIcon.PLAY, height = 56.mpx, textSize = 19)
@@ -554,7 +554,7 @@ private fun MusicRow(item: JellyfinMusicItem, playing: Boolean, number: Int?, on
         if (number != null) {
             Box(Modifier.width(40.mpx), contentAlignment = Alignment.CenterEnd) {
                 if (playing) OwnTVIcon(OwnTVIcon.EQ, accent, Modifier.size(24.mpx))
-                else Text(number.toString(), color = if (focused) StageColors.FxLine else StageColors.Dim, style = stageText(19, 700), maxLines = 1)
+                else Text(number.toString(), color = if (focused) StageColors.FxLine else StageColors.Dim, style = stageText(19, 700), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         } else {
             Box(Modifier.size(56.mpx).clip(RoundedCornerShape(10.mpx))) {
@@ -574,7 +574,7 @@ private fun MusicRow(item: JellyfinMusicItem, playing: Boolean, number: Int?, on
         } else {
             item.durationMs?.takeIf { it > 0 && item.type != ARTIST && item.type != ALBUM }?.let {
                 Text(DateUtils.formatElapsedTime(it / 1000), color = if (focused) StageColors.FxLine else StageColors.Dim,
-                    style = stageText(18, 600), maxLines = 1)
+                    style = stageText(18, 600), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
