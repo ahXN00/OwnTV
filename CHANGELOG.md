@@ -12,6 +12,11 @@
 **Database v58**
 
 ### ✨ New features
+- **SMB shares in Files and Downloads**
+- **One device, WebDAV or SMB folder for downloads and recordings**
+- **Optional HTTPS certificate checks for mpv**
+- **WebDAV and SMB servers in Add Source, filled in from your phone by QR**
+- **Downloads: files on a server in their own group, deleting one keeps the file on the server**
 - **🎵 Music player with lyrics, album covers, shuffle and repeat**
 - **Local file resume, folder search and file deletion**
 - **📁 Files section for local video and audio, including USB storage**
@@ -52,6 +57,12 @@
 - **🔐 DRM: the newer Kodi `drm` and `drm_legacy` playlist lines (#393)**
 
 ### 🐛 Fixes
+- **Playback recovery after a stuck stream or quick file switch**
+- **Video surface cleanup during player handovers**
+- **Recordings to a server are kept when the stream dropped and reconnected**
+- **🎚️ Saved zoom and volume counts and resets follow the active profile**
+- **🔊 The audio menu explains when tunneling prevents a saved delay from taking effect**
+- **📺 Correct Prefer SDR and custom DNS help for both players**
 - **📺 Channel list over the player keeps "now playing" and progress up to date**
 - **📺 Live TV: rows, the LIVE NOW / NEXT card and the channel banner move on when a programme ends (#400)**
 - **📏 Player top bar: "Live next" is readable instead of cut to a few letters**
@@ -99,6 +110,7 @@
 - **⏪ Timeshift: leaving a channel frees the provider's connection at once**
 - **📡 Stalker: a channel the portal gives no link for moves to the next engine**
 - **🧊 A live channel that freezes after playing on ExoPlayer is tried once on mpv**
+- **🔢 Turning off Channel numbers also hides them in the Guide, previews, Search, menus, zap cards, Sports, Home and the startup picker** (community PR #406 by @g-zuzz)
 
 ## v5.2.2 — 2026-11-09
 

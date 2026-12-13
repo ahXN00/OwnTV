@@ -1,5 +1,6 @@
 package tv.own.owntv.player
 
+import tv.own.owntv.features.shell.LocalShowChannelNumbers
 import tv.own.owntv.ui.theme.hudShade
 import tv.own.owntv.ui.theme.hudInk
 import androidx.activity.compose.BackHandler
@@ -256,6 +257,7 @@ fun PlayerHud(
     val engineChip by player.engineChip.collectAsStateWithLifecycle()
     val audioCount by player.audioCount.collectAsStateWithLifecycle()
     val audioDelayMs by player.audioDelayMs.collectAsStateWithLifecycle()
+    val tunneled by player.audioDelayTunneled.collectAsStateWithLifecycle()
     val audioDelayRemembered by player.audioDelayRemembered.collectAsStateWithLifecycle()
     val subCount by player.subCount.collectAsStateWithLifecycle()
     val zoomMode by player.zoomMode.collectAsStateWithLifecycle()
@@ -713,7 +715,8 @@ fun PlayerHud(
                 // mpv paths publish their metadata after an async resolve, which would show the old channel.
                 val named = tuned ?: zapChannel
                 if (named != null) {
-                    ChannelOsdCard(title = named.name, subtitle = named.number?.let { stringResource(R.string.player_channel_number, it) }, logoUrl = named.logoUrl, guide = zapGuide)
+                    val number = if (LocalShowChannelNumbers.current) named.number else null
+                    ChannelOsdCard(title = named.name, subtitle = number?.let { stringResource(R.string.player_channel_number, it) }, logoUrl = named.logoUrl, guide = zapGuide)
                 } else {
                     ChannelCard(player, guide = zapGuide)
                 }
@@ -1010,10 +1013,11 @@ fun PlayerHud(
                 onDismiss = { dialog = HudDialog.NONE },
                 // A/V-sync nudge wherever the engine can actually shift audio: mpv, VOD *and* live (a live
                 // stream can arrive with the provider's own drift baked in), on mpv and ExoPlayer alike.
-                audioDelayMs = if (player.audioDelayAvailable()) audioDelayMs else null,
-                onAdjustAudioDelay = if (player.audioDelayAvailable()) ({ d -> player.adjustAudioDelay(d) }) else null,
+                audioDelayMs = audioDelayMs,
+                audioDelayTunneled = tunneled,
+                onAdjustAudioDelay = if (!tunneled && player.audioDelayAvailable()) ({ d -> player.adjustAudioDelay(d) }) else null,
                 audioDelayRemembered = audioDelayRemembered,
-                onToggleRememberAudioDelay = if (player.audioDelayAvailable()) ({ player.toggleRememberAudioDelay() }) else null,
+                onToggleRememberAudioDelay = if (!tunneled && player.audioDelayAvailable()) ({ player.toggleRememberAudioDelay() }) else null,
             )
         }
         HudDialog.SUBS -> {

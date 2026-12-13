@@ -184,6 +184,7 @@ fun SearchScreen(
     val nowPlaying by liveVm.nowPlaying.collectAsStateWithLifecycle()
     val nowNext by liveVm.nowNext.collectAsStateWithLifecycle()
     val livePreviewSetting by liveVm.livePreviewEnabled.collectAsStateWithLifecycle()
+    val showChannelNumbers by liveVm.showChannelNumbers.collectAsStateWithLifecycle()
     val singleSessionBlocked by liveVm.previewBlockedSingleSession.collectAsStateWithLifecycle()
 
     val fieldFocus = remember { FocusRequester() }
@@ -396,7 +397,7 @@ fun SearchScreen(
                             val name = ProviderTags.parse(ch.name)
                             val line = listOfNotNull(
                                 e.row.categoryName?.takeIf { it.isNotBlank() }?.let { ProviderTags.parse(it).name },
-                                ch.number?.toString(),
+                                ch.number?.takeIf { showChannelNumbers }?.toString(),
                                 nowPlaying[ch.id],
                             ).joinToString(sep)
                             SearchRow(
@@ -452,6 +453,7 @@ fun SearchScreen(
                     previewEngine = liveVm.previewEngine,
                     showVideo = previewOn,
                     singleSessionBlocked = singleSessionBlocked,
+                    showNumber = showChannelNumbers,
                     modifier = panelModifier,
                 )
                 active is Entry.Movie -> PosterPanel(

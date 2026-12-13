@@ -222,22 +222,54 @@ The server also appears in **Files** under the **Jellyfin** tab. Open **Jellyfin
 artists, albums and songs, with **Recently added**, **Recently played** and search. The player queues the
 album and uses Jellyfin's lyrics and artwork when the server has them.
 
-### WebDAV servers
+### WebDAV and SMB servers
 
-A WebDAV server — rclone, Nextcloud, a NAS — can be browsed in Files and used as a download
-destination. Setting up the share is done on the server; OwnTV only needs its address and an account.
+**Where:** Settings → Sources & guide → Playlists → Add Source → **WebDAV** or **SMB** ·
+Downloads → **Download servers** → **Add server**
 
-**Where:** Settings → Sources & guide → Playlists → **Add WebDAV server** · Downloads → **Download servers**
+**Remote** works here too: scan the QR code and fill the address, account and password on your
+phone. Use **Read only** for a media library: it is browsed and played without a write test and is
+never offered as a download folder. Turn it off for a destination where OwnTV may create, rename and
+remove files. **Test connection** checks the access you chose. Editing a saved server shows its
+password as dots; leave it blank to keep it.
 
-Enter the WebDAV address (for example `https://server/dav`), an optional name, your username and
-password, then choose **Test connection**. Pick a folder — or create one with **New folder** — and
-choose **Use this folder**. A Jellyfin address cannot be used here: Jellyfin only plays.
+- For WebDAV, enter the complete address, for example `https://server/dav`.
+- For an SMB share, enter `smb://host/share` or include a subfolder. A local IP address works
+  in place of the host name. Use your account name or `DOMAIN\user` and enter the password
+  separately. OwnTV requires signing or encryption. SMB1 and guest access are unavailable.
+- Use `smb3://host/share` to require SMB3 encryption. If the server cannot provide it, the
+  connection fails. Use the same address form when adding the server from Files.
 
-When you download a film or episode, **Download to** offers **This device** or one of your download
-servers. To see a finished file in Jellyfin, add the server folder it was saved to to a Jellyfin
-library. If the server is offline when a download starts, you can continue on this device or stop.
+Open the **WebDAV · SMB · SMB3** tab in Files for playback, subtitles, resume and copying
+to your device. If the tab already shows saved folders, use **Manage folders → Add folder**
+to add the new share or a subfolder.
+In **Downloads**, open **Download folder** and choose one destination for movies, episodes
+and recordings. It lists **This device** and your writable servers only; ✓ marks the current one.
+Select a server folder and **Use this folder**, or **This device** for local storage. Adding a
+server alone leaves the current location unchanged. Scheduled recordings and queued downloads
+keep their original targets. Existing files stay where they are.
 
-For a backup that carries Jellyfin sign-in and the WebDAV password, select **Sources**, **Settings**, **History**, and **Resume** and set a backup password. The backup also carries the saved server and folder, plus resume and recent activity.
+SMB receives live transport streams and HLS as they are recorded. Keep space on the TV for DASH
+processing and for recordings uploaded to WebDAV after capture. A recording whose stream dropped
+and reconnected is still kept on the server. Finished server files appear in Downloads under
+**Download servers**. Deleting a finished server download removes it from the list and leaves the
+file on the server; deleting an unfinished one also removes its partial file. Deleting a recording
+removes its file on the server.
+
+**Settings → Network → Check certificates on mpv** checks HTTPS certificates on the next
+playback. It starts off. A provider with an expired or untrusted certificate may stop playing
+in mpv when this is enabled.
+
+If a download server goes offline, OwnTV asks whether to continue the affected download on the
+TV. **Stop** leaves it as **Failed · Connection lost** with **Retry**. Either choice leaves your
+saved location unchanged.
+
+For an encrypted backup, set a password and select **Sources** to include Jellyfin sign-in
+and your saved SMB and WebDAV accounts, passwords and destination. **Settings** also includes
+the server list and folder choices. Select **History** and **Resume** for viewing activity.
+Jellyfin uses its session token. If the server invalidates it, sign in again. Android may
+ask for access to a local folder again after a reinstall or on a different device.
+The backup stores locations and account details. Media files stay in their folders.
 
 ### 🗂️ Several playlists at once
 **Where:** the playlist pill in the top-right
@@ -858,7 +890,7 @@ and one. Press Back to keep playing from the top bar, then **Expand** to return.
 without remote input, the screen switches to ambient mode while music plays. Press any key to wake it.
 
 Files always has a **This device** tab; a **Jellyfin** tab appears once a Jellyfin server is added and a
-**WebDAV** tab once a WebDAV server is saved (see **Jellyfin** and **WebDAV servers** above). **Manage
+**WebDAV** tab once a WebDAV or SMB server is saved (see **Jellyfin** and **WebDAV and SMB servers** above). **Manage
 folders** lists the folders you added to Files; until you add one, each tab opens at the top of the
 storage or server. Choose **Add folder**, pick **This device**, **Jellyfin** or **WebDAV** and the
 server, then tick the folders you want — **Select all** ticks every folder in the list — and choose
@@ -871,8 +903,8 @@ covers online** in **Settings → Content & metadata**.
 
 **Where:** the rail → Downloads
 Tabs **Recordings / Movies / Series** with counts, opening on Recordings; the title shows the storage's name and free space,
-and the folder the tab saves to sits under **Download folder**. Rows are grouped **Downloading** and
-**On this TV**, each with picture, details, its file path and "64% · 12.4 MB/s · 3 min left" — or
+and the folder the tab saves to sits under **Download folder**. Rows are grouped **Downloading**,
+**On this TV** and **Download servers**, each with picture, details, its file path (on this TV) and "64% · 12.4 MB/s · 3 min left" — or
 Queued, Paused, Failed, Ready to watch. **Pause / Resume / Retry / External / Delete** appear on the
 focused row. Downloads keep running when you leave the app.
 A download starts on one connection and adds more, up to eight, while each one makes it faster —
@@ -1034,7 +1066,9 @@ Nudge until lips match, then **Remember this delay** to keep it for that item. W
 including sound sent as-is to a soundbar.
 **Delay for this output** (Settings → Sound & subtitles) adds a delay of its own for the output the
 sound is going to right now — HDMI, a soundbar on HDMI ARC, Bluetooth, the TV speakers or headphones.
-Each output keeps its own; set it while listening on that output.
+Set the delay while listening on that output. It stays on this device.
+All profiles share saved delays for individual streams. If the Audio menu says a delay is inactive,
+turn off **Tunneled playback** under **Picture** to use it again.
 
 ### 🔊 Surround sound
 **Where:** Settings → Sound & subtitles → **Surround sound**
@@ -1199,10 +1233,13 @@ all settings** lists every setting whose name contains what you type, with its p
 | **Catch-up time zone** | Sources & guide | **Automatic** (default) uses the Xtream panel's own zone; Device or a fixed offset otherwise |
 | **Catch-up time zone per playlist** | Sources & guide | One provider's archive on a different clock (quarter-hour zones such as +05:30 included) |
 | **Hardware decoder** | Picture | On for smooth 4K; off only to diagnose |
-| **Prefer SDR** | Picture | When a stream offers both SDR and HDR, play the SDR one. Off by default |
+| **Reset saved zoom** · **Reset saved volume** | Picture · Sound & subtitles | Each count and reset applies only to your current profile. Resetting one keeps the other |
+| **Reset saved audio sync** | Sound & subtitles | Clears saved corrections for all profiles. The Audio menu shows when tunneling prevents a saved delay from taking effect |
+| **Prefer SDR** | Picture | Both ExoPlayer and mpv prefer SDR when the stream offers both SDR and HDR. Off by default |
 | **Auto frame rate for films and series** · **for Live TV** | Picture | Match the TV's refresh rate to the content, separately for films and episodes and for live channels. Off by default; an earlier single setting carries into both |
 | **Pause during the display switch** · **Match resolution** | Picture | Films only: hold the film while the TV re-syncs (off–5 s); also switch to the film's resolution, never above the TV's own |
 | **Seek step / Live rewind step** | Watching & recording | How far the skip buttons jump |
+| **Channel numbers** | Live TV | Turn off to hide numbers in lists, the Guide, previews, menus, Search, Sports, player cards, Home and the startup picker |
 | **Left and right rewind live TV** | Live TV | Off by default — Left/Right open the channel list and history |
 | **Film buffer** · **Network timeout** · **Reconnect attempts** | Player | Films, episodes and catch-up on a bad line. Auto / 1 = as before |
 | **Default volume** | Sound & subtitles | 0–150%, where everything starts |
@@ -1210,7 +1247,7 @@ all settings** lists every setting whose name contains what you type, with its p
 | **Reset saved live TV player choices** | Player | Every channel follows the Live TV player setting again |
 | **FFmpeg audio for ExoPlayer** | Sound & subtitles | Decode sound the TV has no decoder for (DTS, TrueHD on some TVs). Off by default; applies after a restart |
 | **Delay for this output** | Sound & subtitles | A delay for HDMI, ARC, Bluetooth, speakers or headphones, each kept on its own |
-| **Custom DNS** | App → DNS | System, Google, Cloudflare, Quad9, or DNS-over-HTTPS |
+| **Custom DNS** | App → DNS | System, Google, Cloudflare, Quad9, or DNS-over-HTTPS. mpv always uses system DNS |
 | **External player** | Player | Separate switches for Live TV, Movies and Series; VLC and MX Player start where you left off |
 | **Resume a saved channel** | Live TV | Ask, always or never resume a channel saved by Pause and rewind |
 | **Programme reminders** · **Reminder time** | Sources & guide | Ask to switch, switch, or notify; how early |

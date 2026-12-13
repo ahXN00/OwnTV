@@ -58,11 +58,16 @@ Questions, ideas, bug reports — **join the OwnTV Telegram group:**
 ## ✨ Features
 
 ### 🎬 Playback
+
+- Browse **SMB and WebDAV** shares, choose one device or server folder for downloads and recordings.
+- Turn on certificate checks for HTTPS playback in mpv under **Network**.
 - **Two engines** — mpv for compatibility, ExoPlayer for instant Live TV, with automatic fallback and a per-channel override
 - **4K HDR** direct rendering, optional auto frame-rate matching, surround sound with a stereo safety net, 150% volume boost
 - **Subtitles** — text, image and closed captions, plus OpenSubtitles search and local files
 - **Skip intro, recap, end credits and preview** in films and series — a button or automatically, from [TheIntroDB](https://theintrodb.org/)
 - Resume, next-episode auto-play, mini-player/PiP, picture-in-picture when you press Home, audio-only mode, live stream-info overlay
+- One **Channel numbers** switch for the Guide, previews, player, Search and channel pickers
+- Reset saved zoom and volume for one profile without changing anyone else’s settings
 - Media-session transport keys and proper audio focus — it behaves like a TV app
 - An **error log you can export** for any stream that misbehaves
 

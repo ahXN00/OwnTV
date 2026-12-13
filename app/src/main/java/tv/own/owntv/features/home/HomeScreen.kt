@@ -784,7 +784,11 @@ fun HomeScreen(
     seriesVm.bulkDownloadAsk.collectAsStateWithLifecycle().value?.let { ask ->
         tv.own.owntv.features.settings.ConfirmDialog(
             title = pluralStringResource(R.plurals.content_download_episodes_confirm, ask.episodes, ask.episodes),
-            message = stringResource(R.string.content_download_episodes_confirm_message),
+            message = org.koin.compose.koinInject<tv.own.owntv.core.download.DownloadDestination>()
+                .locationLabel.collectAsStateWithLifecycle(initialValue = null).value?.let { label ->
+                    stringResource(R.string.download_to_title) + stringResource(R.string.content_epg_bits_separator) +
+                        label.ifBlank { stringResource(R.string.files_folder_unavailable) }
+                } ?: stringResource(R.string.content_download_episodes_confirm_message),
             onConfirm = { seriesVm.answerBulkDownload(true) },
             onDismiss = { seriesVm.answerBulkDownload(false) },
             confirmLabel = R.string.content_download,

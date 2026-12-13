@@ -59,7 +59,7 @@ import tv.own.owntv.ui.components.BrowseMode
 import tv.own.owntv.ui.components.DayStepperDialog
 import tv.own.owntv.ui.components.StorageBrowser
 
-private enum class SourceKind { XTREAM, M3U, STALKER, JELLYFIN }
+private enum class SourceKind { XTREAM, M3U, STALKER, JELLYFIN, WEBDAV, SMB }
 
 /** UI state of the Xtream "Test HLS support" probe. Local to this screen — the probe is one short
  *  request and saves nothing unless the source already exists. */
@@ -126,6 +126,8 @@ fun AddSourceScreen(
     ) -> Unit)? = null,
     onStartJellyfin: ((String, tv.own.owntv.core.jellyfin.JellyfinClient.Connection) -> Unit)? = null,
     onRenameJellyfin: ((String) -> Unit)? = null,
+    // Adding only: WebDAV and SMB servers are offered beside the playlists; called once one is saved.
+    onServerSaved: (() -> Unit)? = null,
 ) {
     val editing = initial != null
     var kind by remember {
@@ -169,6 +171,8 @@ fun AddSourceScreen(
         mutableStateOf(if (initial?.syncSeries == false) SyncScopeChoice.Off else SyncScopeChoice.Now)
     }
     var hasRemoteStalkerScopes by remember { mutableStateOf(false) }
+    var serverAddress by remember { mutableStateOf("") }
+    var serverReadOnly by remember { mutableStateOf(true) }
     var showFileBrowser by remember { mutableStateOf(false) }
     var showAutoRefreshPicker by remember { mutableStateOf(false) }
     var showManualDaysPicker by remember { mutableStateOf(false) }
@@ -230,7 +234,8 @@ fun AddSourceScreen(
         val ua = opt(userAgent)
         val ref = opt(referer)
         return when (kind) {
-            SourceKind.JELLYFIN -> SourceEntity(id = initial?.id ?: 0L, name = name, type = SourceType.JELLYFIN, url = server, syncLive = false)
+            // Servers never reach here: their own fields test and save them.
+            SourceKind.JELLYFIN, SourceKind.WEBDAV, SourceKind.SMB -> SourceEntity(id = initial?.id ?: 0L, name = name, type = SourceType.JELLYFIN, url = server, syncLive = false)
             SourceKind.XTREAM -> SourceEntity(
                 id = initial?.id ?: 0L, name = name, type = SourceType.XTREAM,
                 url = server.trim(), username = username.trim(), password = password, userAgent = ua, httpReferer = ref,
@@ -370,7 +375,19 @@ fun AddSourceScreen(
                     }
                 }
                 onRemotePayloadConsumed()
-                runCatching { kotlinx.coroutines.delay(150); startImportFocus.requestFocus() }
+                kotlinx.coroutines.delay(150)
+                runCatching { startImportFocus.requestFocus() }
+                return@collect
+            }
+            if (payload.storage != null) {
+                if (onServerSaved == null) return@collect
+                name = payload.name
+                serverAddress = payload.server
+                username = payload.user
+                password = payload.pass
+                serverReadOnly = payload.readOnly
+                kind = if (payload.storage == CompanionPayload.Storage.SMB) SourceKind.SMB else SourceKind.WEBDAV
+                onRemotePayloadConsumed()
                 return@collect
             }
             name = payload.name
@@ -417,7 +434,8 @@ fun AddSourceScreen(
                 }
             }
             onRemotePayloadConsumed() // one-shot: don't re-fill a later, unrelated Manual add
-            runCatching { kotlinx.coroutines.delay(150); startImportFocus.requestFocus() }
+            kotlinx.coroutines.delay(150)
+            runCatching { startImportFocus.requestFocus() }
         }
     }
 
@@ -438,14 +456,14 @@ fun AddSourceScreen(
         SourceKind.XTREAM -> server.isNotBlank() && username.isNotBlank() && password.isNotBlank() && hasAnySectionOn
         SourceKind.M3U -> m3uUrl.isNotBlank()
         SourceKind.STALKER -> tv.own.owntv.core.stalker.StalkerClient.isValidPortalUrl(portalUrl) && macValid && hasAnySectionOn
-        SourceKind.JELLYFIN -> false
+        SourceKind.JELLYFIN, SourceKind.WEBDAV, SourceKind.SMB -> false
     }
 
     val canTest = when (kind) {
         SourceKind.XTREAM -> server.isNotBlank() && username.isNotBlank() && password.isNotBlank()
         SourceKind.M3U -> m3uUrl.isNotBlank() && !m3uUrl.startsWith("/")
         SourceKind.STALKER -> tv.own.owntv.core.stalker.StalkerClient.isValidPortalUrl(portalUrl) && macValid
-        SourceKind.JELLYFIN -> false
+        SourceKind.JELLYFIN, SourceKind.WEBDAV, SourceKind.SMB -> false
     }
 
     // Every field is a row (label + value or placeholder, OK = keyboard); Start import sits in the
@@ -459,7 +477,7 @@ fun AddSourceScreen(
                 stalkerSignature, userAgent, referer, autoRefresh, isDefault, syncLive, syncMovies, syncSeries,
                 username, password,
             )
-            SourceKind.JELLYFIN -> Unit
+            SourceKind.JELLYFIN, SourceKind.WEBDAV, SourceKind.SMB -> Unit
         }
     }
     val pageTitle = stringResource(if (editing) R.string.setup_edit_source else R.string.settings_add_type_here)
@@ -518,6 +536,8 @@ fun AddSourceScreen(
         val kinds = listOfNotNull(
             SourceKind.XTREAM, SourceKind.M3U, SourceKind.STALKER.takeIf { onStartStalker != null },
             SourceKind.JELLYFIN.takeIf { onStartJellyfin != null },
+            SourceKind.WEBDAV.takeIf { onServerSaved != null && !editing },
+            SourceKind.SMB.takeIf { onServerSaved != null && !editing },
         )
         val kindLabels = kinds.map {
             stringResource(
@@ -526,6 +546,8 @@ fun AddSourceScreen(
                     SourceKind.M3U -> R.string.setup_m3u
                     SourceKind.STALKER -> R.string.setup_stalker_mac
                     SourceKind.JELLYFIN -> R.string.setup_jellyfin
+                    SourceKind.WEBDAV -> R.string.setup_webdav
+                    SourceKind.SMB -> R.string.setup_smb
                 },
             )
         }
@@ -549,6 +571,14 @@ fun AddSourceScreen(
             )
             return@StageFullPage
         }
+        if ((kind == SourceKind.WEBDAV || kind == SourceKind.SMB) && onServerSaved != null) {
+            ServerSourceFields(
+                smb = kind == SourceKind.SMB, name = name, onName = { name = it }, address = serverAddress, onAddress = { serverAddress = it },
+                user = username, onUser = { username = it }, password = password, onPassword = { password = it },
+                readOnly = serverReadOnly, onReadOnly = { serverReadOnly = it }, onSaved = onServerSaved,
+            )
+            return@StageFullPage
+        }
         if (editing && onEditFromPhone != null) {
             val remoteTitle = stringResource(R.string.setup_edit_from_phone)
             StageSettingRow(
@@ -564,7 +594,7 @@ fun AddSourceScreen(
         field(stringResource(R.string.setup_source_name_optional), name, { name = it }, placeholder = stringResource(R.string.setup_default_iptv))
 
         when (kind) {
-            SourceKind.JELLYFIN -> Unit
+            SourceKind.JELLYFIN, SourceKind.WEBDAV, SourceKind.SMB -> Unit
             SourceKind.XTREAM -> {
                 field(stringResource(R.string.setup_server_url), server, { server = it }, placeholder = stringResource(R.string.setup_server_example), keyboardType = KeyboardType.Uri)
                 field(stringResource(R.string.setup_username), username, { username = it })

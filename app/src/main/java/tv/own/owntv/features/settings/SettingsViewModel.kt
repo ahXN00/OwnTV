@@ -286,6 +286,13 @@ class SettingsViewModel(
         viewModelScope.launch { settings.setLivePreviewOnOk(enabled) }
     }
 
+    val verifyMpvCertificates = settings.verifyMpvCertificates
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun setVerifyMpvCertificates(enabled: Boolean) {
+        viewModelScope.launch { settings.setVerifyMpvCertificates(enabled) }
+    }
+
     val preferSdr: StateFlow<Boolean> = settings.preferSdr
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
