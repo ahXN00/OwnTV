@@ -49,7 +49,7 @@ internal fun FilePlaceKind.label(): String = stringResource(
     when (this) {
         FilePlaceKind.DEVICE -> R.string.download_to_device
         FilePlaceKind.JELLYFIN -> R.string.setup_jellyfin
-        FilePlaceKind.WEBDAV -> R.string.setup_webdav
+        FilePlaceKind.WEBDAV -> R.string.server_protocols
     },
 )
 
@@ -163,7 +163,7 @@ private fun ServersStep(step: Step.Servers, picker: FilePlacePicker, first: Focu
                     modifier = if (index == 0) Modifier.focusRequester(first) else Modifier,
                     leading = { StagePopupIcon(OwnTVIcon.NETWORK) })
             }
-            StagePopupOption(stringResource(R.string.settings_sources_add_webdav), { picker.close(); destination.addServer() },
+            StagePopupOption(stringResource(R.string.download_server_add), { picker.close(); destination.addServer() },
                 modifier = if (servers.isEmpty()) Modifier.focusRequester(first) else Modifier,
                 leading = { StagePopupIcon(OwnTVIcon.ADD) })
         }

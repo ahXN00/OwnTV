@@ -106,7 +106,7 @@ internal fun LazyListScope.recordingItems(
             StageDownloadRow(
                 title = r.title,
                 line = recordingLine(r),
-                path = r.filePath,
+                path = r.filePath?.takeUnless { tv.own.owntv.core.download.isServerDownload(it) || tv.own.owntv.core.download.RemoteFileRelay.isRemote(it) },
                 onFocused = { onFocused(r.id) },
                 focus = focusOf(r.id),
                 actions = when (r.status) {

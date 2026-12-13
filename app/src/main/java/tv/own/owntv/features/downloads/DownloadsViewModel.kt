@@ -178,7 +178,7 @@ class DownloadsViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
 
     fun setDownloadRoot(path: String) {
-        viewModelScope.launch { settings.setDownloadRoot(path) }
+        viewModelScope.launch { downloadManager.setDeviceRoot(path) }
     }
 
     private val _lastPlayedId = MutableStateFlow<Long?>(null)
