@@ -1233,6 +1233,7 @@ fun OwnTVShell(
                   val vodNav by audioEngine.nav.collectAsStateWithLifecycle()
                   tv.own.owntv.player.AudioNowPlayingBar(
                       player = audioEngine,
+                      tagSource = player.takeIf { audioEngine === mpvEngine },
                       isLive = isLiveStream,
                       canPrev = if (isLiveStream) zapFn != null else vodNav.hasPrev,
                       canNext = if (isLiveStream) zapFn != null else vodNav.hasNext,
