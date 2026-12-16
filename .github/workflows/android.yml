@@ -312,6 +312,9 @@ jobs:
             awk 'NF{p=NR} {a[NR]=$0} END{for(i=1;i<=p;i++) print a[i]}' \
               dist/RELEASE_NOTES.md > dist/RELEASE_NOTES.trimmed.md
             mv dist/RELEASE_NOTES.trimmed.md dist/RELEASE_NOTES.md
+            # Commit numbers after a change line are for readers of CHANGELOG.md; the in-app update
+            # screen shows the body as plain text, so they are left out of the release.
+            sed -i -E 's/^(- .*\*\*)( +`[A-Za-z0-9_./@-]+`)+ *$/\1/' dist/RELEASE_NOTES.md
           fi
           if [ ! -s dist/RELEASE_NOTES.md ]; then
             echo "::warning::No CHANGELOG.md section for $TAG — publishing a placeholder body."
