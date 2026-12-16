@@ -114,7 +114,13 @@ internal fun LazyListScope.recordingItems(
                     // Nothing to delete while it is only scheduled: there is no file yet, and Cancel means "do not do this".
                     RecordingStatus.SCHEDULED -> listOf(StageAction(stringResource(R.string.common_cancel), OwnTVIcon.CLOSE) { onCancel(r) })
                     RecordingStatus.COMPLETED -> listOf(delete)
-                    RecordingStatus.FAILED, RecordingStatus.MISSED -> listOf(StageAction(stringResource(R.string.common_retry), OwnTVIcon.REFRESH) { onRetry(r) }, delete)
+                    // Retry only while the window is still open; afterwards it could only be missed again.
+                    RecordingStatus.FAILED, RecordingStatus.MISSED ->
+                        if (tv.own.owntv.core.recording.RecordingSchedule.canRetry(r, System.currentTimeMillis())) {
+                            listOf(StageAction(stringResource(R.string.common_retry), OwnTVIcon.REFRESH) { onRetry(r) }, delete)
+                        } else {
+                            listOf(delete)
+                        }
                     RecordingStatus.CANCELLED -> emptyList()
                 },
                 // A recording still being written is not playable here: two readers on one growing file.

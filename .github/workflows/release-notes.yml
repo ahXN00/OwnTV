@@ -46,6 +46,9 @@ jobs:
           sed -i -e '/./,$!d' section.md
           awk 'NF{p=NR} {a[NR]=$0} END{for(i=1;i<=p;i++) print a[i]}' section.md > section.trimmed.md
           mv section.trimmed.md section.md
+          # Commit numbers after a change line are for readers of CHANGELOG.md; the in-app update
+          # screen shows the body as plain text, so they are left out of the release.
+          sed -i -E 's/^(- .*\*\*)( +`[A-Za-z0-9_./@-]+`)+ *$/\1/' section.md
 
           if [ ! -s section.md ]; then
             echo "No CHANGELOG.md section found for $TAG — leaving the release body unchanged."

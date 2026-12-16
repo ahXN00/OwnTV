@@ -243,6 +243,16 @@ fun EpgScreen(
     val categoryKey: LiveKey? = if (liveMode) liveSelected.takeUnless { it == LiveKey.All } else categoryFilter
     val followsLive by liveVm.guideFollowsLive.collectAsStateWithLifecycle()
     LaunchedEffect(liveMode, liveSelected) { if (liveMode) vm.placeCategoryFilter(liveSelected) }
+    // A switch to another playlist can leave the Guide on a list that playlist does not have (Catch-up,
+    // another playlist's folder). The header then reads "All channels" while the old filter still
+    // empties the grid, so fall back to All, as Live TV does. Checked against the complete rail, never
+    // the placeholder one, where a folder that still exists would look gone.
+    LaunchedEffect(railItems, categoryFilter, liveMode) {
+        val key = categoryFilter ?: return@LaunchedEffect
+        if (liveMode) return@LaunchedEffect
+        val rail = kotlinx.coroutines.withTimeoutOrNull(5_000) { liveVm.completeRail() } ?: return@LaunchedEffect
+        if (rail.none { it.key == key }) vm.placeCategoryFilter(null)
+    }
     LaunchedEffect(Unit) {
         // The opening category, before the first load: Live TV's when the Guide follows it, otherwise
         // the Guide's own — restored against the complete rail so a deleted folder falls back to All.

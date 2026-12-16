@@ -260,9 +260,11 @@ removes its file on the server.
 playback. It starts off. A provider with an expired or untrusted certificate may stop playing
 in mpv when this is enabled.
 
-If a download server goes offline, OwnTV asks whether to continue the affected download on the
-TV. **Stop** leaves it as **Failed · Connection lost** with **Retry**. Either choice leaves your
-saved location unchanged.
+If a download server goes offline, OwnTV asks what to do with the affected download: **Continue
+locally** on the TV, **Choose another folder…**, or **Stop**, which leaves it as **Failed · Connection
+lost** with **Retry**. Continuing locally or stopping leaves your saved location unchanged.
+
+A failed or missed recording offers **Retry** only while its time slot is still open.
 
 For an encrypted backup, set a password and select **Sources** to include Jellyfin sign-in
 and your saved SMB and WebDAV accounts, passwords and destination. **Settings** also includes
