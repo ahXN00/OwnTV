@@ -113,6 +113,8 @@ class MovieViewModel(
     private val skip: tv.own.owntv.player.SkipSegmentController,
     /** A Jellyfin film's resume point and watched state, fetched fresh when the film is selected. */
     private val jellyfinProgress: tv.own.owntv.core.jellyfin.JellyfinProgress,
+    /** The panel's own details for an Xtream film its list left without a plot. */
+    private val providerDetails: tv.own.owntv.core.metadata.ProviderMovieDetails,
 ) : ViewModel() {
 
     /** The categories' search text, held here so it survives the player (see LiveViewModel). */
@@ -324,6 +326,8 @@ class MovieViewModel(
             if (m == null) { emit(null); return@transformLatest }
             resolvedMeta[m.id]?.let { emit(MovieMeta(m.id, it)); return@transformLatest }
             delay(tv.own.owntv.core.metadata.MetadataRepository.FOCUS_DEBOUNCE_MS)
+            // Some Xtream panels keep a film's plot out of their list; asked once the film has settled.
+            providerDetails.complete(m).takeIf { it != m }?.let { _selectedMovie.compareAndSet(m, it) }
             jellyfinProgress.refreshTitle(MediaType.MOVIE, m.id)
             val cache = runCatching { metadata.resolveMovie(m) }.getOrNull()
             if (cache != null) {

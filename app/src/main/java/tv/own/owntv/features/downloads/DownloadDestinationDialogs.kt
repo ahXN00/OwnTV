@@ -55,15 +55,27 @@ internal fun DownloadDestinationDialogs(destination: DownloadDestination = koinI
         Step.Manage -> ManageStep(destination)
         is Step.Edit -> EditStep(destination, current)
         is Step.Browse -> BrowseStep(destination, current)
-        null -> if (fallback.isNotEmpty()) StageConfirm(
-            title = stringResource(R.string.download_server_offline_prompt),
-            body = fallback.joinToString("\n") { it.title },
-            confirm = stringResource(R.string.download_server_continue_locally),
-            cancel = stringResource(R.string.download_server_stop),
-            onConfirm = { destination.answerFallback(local = true) },
-            onCancel = { destination.answerFallback(local = false) },
-        )
+        null -> if (fallback.isNotEmpty()) OfflineQuestion(destination, fallback.joinToString("\n") { it.title })
     }
+}
+
+/** The server is offline: stop, save on this device, or choose another folder for these downloads. */
+@Composable
+private fun OfflineQuestion(destination: DownloadDestination, titles: String) {
+    val first = remember { FocusRequester() }
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(60); runCatching { first.requestFocus() } }
+    StagePopup(
+        onDismiss = { destination.answerFallback(local = false) },
+        title = stringResource(R.string.download_server_offline_prompt), body = titles, width = 980.mpx,
+        buttons = {
+            StageButton(stringResource(R.string.download_server_stop), onClick = { destination.answerFallback(local = false) },
+                height = 56.mpx, textSize = 19)
+            StageButton(stringResource(R.string.content_storage_choose_folder), onClick = destination::answerFallbackElsewhere,
+                height = 56.mpx, textSize = 19)
+            StageButton(stringResource(R.string.download_server_continue_locally), onClick = { destination.answerFallback(local = true) },
+                height = 56.mpx, textSize = 19, tinted = true, modifier = Modifier.focusRequester(first))
+        },
+    )
 }
 
 @Composable
