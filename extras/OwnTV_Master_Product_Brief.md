@@ -94,6 +94,8 @@ Each engine is chosen automatically by content type, with fallback between them.
   TV's own *Match content frame rate* preference is honoured above the app's toggle.
   For films it can also hold playback through a non-seamless switch and match the film's resolution
   (never above the TV's own) — both opt-in.
+  25 and 30 fps take 50 and 60 Hz when the panel offers both. **Free frame timing** (opt-in) lets
+  ExoPlayer show each frame at its own time on TVs that present video at 50 Hz while reporting 60 Hz.
 - **Live buffering under user control** — the **Live latency** choice sizes the real buffer on both
   engines, and a separate **Pre-buffer** gate (off / 2 / 5 / 10 s) holds playback until enough video
   is collected. Both overridable per playlist.
@@ -482,7 +484,7 @@ their group.
 | **Layout** | Navigation, Live TV layout, Live TV opens in, Movies & Series layout, Panel widths, Guide column widths, Browsing & lists, Home screen, Long-press menus, Remote shortcuts |
 | **Content & metadata** | Customize categories & items; Metadata: TMDB, TheIntroDB; Subtitles: OpenSubtitles |
 | **Player** | Live TV / Movies & Series player (+ per playlist), saved choices, External player · Film buffer, Network timeout, Reconnect attempts |
-| **Picture** | Hardware decoding, Prefer SDR, Maximum video quality, Tunneled playback, Default zoom, saved zoom · Auto frame rate, Pause during the switch, Match resolution |
+| **Picture** | Hardware decoding, Prefer SDR, Maximum video quality, Tunneled playback, Default zoom, saved zoom · Auto frame rate, Pause during the switch, Match resolution, Free frame timing |
 | **Sound & subtitles** | Default volume, Surround, Dolby/DTS passthrough, Night mode, Volume leveling, Audio sync (+ saved) · Preferred audio / subtitle language, Subtitle appearance |
 | **Live TV** | Channel numbers, Live preview, Preview audio, OK previews first, Pause and rewind live TV, Rewind length, Resume a saved channel, Left and right rewind · Live latency, Pre-buffer, Give up after (each + per playlist) |
 | **Watching & recording** | Seek step, Live rewind step, Resume playback, Auto-play next episode · Multiview, Max tiles, Mini-player, Picture-in-picture when leaving the app · Recording: keep one stream free, record what I'm watching, start early, keep going after the end · Profile (the one in use): Save watch history (Live TV / Movies / Series, in the panel), Allow downloads |
