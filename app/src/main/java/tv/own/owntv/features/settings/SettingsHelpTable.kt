@@ -68,6 +68,7 @@ internal val SETTING_LINE: Map<String, Int> = mapOf(
     "vp_afr_live" to R.string.settings_vp_cat_frame_rate_summary,
     "vp_afr_pause" to R.string.settings_line_films_only,
     "vp_afr_resolution" to R.string.settings_line_films_only,
+    "vp_free_timing" to R.string.settings_line_free_frame_timing,
     "vp_volume" to R.string.settings_line_volume,
     "vp_reset_volume" to R.string.settings_line_saved_volume,
     "vp_surround" to R.string.settings_line_surround,
