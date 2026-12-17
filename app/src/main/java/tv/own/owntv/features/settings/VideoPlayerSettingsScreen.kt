@@ -99,14 +99,14 @@ internal fun videoSectionCounts(vm: SettingsViewModel): List<Int> {
     val perPlaylist = sources.isNotEmpty()
     return listOf(
         5 + (if (perPlaylist) 2 else 0),
-        5 + (if (vm.tunnelingSupported) 1 else 0),
+        6 + (if (vm.tunnelingSupported) 1 else 0),
+        5,
         3,
-        3,
-        4 + (if (livePreview) 2 else 0) + (if (timeshift) 1 else 0),
+        4 + (if (livePreview) 2 else 0) + (if (timeshift) 2 else 0),
         3 + (if (perPlaylist) 3 else 0),
         2,
         2 + (if (multiview) 1 else 0) + (if (tv.own.owntv.features.pip.PictureInPicture.supported()) 1 else 0),
-        9, 3, 2, 2,
+        10, 3, 2, 2,
     )
 }
 
@@ -164,6 +164,7 @@ internal val VIDEO_QUICK_ROWS: List<VideoQuickRef> = listOf(
     VideoQuickRef("vp_afr_live", SECTION_FRAME_RATE, OwnTVIcon.LIVE_TV, R.string.settings_auto_frame_rate_live, R.string.settings_auto_frame_rate_live_description),
     VideoQuickRef("vp_afr_pause", SECTION_FRAME_RATE, OwnTVIcon.PAUSE, R.string.settings_afr_pause, R.string.settings_afr_pause_description),
     VideoQuickRef("vp_afr_resolution", SECTION_FRAME_RATE, OwnTVIcon.ASPECT, R.string.settings_afr_resolution, R.string.settings_afr_resolution_description),
+    VideoQuickRef("vp_free_timing", SECTION_FRAME_RATE, OwnTVIcon.VIDEO, R.string.settings_free_frame_timing, R.string.settings_free_frame_timing_description),
     VideoQuickRef("vp_vod_buffer", SECTION_STREAMING, OwnTVIcon.DOWNLOADS, R.string.settings_vod_buffer, R.string.settings_vod_buffer_description),
     VideoQuickRef("vp_vod_timeout", SECTION_STREAMING, OwnTVIcon.NETWORK, R.string.settings_vod_network_timeout, R.string.settings_vod_network_timeout_description),
     VideoQuickRef("vp_vod_reconnects", SECTION_STREAMING, OwnTVIcon.REFRESH, R.string.settings_vod_reconnects, R.string.settings_vod_reconnects_description),
@@ -350,6 +351,10 @@ internal fun videoQuickBinding(key: String, vm: SettingsViewModel): VideoQuickBi
         "vp_afr_resolution" -> {
             val on by vm.afrMatchResolution.collectAsStateWithLifecycle()
             toggle(onOff(on), on) { vm.setAfrMatchResolution(!on) }
+        }
+        "vp_free_timing" -> {
+            val on by vm.exoFreeFrameTiming.collectAsStateWithLifecycle()
+            toggle(onOff(on), on) { vm.setExoFreeFrameTiming(!on) }
         }
         "vp_rewind_step" -> {
             val secs by vm.liveRewindStepSec.collectAsStateWithLifecycle()
@@ -589,6 +594,7 @@ internal fun VideoPlayerGroupRows(
     val vodNetworkTimeoutSecs by vm.vodNetworkTimeoutSecs.collectAsStateWithLifecycle()
     val vodReconnects by vm.vodReconnects.collectAsStateWithLifecycle()
     val afrMatchResolution by vm.afrMatchResolution.collectAsStateWithLifecycle()
+    val exoFreeFrameTiming by vm.exoFreeFrameTiming.collectAsStateWithLifecycle()
     val externalLive by vm.externalPlayerLive.collectAsStateWithLifecycle()
     val externalMovies by vm.externalPlayerMovies.collectAsStateWithLifecycle()
     val externalSeries by vm.externalPlayerSeries.collectAsStateWithLifecycle()
@@ -956,6 +962,15 @@ internal fun VideoPlayerGroupRows(
             desc = stringResource(R.string.settings_afr_resolution_description),
             value = SettingValue.Switch(afrMatchResolution),
             onClick = { vm.setAfrMatchResolution(!afrMatchResolution) },
+        )
+        // ExoPlayer only, films and channels alike; mpv never lines frames up.
+        KeyedSettingRow(
+            quickKey = "vp_free_timing",
+            icon = OwnTVIcon.VIDEO,
+            title = stringResource(R.string.settings_free_frame_timing),
+            desc = stringResource(R.string.settings_free_frame_timing_description),
+            value = SettingValue.Switch(exoFreeFrameTiming),
+            onClick = { vm.setExoFreeFrameTiming(!exoFreeFrameTiming) },
         )
                     }
                     SECTION_STREAMING -> {

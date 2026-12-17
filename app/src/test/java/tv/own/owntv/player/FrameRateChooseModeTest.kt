@@ -29,6 +29,25 @@ class FrameRateChooseModeTest {
     ) = FrameRateController.chooseMode(modes, current, base.width, base.height, seamlessRates, seamlessOnly, fps, video)
 
     @Test
+    fun `25 and 30 fps prefer the doubled rate, films keep theirs`() {
+        val uhd25 = ModeSpec(7, 3840, 2160, 25f)
+        val uhd30 = ModeSpec(8, 3840, 2160, 30f)
+        val uhd5994 = ModeSpec(9, 3840, 2160, 59.94f)
+        val uhd23976 = ModeSpec(10, 3840, 2160, 23.976f)
+        val modes = all + listOf(uhd25, uhd30, uhd5994, uhd23976)
+        assertEquals(uhd50, choose(25f, modes = modes)?.mode)
+        assertEquals(uhd60, choose(30f, modes = modes)?.mode)
+        assertEquals(uhd5994, choose(29.97f, modes = modes)?.mode)
+        assertEquals(uhd24, choose(24f, modes = modes)?.mode)
+        assertEquals(uhd23976, choose(23.976f, modes = modes)?.mode)
+        assertEquals(uhd50, choose(50f, modes = modes)?.mode)
+        // No doubled mode: the single rate still matches.
+        assertEquals(uhd25, choose(25f, modes = listOf(uhd60, uhd25, uhd24))?.mode)
+        // Seamless still comes first: a seamless 25 Hz beats a 50 Hz that re-handshakes.
+        assertEquals(uhd25, choose(25f, modes = modes, seamlessRates = listOf(25f))?.mode)
+    }
+
+    @Test
     fun `without resolution matching the resolution never changes`() {
         assertEquals(uhd24, choose(24f)?.mode)
         assertEquals(uhd50, choose(25f)?.mode)
@@ -73,7 +92,7 @@ class FrameRateChooseModeTest {
     fun `seamless-only keeps the current mode when it already matches`() {
         // Android lists only the OTHER rates as a mode's alternatives; staying put is still seamless.
         val hz30 = ModeSpec(7, 3840, 2160, 30f)
-        val chosen = choose(30f, modes = listOf(uhd60, hz30), current = hz30, seamlessRates = listOf(60f), seamlessOnly = true)
+        val chosen = choose(30f, modes = listOf(uhd50, hz30), current = hz30, seamlessRates = listOf(50f), seamlessOnly = true)
         assertEquals(hz30, chosen?.mode)
     }
 

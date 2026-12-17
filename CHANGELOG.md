@@ -13,6 +13,8 @@
 **Database v58**
 
 ### ✨ New features
+- **Free frame timing setting and correct Video player section counts** `7533cbca`
+- **Phase 2: one SMB connection per file, "file no longer on the server", Free frame timing, mpv surface checks** `ahXN00/OwnTV_Core@eeb4f6d0`
 - **WebDAV and SMB servers in Add source, server downloads in Downloads** `c6b7b0f4`
 - **SMB and WebDAV servers for Files, downloads and recordings; mpv engine hardening** `ahXN00/OwnTV_Core@8f34186f`
 - **Local files, Jellyfin and WebDAV: Files section, music player, server downloads** `ahXN00/OwnTV_Core@8ddf95c3`
@@ -39,6 +41,8 @@
 - **TV Guide: keep the category you left, and keep its list while you watch** `5467513f`
 
 ### 🐛 Fixes
+- **Auto frame rate: 25 fps plays at 50 Hz and 30 fps at 60 Hz when the TV offers both** `98647f3a`
+- **Fix the upgrade from database v7 or older ("no such column: nameKey")** `ahXN00/OwnTV_Core@4a95cbec`
 - **Phase 1: offline-server choice, film details, Retry and Guide filter fixes** `1ceb301c`
 - **Phase 1: servers, recordings, film details, guide ids, Sports and setup fixes** `ahXN00/OwnTV_Core@2a814502`
 - **Metadata: keep hyphenated upper-case titles, strip en-dash and no-break-space prefixes** `ahXN00/OwnTV_Core@5eaaf42d`
@@ -84,8 +88,8 @@
 - **Live TV: app hidden on the TV, network back, mpv hand-back, provider lessons kept** `ahXN00/OwnTV_Core@9b9b4e02`
 - **Playback edge fixes: tune races, timeshift cancel and replay, stale engine callbacks** `ahXN00/OwnTV_Core@458e286f`
 
-**Closed:** issues #355, #357, #358, #359, #364, #367, #368, #373, #375, #377, #378, #384, #385, #387, #390, #393, #394, #397, #398, #400, #401, #403, #404, #408, #409, #417, #418, #426 · PRs #369, #370, #379, #380, #382, #386, #389, #402, #406
-**Thanks:** @Quad-Plex, @Sekator778, @Pax24fr, @imom39a, @Zokii0, @Nyx787, @g-zuzz, @usameje
+**Closed:** issues #355, #357, #358, #359, #364, #367, #368, #373, #375, #377, #378, #384, #385, #387, #390, #393, #394, #397, #398, #400, #401, #403, #404, #408, #409, #417, #418, #420, #426 · PRs #369, #370, #379, #380, #382, #386, #389, #402, #406
+**Thanks:** @Quad-Plex, @Sekator778, @Pax24fr, @imom39a, @Zokii0, @Nyx787, @g-zuzz, @usameje, @balmagaz
 
 ## v5.2.2 — 2026-11-09
 

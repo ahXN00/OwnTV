@@ -582,6 +582,8 @@ class SettingsViewModel(
     fun setAfrPauseSecs(secs: Int) { viewModelScope.launch { settings.setAfrPauseSecs(secs) } }
     val afrMatchResolution: StateFlow<Boolean> = settings.afrMatchResolution.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
     fun setAfrMatchResolution(enabled: Boolean) { viewModelScope.launch { settings.setAfrMatchResolution(enabled) } }
+    val exoFreeFrameTiming: StateFlow<Boolean> = settings.exoFreeFrameTiming.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    fun setExoFreeFrameTiming(enabled: Boolean) { viewModelScope.launch { settings.setExoFreeFrameTiming(enabled) } }
 
     // External player is per-section (Live TV / Movies / Series) — the settings row opens a popup with
     // one toggle each rather than a single global On/Off.
