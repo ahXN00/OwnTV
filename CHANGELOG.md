@@ -8,7 +8,7 @@
 > issues and pull requests) and **Thanks:** (community contributors), each left out when empty. The
 > detail is in the commit itself. Sections before v5.2.2 keep their old form.
 
-## v5.2.3 — unreleased
+## v5.2.3 — 2026-12-18
 
 **Database v58**
 
