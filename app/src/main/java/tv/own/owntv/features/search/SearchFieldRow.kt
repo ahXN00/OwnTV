@@ -53,17 +53,17 @@ internal fun SearchFieldRow(
                 .focusRequester(fieldFocus)
                 .focusProperties { down = focusDown },
         )
-        VoiceSearchButton(onQuery = onQueryChange, modifier = Modifier.focusProperties { down = focusDown })
     }
 }
 
 /**
  * The 48-high microphone; absent when no recogniser answers, or once both ways have refused to start.
  * OwnTV listens itself when it may use the microphone (asking once), and shows [prompt] on the button
- * while it does; a second press stops. Otherwise it opens the recogniser's own screen.
+ * while it does; a second press stops. Otherwise it opens the recogniser's own screen. Every
+ * [StageSearchField] carries it right of the field; what is heard becomes that field's query.
  */
 @Composable
-private fun VoiceSearchButton(onQuery: (String) -> Unit, modifier: Modifier = Modifier) {
+internal fun VoiceSearchButton(onQuery: (String) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var hasService by remember(context) { mutableStateOf(VoiceSearch.hasRecognitionService(context)) }
     var hasScreen by remember(context) { mutableStateOf(VoiceSearch.isAvailable(context)) }
