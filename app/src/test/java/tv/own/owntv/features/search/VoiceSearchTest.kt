@@ -49,6 +49,18 @@ class VoiceSearchTest {
         assertNull(VoiceSearch.pick(both, null))
     }
 
+    @Test
+    fun `a recogniser service that cannot listen falls back to the recogniser screen`() {
+        // ERROR_AUDIO, ERROR_INSUFFICIENT_PERMISSIONS, ERROR_SERVER_DISCONNECTED, language not supported/unavailable.
+        listOf(3, 9, 11, 12, 13).forEach { assertTrue("error $it", VoiceSearch.serviceCannotListen(it)) }
+    }
+
+    @Test
+    fun `hearing nothing, a timeout or a cancel is an answer, not a reason to open the screen`() {
+        // ERROR_NETWORK_TIMEOUT, ERROR_NETWORK, ERROR_CLIENT, ERROR_SPEECH_TIMEOUT, ERROR_NO_MATCH, ERROR_RECOGNIZER_BUSY.
+        listOf(1, 2, 5, 6, 7, 8).forEach { assertFalse("error $it", VoiceSearch.serviceCannotListen(it)) }
+    }
+
     private companion object {
         /** RecognizerIntent.RESULT_NO_MATCH: a recogniser's own "heard nothing" code. */
         const val RecognizerErrorCode = 4
