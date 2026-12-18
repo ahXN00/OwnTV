@@ -5,13 +5,28 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 
 /**
- * Voice search through the system's speech recogniser ([RecognizerIntent]). The recogniser app does the
- * listening, so OwnTV needs no microphone permission. Fire TV and many boxes ship no recogniser at all,
- * so the microphone shows only where one answers the intent.
+ * Voice search through the system's speech recogniser. OwnTV first listens itself through the recogniser
+ * service ([InAppVoiceSearch], which needs the microphone permission), as SmartTube does; when that
+ * permission is refused or the service cannot listen, it opens the recogniser's own screen
+ * ([RecognizerIntent]) instead. Fire TV and many boxes ship no recogniser at all, so the microphone shows
+ * only where one of the two answers.
  */
 internal object VoiceSearch {
+
+    /** Whether a speech recogniser service is installed, so OwnTV can listen without opening a screen. */
+    fun hasRecognitionService(context: Context): Boolean = isAvailable {
+        SpeechRecognizer.isRecognitionAvailable(context)
+    }
+
+    /**
+     * Whether a [SpeechRecognizer] error means the service cannot listen at all, so the recogniser screen
+     * should be tried instead. Hearing nothing, a timeout or a cancelled request are answers, not
+     * failures: the user simply tries again.
+     */
+    fun serviceCannotListen(error: Int): Boolean = error in CannotListenErrors
 
     /**
      * The recogniser request: free-form speech, one best guess first, in the app's language. Where
@@ -68,7 +83,14 @@ internal object VoiceSearch {
             .firstNotNullOfOrNull { it?.trim()?.replace(Whitespace, " ")?.takeIf(String::isNotEmpty) }
     }
 
-    private const val MAX_RESULTS = 5
+    const val MAX_RESULTS = 5
+
+    /**
+     * ERROR_AUDIO (3), ERROR_INSUFFICIENT_PERMISSIONS (9), ERROR_SERVER_DISCONNECTED (11),
+     * ERROR_LANGUAGE_NOT_SUPPORTED (12) and ERROR_LANGUAGE_UNAVAILABLE (13). Written as numbers because
+     * the last three are API 31 constants and OwnTV runs from API 26.
+     */
+    private val CannotListenErrors = setOf(3, 9, 11, 12, 13)
 
     /** The system's chosen speech recogniser service, "package/class". */
     private const val DEFAULT_RECOGNIZER = "voice_recognition_service"

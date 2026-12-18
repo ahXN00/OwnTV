@@ -61,6 +61,11 @@ import tv.own.owntv.ui.theme.stageText
  * `.srchf` (tool rows, 48 high, radius 15) and `.sheet .srch` (54, radius 16): a quiet white-6% field,
  * the search glyph and a dim placeholder. The field takes D-pad focus like a button, OK opens the
  * keyboard, Back returns to the field. Focused = the 2 px focus ring.
+ *
+ * Every search field carries the voice-search microphone on its right ([voice], on by default) where the
+ * device has a speech recogniser: ▶ from the field reaches it, and what is heard becomes the query exactly
+ * as typing it would. [modifier] sizes and places the field and microphone together. A field that hands
+ * over to another search ([onActivate]) has none: its query would be dropped by the hand-over.
  */
 @Composable
 fun StageSearchField(
@@ -77,6 +82,31 @@ fun StageSearchField(
     onActivate: (() -> Unit)? = null,
     /** Typing started (true) or ended (false) — so a host can leave ◀/▶ to the text cursor meanwhile. */
     onEditingChange: (Boolean) -> Unit = {},
+    /** The voice-search microphone right of the field; off where a host places its own. */
+    voice: Boolean = true,
+) {
+    if (!voice || onActivate != null) {
+        StageSearchPill(query, onQueryChange, placeholder, modifier, height, radius, horizontalPadding, autoEdit, onActivate, onEditingChange)
+        return
+    }
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.mpx), verticalAlignment = Alignment.CenterVertically) {
+        StageSearchPill(query, onQueryChange, placeholder, Modifier.weight(1f), height, radius, horizontalPadding, autoEdit, null, onEditingChange)
+        tv.own.owntv.features.search.VoiceSearchButton(onQuery = onQueryChange)
+    }
+}
+
+@Composable
+private fun StageSearchPill(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier,
+    height: Dp,
+    radius: Dp,
+    horizontalPadding: Dp,
+    autoEdit: Boolean,
+    onActivate: (() -> Unit)?,
+    onEditingChange: (Boolean) -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pillFocused by interaction.collectIsFocusedAsState()
