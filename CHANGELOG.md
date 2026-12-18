@@ -41,6 +41,7 @@
 - **TV Guide: keep the category you left, and keep its list while you watch** `5467513f`
 
 ### 🐛 Fixes
+- **The error screen names the player that failed** `ahXN00/OwnTV_Core@297c64e0`
 - **Auto frame rate: 25 fps plays at 50 Hz and 30 fps at 60 Hz when the TV offers both** `98647f3a`
 - **Fix the upgrade from database v7 or older ("no such column: nameKey")** `ahXN00/OwnTV_Core@4a95cbec`
 - **Phase 1: offline-server choice, film details, Retry and Guide filter fixes** `1ceb301c`
