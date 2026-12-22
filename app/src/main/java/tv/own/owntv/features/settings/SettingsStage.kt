@@ -69,6 +69,10 @@ import tv.own.owntv.ui.theme.StageColors
 import tv.own.owntv.ui.theme.StageRadii
 import tv.own.owntv.ui.theme.mpx
 import tv.own.owntv.ui.theme.stageAccent
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import tv.own.owntv.core.i18n.HorizontalDirection
+import tv.own.owntv.core.i18n.horizontalDirection
 import tv.own.owntv.ui.theme.stageText
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -405,6 +409,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.SettingPanelEditor(ed
  */
 @Composable
 fun androidx.compose.foundation.layout.ColumnScope.PanelChoices(picker: PanelPicker, help: SettingHelp?, onDismiss: () -> Unit) {
+    val pickerLayoutDirection = LocalLayoutDirection.current
     var query by remember { mutableStateOf("") }
     val shown = if (picker.searchable && query.isNotBlank()) {
         picker.options.filter { it.second.contains(query.trim(), ignoreCase = true) }
@@ -422,7 +427,7 @@ fun androidx.compose.foundation.layout.ColumnScope.PanelChoices(picker: PanelPic
     SettingPanelHeading(stringResource(R.string.settings_panel_choices))
     Column(
         Modifier.weight(1f, fill = false).trapAllFocusExit().focusGroup().onPreviewKeyEvent { e ->
-            if (e.key == Key.DirectionLeft && e.type == KeyEventType.KeyDown) { onDismiss(); true } else false
+            if (e.key.horizontalDirection(pickerLayoutDirection) == HorizontalDirection.START && e.type == KeyEventType.KeyDown) { onDismiss(); true } else false
         },
     ) {
         if (picker.searchable) {
@@ -947,6 +952,7 @@ fun StageFieldRow(
             imeWatcher?.onImeDismissed()
         }
     }
+    val fieldLayoutDirection = LocalLayoutDirection.current
     StageSurface(
         onClick = { editing = true },
         radius = StageRadii.Row,
@@ -959,7 +965,7 @@ fun StageFieldRow(
             .focusRequester(rowFocus)
             .then(
                 if (password) Modifier.onPreviewKeyEvent { e ->
-                    if (!editing && e.key == Key.DirectionRight) {
+                    if (!editing && e.key.horizontalDirection(fieldLayoutDirection) == HorizontalDirection.END) {
                         if (e.type == KeyEventType.KeyDown) shown = !shown
                         true
                     } else false
@@ -968,7 +974,7 @@ fun StageFieldRow(
     ) { focused ->
         val hints = listOfNotNull(
             stringResource(R.string.common_ok) to stringResource(R.string.common_edit),
-            if (password) "▶" to stringResource(if (shown) R.string.common_hide else R.string.common_show) else submitHint,
+            if (password) (if (fieldLayoutDirection == LayoutDirection.Rtl) "◀" else "▶") to stringResource(if (shown) R.string.common_hide else R.string.common_show) else submitHint,
             stringResource(R.string.common_back) to (backLabel ?: stringResource(R.string.common_nav_settings)),
         )
         if ((focused || editing) && panel != null && help != null) androidx.compose.runtime.SideEffect { panel.help = help.copy(hints = hints) }

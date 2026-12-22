@@ -116,6 +116,9 @@ import tv.own.owntv.ui.theme.StageColors
 import tv.own.owntv.ui.theme.dissolveEdges
 import tv.own.owntv.ui.theme.mpx
 import tv.own.owntv.ui.theme.mpxSp
+import androidx.compose.ui.platform.LocalLayoutDirection
+import tv.own.owntv.core.i18n.HorizontalDirection
+import tv.own.owntv.core.i18n.horizontalDirection
 import tv.own.owntv.ui.theme.stageAccent
 import tv.own.owntv.ui.theme.stageText
 import java.util.Locale
@@ -1125,6 +1128,7 @@ private fun FoldedHeroLine(item: TrendingHomeItem, start: Dp, height: Dp = Compa
 @Composable
 private fun TrendingPager(count: Int, activeIndex: Int, progress: Float, onNavigate: (Int) -> Unit, modifier: Modifier = Modifier) {
     val a = stageAccent
+    val pagerLayoutDirection = LocalLayoutDirection.current
     StageSurface(
         onClick = {},
         radius = 14.mpx,
@@ -1133,10 +1137,10 @@ private fun TrendingPager(count: Int, activeIndex: Int, progress: Float, onNavig
             .offset(x = (-14).mpx)
             .onPreviewKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                val delta = when (e.key) {
-                    Key.DirectionLeft -> -1
-                    Key.DirectionRight -> 1
-                    else -> return@onPreviewKeyEvent false
+                val delta = when (e.key.horizontalDirection(pagerLayoutDirection)) {
+                    HorizontalDirection.START -> -1
+                    HorizontalDirection.END -> 1
+                    null -> return@onPreviewKeyEvent false
                 }
                 trendingPagerTarget(activeIndex, count, delta)?.let { onNavigate(it); true } ?: false
             },
