@@ -56,7 +56,8 @@ Each engine is chosen automatically by content type, with fallback between them.
   still gets both its `.m3u8` and `.ts`). Defaults differ deliberately: Live starts on ExoPlayer,
   VOD on mpv. Overridable **per playlist**.
 - **Per-item toggle** — the **⇄ MPV/EXO** pill pins a channel or a film to the other engine and
-  remembers it, in both directions. A pin always outranks the setting.
+  remembers it, in both directions. A pin always outranks the setting; only an RTSP,
+  RTMP, UDP or RTP address goes to mpv regardless, as ExoPlayer cannot open it.
 - **Track memory** — the audio and subtitle language picked in the player is remembered per
   channel, film and series (per profile), on both engines.
 - **Per-playlist provider quirks** — catch-up time zone, "give up after" time and an HTTP Referer

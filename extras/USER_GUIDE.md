@@ -372,6 +372,9 @@ If a channel stutters, shows artifacts or won't open, one press flips it to the 
 happens. **Live TV player per playlist** right below applies a different choice to one provider;
 **Movies & Series player per playlist** does the same for films and episodes.
 
+**RTSP, RTMP, UDP and RTP addresses always play on mpv**, whatever is chosen here: ExoPlayer cannot open
+them.
+
 > **A channel that won't play is worked through every combination** — up to four: each engine on each
 > stream format, each tried once. Then it stops and tells you, rather than spinning for ever.
 > **Settings → Live TV → Give up on a channel after** sets how long that may take (30 s default);
