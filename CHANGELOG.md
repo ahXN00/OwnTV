@@ -8,6 +8,13 @@
 > issues and pull requests) and **Thanks:** (community contributors), each left out when empty. The
 > detail is in the commit itself. Sections before v5.2.2 keep their old form.
 
+## v5.2.4 — unreleased
+
+### 🐛 Fixes
+- **A radio channel opened from the muted preview plays at once** `ahXN00/OwnTV_Core@64b7554c`
+- **Sound only stays on when a channel moves to the other engine by itself** `ahXN00/OwnTV_Core@f671e42d`
+- **mpv, films and engine switches: surface, speed, pause and place stay right; playlist links, RTSP and Dolby Vision 7 play** `ahXN00/OwnTV_Core@fba2f47d`
+
 ## v5.2.3 — 2026-12-18
 
 **Database v58**
