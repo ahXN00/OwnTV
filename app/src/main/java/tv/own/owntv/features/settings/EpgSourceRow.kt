@@ -60,12 +60,13 @@ internal fun EpgRow(
         // Never the account's user name and password: an XMLTV address often carries both.
         tv.own.owntv.core.network.HttpClient.redactUrl(source.url)
     }
-    val status = epgSourceStatus(source, count, activeSync)
-    val failed = source.lastError != null && activeSync == null
+    val status = epgSourceStatus(source, count, syncState)
+    val failed = source.lastError != null && !syncState.isActive
     val badge = when {
         deleting -> stringResource(R.string.settings_epg_sources_deleting)
         activeSync != null -> syncPercent?.let { stringResource(R.string.settings_epg_sources_syncing_percent, it) }
             ?: stringResource(R.string.settings_epg_sources_syncing_label)
+        syncState is EpgSyncState.Waiting -> stringResource(R.string.content_downloads_queued)
         autoRefresh.mode != EpgAutoRefresh.OFF -> stringResource(R.string.settings_sources_auto_refresh, epgRefreshLabel(autoRefresh))
         else -> null
     }
@@ -106,35 +107,40 @@ internal fun EpgRow(
     )
 }
 
-/** The line under a guide's name: live sync progress, the last error, or what the guide holds. */
+/**
+ * The line under a guide's name: what the guide holds, the last error, or the progress of a first sync.
+ * A guide being refreshed keeps showing what it holds (nothing is removed meanwhile): a count starting
+ * again at zero reads as a guide that was wiped. The badge beside it says that it is syncing or queued.
+ */
 @Composable
 private fun epgSourceStatus(
     source: EpgSource,
     count: Triple<Int, Int, Int>?,
-    activeSync: EpgSyncState.Syncing?,
+    syncState: EpgSyncState,
 ): String {
+    val stored = count != null && count.second > 0
     val catchupNote = count?.third?.takeIf { it > 0 }?.let {
         pluralStringResource(R.plurals.settings_epg_sources_catchup, it, it)
     }
     return when {
-        activeSync != null -> when {
-            activeSync.programmes > 0 -> stringResource(
+        syncState is EpgSyncState.Syncing && !stored -> when {
+            syncState.programmes > 0 -> stringResource(
                 R.string.settings_epg_sources_status_count,
-                pluralStringResource(R.plurals.settings_epg_sources_status_count_channels, activeSync.channels, activeSync.channels),
-                pluralStringResource(R.plurals.settings_epg_sources_status_count_programmes, activeSync.programmes, activeSync.programmes),
+                pluralStringResource(R.plurals.settings_epg_sources_status_count_channels, syncState.channels, syncState.channels),
+                pluralStringResource(R.plurals.settings_epg_sources_status_count_programmes, syncState.programmes, syncState.programmes),
             )
-            activeSync.channels > 0 -> pluralStringResource(
+            syncState.channels > 0 -> pluralStringResource(
                 R.plurals.settings_epg_sources_status_count_channels,
-                activeSync.channels,
-                activeSync.channels,
+                syncState.channels,
+                syncState.channels,
             )
             else -> stringResource(R.string.settings_epg_sources_connecting)
         }
-        source.lastError != null -> stringResource(
+        source.lastError != null && !(stored && syncState.isActive) -> stringResource(
             R.string.settings_epg_sources_error,
             classifySyncFailure(source.lastError, online = true).displayText(),
         )
-        count != null && count.second > 0 -> {
+        stored -> {
             val counts = stringResource(
                 R.string.settings_epg_sources_status_count,
                 pluralStringResource(R.plurals.settings_epg_sources_status_count_channels, count.first, count.first),

@@ -3,6 +3,7 @@ package tv.own.owntv.features.settings
 import kotlinx.coroutines.CancellationException
 import tv.own.owntv.core.database.entity.SourceEntity
 import tv.own.owntv.core.epg.EpgSourceStore
+import tv.own.owntv.core.epg.refreshEpgSource
 import tv.own.owntv.core.repository.EpgRepository
 import tv.own.owntv.core.util.classifySyncFailure
 
@@ -30,19 +31,15 @@ suspend fun runSemiAutoEpgSync(
         // Show up in Settings → EPG Sources like any other feed (so the user can re-sync / delete it there).
         // Two feeds of one playlist share its name and are told apart by the URL shown beneath it.
         val epgSource = store.getAll().firstOrNull { it.url == url } ?: store.add(source.name, url, source.userAgent)
-        val now = System.currentTimeMillis()
         try {
-            val written = epgRepository.refreshUrl(epgSource.id, epgSource.url, epgSource.userAgent) { _, count ->
+            total += refreshEpgSource(epgSource, epgRepository, store) { _, count ->
                 setState(EpgSyncUi.Syncing(total + count))
             }
-            store.setSynced(epgSource.id, now, null)
-            total += written
             anySucceeded = true
         } catch (c: CancellationException) {
             throw c
         } catch (e: Exception) {
             // One dead feed must not cost the user the ones that do work — remember it and carry on.
-            store.setSynced(epgSource.id, now, e.message)
             failure = e
         }
     }
