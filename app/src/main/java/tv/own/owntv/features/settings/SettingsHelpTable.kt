@@ -48,6 +48,7 @@ internal val SETTING_LINE: Map<String, Int> = mapOf(
     "update_startup" to R.string.settings_line_when_app_opens,
     "tab_NETWORK" to R.string.settings_line_proxy,
     "tab_DNS" to R.string.settings_line_dns,
+    "verify_mpv_certificates" to R.string.settings_line_verify_mpv_certificates,
     "vp_live_engine" to R.string.settings_line_live_engine,
     "vp_live_engine_sources" to R.string.settings_line_override_playlist,
     "vp_reset_live_pins" to R.string.settings_line_saved_live_choices,

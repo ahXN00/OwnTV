@@ -841,6 +841,7 @@ fun SettingsScreen(
         RootRow(
             "verify_mpv_certificates", TileTone.SECONDARY, OwnTVIcon.NETWORK,
             title = stringResource(R.string.settings_verify_mpv_certificates),
+            desc = stringResource(R.string.settings_verify_mpv_certificates_description),
             chip = stringResource(if (verifyMpv) R.string.common_on else R.string.common_off),
             chipTone = if (verifyMpv) TileTone.PRIMARY else TileTone.SECONDARY,
             onClick = { settingsVm.setVerifyMpvCertificates(!verifyMpv) },
