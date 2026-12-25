@@ -26,6 +26,27 @@ import tv.own.owntv.ui.theme.asAndroidTypeface
 private const val SURFACE_LAYOUT_NUDGES = 30
 private const val SURFACE_LAYOUT_NUDGE_MS = 100L
 
+/**
+ * After the engine asked for a new surface ([generation] moved): ask the window for layout until it has one.
+ *
+ * A new SurfaceView gets its surface only once the window lays it out, and on a still screen nothing else
+ * asks for a frame: with no key pressed the screen sat idle and the stream waited, or played its sound
+ * without a picture, until the next remote press. Bounded, and gone with the composable that hosts the view.
+ */
+@Composable
+private fun LayoutUntilSurface(generation: Int, hasSurface: () -> Boolean) {
+    val hostView = androidx.compose.ui.platform.LocalView.current
+    LaunchedEffect(generation) {
+        if (generation == 0) return@LaunchedEffect
+        repeat(SURFACE_LAYOUT_NUDGES) {
+            hostView.requestLayout()
+            hostView.invalidate()
+            kotlinx.coroutines.delay(SURFACE_LAYOUT_NUDGE_MS)
+            if (hasSurface()) return@LaunchedEffect
+        }
+    }
+}
+
 private class MpvSurfaceView(context: Context, private val player: OwnTVPlayer) :
     SurfaceView(context), SurfaceHolder.Callback {
 
@@ -97,19 +118,7 @@ fun MpvVideoSurface(
         // recreated — destroying the old Surface and making a FRESH one. The Realtek decoder needs a clean
         // Surface for a back-to-back 4K-class session (reusing the dirty one throws 0x80001000).
         val surfaceResetToken by player.surfaceResetToken.collectAsStateWithLifecycle()
-        // The new SurfaceView gets its surface only once the window lays it out, and nothing else may ask
-        // for a frame: zapped by deep link or autoplay with no key pressed, the screen sat idle and the
-        // waiting load never started until the next remote press. Ask for layout until the surface comes.
-        val hostView = androidx.compose.ui.platform.LocalView.current
-        LaunchedEffect(surfaceResetToken) {
-            if (surfaceResetToken == 0) return@LaunchedEffect
-            repeat(SURFACE_LAYOUT_NUDGES) {
-                hostView.requestLayout()
-                hostView.invalidate()
-                kotlinx.coroutines.delay(SURFACE_LAYOUT_NUDGE_MS)
-                if (player.hasAttachedSurface) return@LaunchedEffect
-            }
-        }
+        LayoutUntilSurface(surfaceResetToken) { player.hasAttachedSurface }
         androidx.compose.runtime.key(surfaceResetToken) {
             AndroidView(
                 modifier = viewModifier,
@@ -192,6 +201,7 @@ fun ExoPreviewSurface(
         // 4K codec per Surface — see LivePreviewEngine.recreateSurface.
         val surfaceGeneration by engine.surfaceGeneration.collectAsStateWithLifecycle()
         val viewModifier = Modifier.videoZoom(zoom, aspect, videoSize, maxWidth, maxHeight)
+        LayoutUntilSurface(surfaceGeneration) { engine.hasAttachedSurface }
         key(surfaceGeneration) {
             if (useTextureView) {
                 AndroidView(
