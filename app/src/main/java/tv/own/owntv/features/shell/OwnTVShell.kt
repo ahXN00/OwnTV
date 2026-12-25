@@ -287,10 +287,14 @@ fun OwnTVShell(
     // up/down (CH+/CH-). Guide tunes start through LiveViewModel too (they set zapSource = LIVE_TV), so
     // there is exactly ONE zap path: liveVm's. The Guide keeps its own EpgViewModel only for the grid.
     val liveVm = org.koin.androidx.compose.koinViewModel<LiveViewModel>()
-    // "Previous" from the system media controls on a live channel goes back a channel.
+    // "Previous" from the system media controls on a live channel goes back a channel, "Next" one down the list.
     DisposableEffect(playbackSession, liveVm) {
         playbackSession.livePrevious = { liveVm.previousChannel() }
-        onDispose { playbackSession.livePrevious = null }
+        playbackSession.liveNext = { liveVm.zap(1) }
+        onDispose {
+            playbackSession.livePrevious = null
+            playbackSession.liveNext = null
+        }
     }
     val epgVm = org.koin.androidx.compose.koinViewModel<tv.own.owntv.features.epg.EpgViewModel>()
     val liveCanZap by liveVm.canZap.collectAsStateWithLifecycle()
@@ -1191,8 +1195,8 @@ fun OwnTVShell(
                     Key.MediaPlayPause -> { dockedEngine.togglePlayPause(); true }
                     // PLAY and PAUSE say which one: a toggle turned a PLAY sent while already playing (a
                     // remote, or the system after the television comes back) into a pause.
-                    Key.MediaPlay -> { if (!dockedEngine.isPlaying.value) dockedEngine.togglePlayPause(); true }
-                    Key.MediaPause -> { if (dockedEngine.isPlaying.value) dockedEngine.togglePlayPause(); true }
+                    Key.MediaPlay -> { if (!dockedEngine.playRequested) dockedEngine.togglePlayPause(); true }
+                    Key.MediaPause -> { if (dockedEngine.playRequested) dockedEngine.togglePlayPause(); true }
                     Key.ChannelUp -> dockedZap?.let { it(tv.own.owntv.player.zapDirection(up = true, playerRemoteOptions)); true } ?: false
                     Key.ChannelDown -> dockedZap?.let { it(tv.own.owntv.player.zapDirection(up = false, playerRemoteOptions)); true } ?: false
                     else -> false
@@ -1893,6 +1897,7 @@ fun OwnTVShell(
                 PlayerHud(
                     player = if (liveOnExo) liveVm.previewEngine else mpvEngine, // HUD drives the active engine
                     onBack = exitPlayer,
+                    onRetry = liveVm::retryPlayback,
                     onPip = dockPlayer, // PiP/dock works for live on either engine now
                     onAudioMode = toAudioMode,
                     // The channel-list overlay draws ABOVE the HUD; while it's open the HUD goes inert so

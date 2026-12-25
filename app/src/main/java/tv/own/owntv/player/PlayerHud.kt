@@ -153,6 +153,8 @@ fun PlayerHud(
     onOpenHistoryList: (() -> Unit)? = null,
     // Live rewind / timeshift (catch-up channels). onRewindLive non-null = this live channel can rewind;
     // timeshiftOffsetSec non-null = currently watching that many seconds behind the live edge.
+    // Retry on the error screen. A live channel is tuned again as a whole, which only its owner can do.
+    onRetry: () -> Unit = player::retry,
     onRewindLive: (() -> Unit)? = null,
     onForwardLive: (() -> Unit)? = null,
     onGoToLive: (() -> Unit)? = null,
@@ -776,7 +778,7 @@ fun PlayerHud(
             // Hide the transport (play/seek/prev/next) and bottom bar while an error is up — the error
             // overlay owns the screen with its own Retry, so the play/rewind/forward must not show behind it.
             if (error == null) {
-                CenterControls(player, nav, isPlaying, isLive, onRewindLive, onForwardLive, timeshiftOffset, playFocus, modifier = Modifier.align(Alignment.Center))
+                CenterControls(player, nav, isLive, onRewindLive, onForwardLive, timeshiftOffset, playFocus, modifier = Modifier.align(Alignment.Center))
 
                 val reportDuration = duration.takeIf { it > 0 }?.let { formatTime(it) }
                 val reportSavedMessage = stringResource(R.string.player_report_saved)
@@ -921,6 +923,8 @@ fun PlayerHud(
                 // is not — and the user can overrule it in one press. The parenthetical on the first
                 // button is the whole point: nobody should stop a recording without being told.
                 val recordingConflict = rememberRecordingConflict(error)
+                val onScreen = remember { mutableStateOf(true) }
+                DisposableEffect(Unit) { onDispose { onScreen.value = false } }
                 Spacer(Modifier.height(18.dp))
                 if (recordingConflict != null) {
                     Text(
@@ -934,7 +938,11 @@ fun PlayerHud(
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         tv.own.owntv.ui.stage.StageButton(
                             stringResource(R.string.player_keep_watching_stop_recording),
-                            onClick = { recordingConflict.stopAndRetry() },
+                            onClick = {
+                                val failed = error
+                                // Not when the player was closed, or shows something else, before the recording let go.
+                                recordingConflict.stopAndRetry { if (onScreen.value && player.error.value == failed) onRetry() }
+                            },
                             modifier = Modifier.focusRequester(retryFocus),
                             icon = OwnTVIcon.PLAY,
                             tinted = true,
@@ -945,7 +953,7 @@ fun PlayerHud(
                         )
                     }
                 } else {
-                    tv.own.owntv.ui.stage.StageButton(stringResource(R.string.common_retry), onClick = { player.retry() }, modifier = Modifier.focusRequester(retryFocus), icon = OwnTVIcon.PLAY, tinted = true)
+                    tv.own.owntv.ui.stage.StageButton(stringResource(R.string.common_retry), onClick = onRetry, modifier = Modifier.focusRequester(retryFocus), icon = OwnTVIcon.PLAY, tinted = true)
                 }
             }
             // A provider wait looks like loading, because that is what it is: the channel is queued behind

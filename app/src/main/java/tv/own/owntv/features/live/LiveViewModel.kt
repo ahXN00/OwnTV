@@ -1214,12 +1214,30 @@ class LiveViewModel(
         ),
     )
 
+    /** A rewind's piece of the archive is over: core opens the next one, or goes live close to now. */
+    private val rewindEnded: () -> Boolean = { timeshift.onArchiveEnded() }
+
     init {
         engines.liveTuner = live
+        player.onRewindEnded = rewindEnded
     }
 
     override fun onCleared() {
         if (engines.liveTuner === live) engines.liveTuner = null
+        if (player.onRewindEnded === rewindEnded) player.onRewindEnded = null
+    }
+
+    /**
+     * Retry on the player's error screen. A rewind opens the archive again from the instant it had reached,
+     * a live channel is tuned again as a whole (both engines and the give-up alarm), and anything else —
+     * a film, a catch-up programme — is the engine's own retry.
+     */
+    fun retryPlayback() {
+        when {
+            liveOnExo.value -> if (!live.retry()) previewEngine.retry()
+            player.currentMeta.value.rewindStartMs != null && timeshift.retry() -> Unit
+            !live.retry() -> player.retry()
+        }
     }
 
     // True while the in-pane preview is suppressed because the provider allows one stream at a time and

@@ -330,7 +330,7 @@ fun AudioNowPlayingBar(
                         if (skipsTracks) onPrev() else player.seekBy(-seekStep)
                     }
                     // Play/pause leads the row: one step bigger, on its own white-10% disc.
-                    AudioBtn(1, if (isPlaying) OwnTVIcon.PAUSE else OwnTVIcon.PLAY, active, true, requesters, { focusedSlot = it }, big = true, musicStyle = localAudio) { player.togglePlayPause() }
+                    AudioBtn(1, if (rememberPlayRequested(player)) OwnTVIcon.PAUSE else OwnTVIcon.PLAY, active, true, requesters, { focusedSlot = it }, big = true, musicStyle = localAudio) { player.togglePlayPause() }
                     AudioBtn(2, if (skipsTracks) OwnTVIcon.SKIP_NEXT else OwnTVIcon.SEEK_FORWARD, active && enabled[2], enabled[2], requesters, { focusedSlot = it }, musicStyle = localAudio) {
                         if (skipsTracks) onNext() else player.seekBy(seekStep)
                     }

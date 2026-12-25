@@ -95,6 +95,7 @@ internal fun AudioPlayerHud(player: OwnTVPlayer, onMinimize: () -> Unit, onClose
     val position by player.position.collectAsStateWithLifecycle()
     val duration by player.duration.collectAsStateWithLifecycle()
     val playing by player.isPlaying.collectAsStateWithLifecycle()
+    val playRequested = rememberPlayRequested(remember(player) { MpvPlaybackEngine(player) })
     val engine by player.engineChip.collectAsStateWithLifecycle()
     val failure by player.errorInfo.collectAsStateWithLifecycle()
     val speed by player.speed.collectAsStateWithLifecycle()
@@ -286,8 +287,8 @@ internal fun AudioPlayerHud(player: OwnTVPlayer, onMinimize: () -> Unit, onClose
                                     AudioRoundControl(stringResource(R.string.settings_remote_button_previous), OwnTVIcon.SKIP_PREVIOUS, 42.dp,
                                         enabled = nav.hasPrev, onClick = player::previous)
                                     AudioRoundControl(
-                                        stringResource(if (playing) R.string.content_downloads_pause else R.string.content_play),
-                                        if (playing) OwnTVIcon.PAUSE else OwnTVIcon.PLAY, 62.dp,
+                                        stringResource(if (playRequested) R.string.content_downloads_pause else R.string.content_play),
+                                        if (playRequested) OwnTVIcon.PAUSE else OwnTVIcon.PLAY, 62.dp,
                                         modifier = Modifier.focusRequester(playFocus), primary = accent, onClick = player::togglePlayPause,
                                     )
                                     AudioRoundControl(stringResource(R.string.settings_remote_button_next), OwnTVIcon.SKIP_NEXT, 42.dp,

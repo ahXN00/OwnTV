@@ -68,7 +68,6 @@ fun MiniPlayer(
     /** Back while the mini player holds focus — the shell returns focus to wherever it came from. */
     onBack: (() -> Unit)? = null,
 ) {
-    val isPlaying by player.isPlaying.collectAsStateWithLifecycle()
     val meta by player.currentMeta.collectAsStateWithLifecycle()
     val volume by player.volume.collectAsStateWithLifecycle()
     // Held as State and read only in the hairline's draw lambda, so the once-a-second tick redraws
@@ -144,7 +143,7 @@ fun MiniPlayer(
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             MiniBtn(
-                if (isPlaying) OwnTVIcon.PAUSE else OwnTVIcon.PLAY,
+                if (rememberPlayRequested(player)) OwnTVIcon.PAUSE else OwnTVIcon.PLAY,
                 lead = true,
                 modifier = entryFocusRequester?.let { Modifier.focusRequester(it) } ?: Modifier,
             ) { player.togglePlayPause() }
