@@ -66,7 +66,7 @@ Each engine is chosen automatically by content type, with fallback between them.
 - **The fallback ladder** — a failing live channel walks up to four rungs, each tried once:
   `ExoPlayer+HLS → ExoPlayer+TS → mpv+HLS → mpv+TS`, or the same list led by mpv. **Give up on a
   channel after** (15/30/60 s or Never, default 30 s) bounds the whole tune; provider-requested
-  back-off waits are not charged against it.
+  back-off waits are not charged against it. **Retry** on the error screen runs the whole tune again.
 - **VOD fallback is never remembered** — every film starts on the engine you chose.
 - **Reset saved player choices** forgets every per-item pin in one step.
 - **Protected (DRM) playback** — Widevine and ClearKey over DASH and HLS, read from the playlist's
@@ -367,7 +367,8 @@ again on every wake.
   screen including the player, or switches, or only notifies.
 - The grid reloads only once a guide sync finishes, instead of rebuilding every ~25 s during one.
 - **Catch-up TV** — replay programmes that already aired, up to 7 days, seekable. **Live rewind**
-  scrubs the live stream on archive-capable channels. A channel's **Archive** (channel menu, or the
+  scrubs the live stream on archive-capable channels, and goes on by itself when the provider ends a
+  piece of its archive. A channel's **Archive** (channel menu, or the
   player's catch-up button) is its Program details page with a days panel reaching as far back as the
   archive, each past programme playable from its start. On a channel with **no guide at all** the same
   entries open **Go back to…**, which jumps straight to a time, with an exact day/hour/minute picker
@@ -402,12 +403,20 @@ again on every wake.
 Record from the **Guide** (following the programme's times, with padding), from the **channel list**,
 or from the **player**, on live channels. **Record every showing** sets a standing rule for that
 programme on that channel; every rule is listed at the top of **Downloads → Recordings**, where it
-can be stopped. A catch-up programme can be saved from the provider's archive. Recordings
+can be stopped; a showing the guide moves takes its timer along. A catch-up programme can be saved from
+the provider's archive. Recordings
 appear in **Downloads → Recordings** with duration, size and full path. Padding (start early, keep
 going after the end) and keeping one stream free are set in Watching & recording → Recording.
 
 A recording costs one of the playlist's connections and says so before it starts. A timer booked
 across a reboot is repaired on the next launch.
+
+A dropped connection does not end a recording: OwnTV reconnects until the programme is over and leaves out
+what the provider sends twice. Most channels are saved as `.ts`; fragmented MP4 and DASH channels as `.mp4`,
+where separate picture and sound are joined at the end — or at a later start, if the app was stopped
+or the drive was full. On a FAT32 drive a recording goes on in a further file before the 4 GB limit, listed as an
+entry of its own, "Title (2)". DRM-protected and scrambled channels, and separate sound that cannot be
+joined, are refused with a reason.
 
 ### 5.2 Multiview
 
@@ -457,7 +466,9 @@ repeat, and an ambient display. Local resume belongs to the active profile and s
 Offline downloads for films and episodes (never live channels) — singly or a whole season — with
 pause, resume, retry, delete and play in an external player, shown on the Downloads screen (3.2) with
 live speed and time left. Downloads continue when the app leaves the screen. The download folder is
-the user's choice (USB volumes included), each kind in a fixed subfolder: Movies, Series, TV.
+the user's choice (USB volumes included), each kind in a fixed subfolder: Movies, Series, TV. A picked
+folder is tested by writing a file; one that refuses it is not taken. On Android 10 and older the app's own
+folder on a USB drive or SD card is used instead, and the user is told.
 Removing the target USB stick marks that download failed rather than losing it silently.
 
 ---
@@ -512,7 +523,7 @@ their group.
 - **Ambient Glow** — a separate radiance (optionally pulsing) for the solid interface, offered only
   with the explicit Dark theme while Glass is off.
 - **Remote Shortcuts** — short and long presses of spare colour, number, channel and media keys
-  mapped to 26 actions. Essential keys stay protected; the shipped CH+/− paging remains the default.
+  mapped to 28 actions. Essential keys stay protected; the shipped CH+/− paging remains the default.
   **Player buttons** on the same page: what holding or pressing OK opens in the full-screen player,
   swapped channel up/down, number keys on or off, and what D-pad Up/Down do (change channel, controls and
   recently watched, or nothing); every default is the player's own behaviour.

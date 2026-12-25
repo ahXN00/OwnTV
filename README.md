@@ -90,7 +90,8 @@ Questions, ideas, bug reports — **join the OwnTV Telegram group:**
 - Custom **DNS** (Google, Cloudflare, Quad9, DoH or your own)
 
 ### ⏺️ Recording & Multiview
-- Record live TV from the guide, the channel list or while watching — including every showing of a programme
+- Record live TV from the guide, the channel list or while watching — including every showing of a programme, even when the guide moves it
+- Recordings carry on after a network drop, and in a second file where a FAT32 drive ends at 4 GB
 - **Multiview** — up to four channels at once, with one carrying the sound
 - OwnTV measures how many streams your provider allows and warns before it refuses one
 
@@ -105,7 +106,7 @@ Questions, ideas, bug reports — **join the OwnTV Telegram group:**
   Picture or Plain background
 - **Dark and Light themes** (or follow the TV) across the whole app, the player included
 - Font sizing for the interface and for popups, independently
-- **Remote Shortcuts** — map spare colour, number, channel and media keys to 26 actions; **Player buttons**
+- **Remote Shortcuts** — map spare colour, number, channel and media keys to 28 actions; **Player buttons**
   choose what OK and a held OK do in the player, swap channel up/down, and turn number keys off
 - **Menu labels** — the section names beside the menu icons: off, when focused, or always
 - **26 interface languages**, RTL-aware, chosen before anything else on a fresh install

@@ -249,8 +249,8 @@ Select a server folder and **Use this folder**, or **This device** for local sto
 server alone leaves the current location unchanged. Scheduled recordings and queued downloads
 keep their original targets. Existing files stay where they are.
 
-SMB receives live transport streams and HLS as they are recorded. Keep space on the TV for DASH
-processing and for recordings uploaded to WebDAV after capture. A recording whose stream dropped
+SMB receives most channels as they are recorded. Keep space on the TV for channels saved as `.mp4`
+and for recordings uploaded to WebDAV after capture. A recording whose stream dropped
 and reconnected is still kept on the server. Finished server files appear in Downloads under
 **Download servers**. Deleting a finished server download removes it from the list and leaves the
 file on the server; deleting an unfinished one also removes its partial file. Deleting a recording
@@ -377,6 +377,7 @@ them.
 
 > **A channel that won't play is worked through every combination** — up to four: each engine on each
 > stream format, each tried once. Then it stops and tells you, rather than spinning for ever.
+> **Retry** on that screen tunes the channel again from the beginning.
 > **Settings → Live TV → Give up on a channel after** sets how long that may take (30 s default);
 > **Give up after, per playlist** gives one provider its own time.
 
@@ -511,8 +512,8 @@ itself, at the live edge.
   - Watch another channel for **2 minutes** and the copy you left is deleted at once — you have moved on.
   - After 5 minutes it is deleted anyway, and every copy is deleted when OwnTV starts. The 5 minutes
     are real time, standby included: wake the TV later and the channel opens live.
-- Catch-up channels still rewind into the provider's archive. Protected (DRM) and encrypted channels
-  play as before, without a copy.
+- Catch-up channels still rewind into the provider's archive. Protected (DRM) and encrypted channels, and
+  some that send picture and sound separately, play as before, without a copy.
 
 ### ⏭️ Catch-up plays on
 A finished catch-up programme continues to the next one, and hands over to the live channel once you
@@ -530,18 +531,28 @@ button in the player
 A guide recording follows the programme's times; the others record from now. **Record every showing**
 sets a standing rule for that programme on that channel; every rule is listed at the top of
 **Downloads → Recordings** under **Every showing**, with **Stop recording every showing** (it cancels
-the showings still to come and keeps what was recorded). Recordings appear in
+the showings still to come and keeps what was recorded). When the guide moves one of those showings, its
+timer moves too, and a running recording goes on if the programme now ends later. Recordings appear in
 **Downloads → Recordings**. **Schedule recording…** in a channel's menu records it between a day and
 times you pick — guide or not; an end before the start means the next day, and an overlap with another
 recording on the same playlist is shown before you confirm. While a channel records, its menu offers
 **Stop recording**. **Settings → Watching & recording → Recording** sets the padding
 (**Start early**, **Keep going after the end**) and whether one stream is always kept free.
 
+- **If the connection drops**, OwnTV keeps trying until the programme is over and carries on in the same
+  recording. Only what was sent meanwhile is missing.
+- **More than one file:** a FAT32 USB stick holds no file over 4 GB, so a long recording goes on in a
+  second one. It has its own entry, **Title (2)**. The same can happen when the channel changes its format.
+- **`.ts` or `.mp4`:** most channels are saved as `.ts`, some as `.mp4`. Where picture and sound arrive
+  separately, OwnTV may join them after the programme, which needs as much free space again. If that was
+  interrupted or the drive was full, it tries again the next time OwnTV starts.
+
 > A recording costs one of your provider's connections and says so before it starts.
 
-> **Copy-protected channels cannot be recorded.** Where a provider protects a channel with DRM, it
-> can be watched but not saved — the protection is theirs, not OwnTV's. Asking to record one stops
-> straight away and tells you why, rather than leaving a file that will not play.
+> **Some channels cannot be recorded.** Where a provider protects a channel with DRM, it
+> can be watched but not saved — the protection is theirs, not OwnTV's. The same goes for scrambled
+> channels, and for a few that send their sound separately in a form that cannot be saved. Asking to record
+> one stops straight away and tells you why, rather than leaving a file that will not play.
 
 ---
 
@@ -915,7 +926,7 @@ focused row. Downloads keep running when you leave the app.
 A download starts on one connection and adds more, up to eight, while each one makes it faster —
 never more than your playlist allows. A failed one says why: **Account busy** (another stream is using
 your connection), **Server refused the link**, **Connection lost**, **Not enough space**, **Too large
-for this drive** (a FAT32 USB stick holds no file over 4 GB — format it as exFAT), and more, with the
+for this drive** (a FAT32 USB stick holds no film over 4 GB — format it as exFAT), and more, with the
 server's code. A finished download or recording whose file is gone (stick formatted, swapped or
 unplugged) says **File missing** and offers only Delete.
 > **One-stream playlists:** when you press Play while a download from that playlist runs, the download
@@ -926,6 +937,9 @@ unplugged) says **File missing** and offers only Delete.
 > **USB stick removed?** New downloads and recordings go to OwnTV's own folder until it is back — the
 > screen says so — and then to your chosen folder again. A download cut off mid-way is marked failed;
 > reconnect and retry. **New folder** in the folder picker lets you name and create one.
+> **Picking a folder:** OwnTV first saves a test file there. If that fails, it says so and keeps the old
+> folder. On Android 10 and older, apps can save only to their own folder on a USB drive or SD card, so
+> OwnTV uses that one and shows you its path. Uninstalling OwnTV deletes that folder and everything in it.
 
 ---
 
@@ -1015,7 +1029,7 @@ profile with a PIN asks for it again.
 | Exit | **Back** — there is no exit button |
 
 - **Remote transport keys** work — play/pause, next, previous, from the remote, a headset or a voice
-  assistant.
+  assistant. Pause also works while a channel or film is still loading.
 - **A notification won't pause your film** — the sound dips and comes back.
 - **Mini-player** — subtitles show in it too. Get back to it from any screen via **Now Playing**, or
   **hold Back** to move straight into its controls; hold Back again to return to where you were. Every
