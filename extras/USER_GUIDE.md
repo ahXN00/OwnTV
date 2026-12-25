@@ -147,7 +147,7 @@ and media keys to 28 actions — **Previous channel**, **Add or remove favorite*
 | **Hold OK in the player** | Off, Channel list, Guide, Programme info (live channels only) | Off |
 | **OK when the controls are hidden** | Show controls, Channel list, Guide (live channels only; films keep Show controls) | Show controls |
 | **Swap channel up/down** | CH+ and Up go to the previous channel, CH− and Down to the next | Off |
-| **Number keys tune channels** | Off stops 0–9 from typing a channel number in the player | On |
+| **Number keys tune channels** | Off stops 0–9 from typing a channel number in the player. Works with **Channel numbers** hidden too | On |
 | **D-pad Up/Down** | What Up and Down do in the full-screen live player with the controls hidden: **Change channel**; **Controls and recently watched** (Down shows the controls, Up opens Recently watched); **Off** (both do nothing). CH+/CH− always change channel | Change channel |
 
 ---
@@ -202,6 +202,12 @@ One HD" shows as "News One". **Also remove** takes your own words, separated by 
 the start or end of every name. Saving refreshes the playlist. Guide matching still uses the
 provider's names, channels you renamed in Customize keep your name, and favourites and history stay
 put. Switch it off and the next refresh brings the original names back.
+
+### 🗑️ Delete a playlist
+**Where:** Settings → Sources & guide → Playlists → the playlist → **Delete**
+Removes the playlist with its channels, movies and series from every profile, and with them the
+favourites, history, resume points, manual order and reminders that belonged to it. Adding the same
+playlist again does not bring those back. Downloads and recordings stay.
 
 ### Jellyfin
 
@@ -432,6 +438,10 @@ feeds here — **Fill from playlist** takes the URL your playlist already carrie
 User-Agent and refresh interval. The refresh interval can also be **every N days**, the same choice a
 playlist offers. A feed can be plain XML or packed as `.gz` or `.xz`.
 
+A refresh keeps the guide you have until the new one has arrived: if the server answers with an error
+page, an empty guide or half a file, nothing stored is lost. While a feed refreshes, its row keeps showing
+the channels and programmes it holds, with **Syncing** or **Queued…** beside it.
+
 When two feeds list the same channel, the one higher on the list is used. Open a feed and choose
 **Move up** or **Move down** to set the order; a lower feed still fills any hours the higher one
 leaves empty.
@@ -458,7 +468,8 @@ included on catch-up channels — from one quick download of only the guide that
 How many days of upcoming guide the app stores, 1–14, seven by default. The same number decides how
 much is downloaded, how much is kept, and how far the grid scrolls — so raising it gives you a longer
 guide, and lowering it frees space. Old programmes are kept only on channels with catch-up, since
-those are the only ones that can play them back. For catch-up channels whose guide stops a day back,
+those are the only ones that can play them back: up to seven days, even when the provider's newer guide no
+longer lists them. For catch-up channels whose guide stops a day back,
 OwnTV asks the provider's archive for the rest of the week as their rows come on screen, so the guide
 reaches back as far as the recordings do.
 
@@ -1055,6 +1066,8 @@ by itself.)*
 **Where:** player → Subtitles → **Search OpenSubtitles**
 Needs a free [opensubtitles.com](https://www.opensubtitles.com) account. Sign in at
 **Settings → Content & metadata → OpenSubtitles** — by remote (QR + PIN) or by typing.
+A downloaded subtitle is kept for its film or episode and removed once it has not been used for 180 days;
+those of downloaded films and episodes stay.
 
 ### 📁 Use a file you already have
 **Where:** player → Subtitles → **Select local subtitle file**
@@ -1077,12 +1090,21 @@ Picks the right track automatically when a stream carries several. Each **profil
 the list has 50 languages. **Original language** (audio) plays a film or series in the language it
 was made in, when the stream has that track; otherwise the stream's main track. A track or subtitle
 you pick yourself is **remembered** for that channel, film or series (subtitles off too), per profile.
+**Reset saved track choices**, on the same page, forgets them all for the profile in use, so everything
+follows the preferred languages again.
+
+### 🔠 Subtitle appearance
+**Where:** Settings → Sound & subtitles → **Subtitle appearance**
+Turn it on for your own size, font, colour, position and background. **Subtitle size** sets both players at once; the rows
+**Subtitle size · ExoPlayer** and **Subtitle size · mpv** below it set one player alone. When the two differ,
+the preview shows both.
 
 ### 🎚️ A/V sync
 **Where:** player → Audio → the **A/V sync** row (◀ ▶ in 25 ms steps) · Settings → Sound &
 subtitles → **Audio sync** for everything
 Nudge until lips match, then **Remember this delay** to keep it for that item. Works on both players,
-including sound sent as-is to a soundbar.
+including sound sent as-is to a soundbar. A remembered delay wins over **Audio sync**, also when you change
+that setting while the item plays.
 **Delay for this output** (Settings → Sound & subtitles) adds a delay of its own for the output the
 sound is going to right now — HDMI, a soundbar on HDMI ARC, Bluetooth, the TV speakers or headphones.
 Set the delay while listening on that output. It stays on this device.
@@ -1247,19 +1269,20 @@ all settings** lists every setting whose name contains what you type, with its p
 | **Multiview** | Watching & recording | Watch up to four channels at once. Off by default; also sets the tile ceiling |
 | **Picture-in-picture when leaving the app** | Watching & recording | Home keeps the video in a small window. Off by default; hidden on TVs without picture-in-picture |
 | **Live latency** | Live TV | How close to the live edge to play. Lower = less delay, more stutter risk |
-| **Pre-buffer live streams** | Live TV | Collect a few seconds first on a flaky provider |
+| **Pre-buffer live streams** | Live TV | Collect a few seconds first on a flaky provider. A playlist with its own value keeps it |
 | **Give up on a channel after** | Live TV | 30 s default — bounds how long a dead channel can spin (+ per playlist) |
 | **Catch-up time zone** | Sources & guide | **Automatic** (default) uses the Xtream panel's own zone; Device or a fixed offset otherwise |
 | **Catch-up time zone per playlist** | Sources & guide | One provider's archive on a different clock (quarter-hour zones such as +05:30 included) |
-| **Hardware decoder** | Picture | On for smooth 4K; off only to diagnose |
+| **Hardware decoding** | Picture | On for smooth 4K; off only to diagnose. A film that is playing changes over at once, in its place |
 | **Reset saved zoom** · **Reset saved volume** | Picture · Sound & subtitles | Each count and reset applies only to your current profile. Resetting one keeps the other |
+| **Reset saved track choices** | Sound & subtitles | Forgets the audio and subtitle languages picked in the player, for your current profile. Saved zoom, volume and audio sync stay |
 | **Reset saved audio sync** | Sound & subtitles | Clears saved corrections for all profiles. The Audio menu shows when tunneling prevents a saved delay from taking effect |
-| **Prefer SDR** | Picture | Both ExoPlayer and mpv prefer SDR when the stream offers both SDR and HDR. Off by default |
+| **Prefer SDR** | Picture | Both ExoPlayer and mpv prefer SDR when the stream offers both SDR and HDR. Off by default; applies from the next channel or film |
 | **Auto frame rate for films and series** · **for Live TV** | Picture | Match the TV's refresh rate to the content, separately for films and episodes and for live channels. 25 and 30 fps pick 50 and 60 Hz when the TV offers both. Off by default; an earlier single setting carries into both |
-| **Free frame timing** | Picture | For a picture that stutters on ExoPlayer but is smooth on mpv: some TVs show video at 50 Hz while reporting 60 Hz, and ExoPlayer then shows frames for uneven times. On = each frame at its own time. Off by default; applies from the next channel or film |
+| **Free frame timing** | Picture | For a picture that stutters on ExoPlayer but is smooth on mpv: some TVs show video at 50 Hz while reporting 60 Hz, and ExoPlayer then shows frames for uneven times. On = each frame at its own time. Off by default; applies at once on live TV, to films from the next one |
 | **Pause during the display switch** · **Match resolution** | Picture | Films only: hold the film while the TV re-syncs (off–5 s); also switch to the film's resolution, never above the TV's own |
 | **Seek step / Live rewind step** | Watching & recording | How far the skip buttons jump |
-| **Channel numbers** | Live TV | Turn off to hide numbers in lists, the Guide, previews, menus, Search, Sports, player cards, Home and the startup picker |
+| **Channel numbers** | Live TV | Turn off to hide numbers in lists, the Guide, previews, menus, Search, Sports, player cards, Home and the startup picker. Typing a number on the remote still works; **Number keys tune channels** (Remote shortcuts) turns that off |
 | **Left and right rewind live TV** | Live TV | Off by default — Left/Right open the channel list and history |
 | **Film buffer** · **Network timeout** · **Reconnect attempts** | Player | Films, episodes and catch-up on a bad line. Auto / 1 = as before |
 | **Default volume** | Sound & subtitles | 0–150%, where everything starts |
@@ -1282,7 +1305,9 @@ all settings** lists every setting whose name contains what you type, with its p
 One `.own` file with your profiles, sources, every setting, your background image and downloaded
 subtitles — **optionally encrypted with your own password**. Restore locally or over Wi-Fi.
 > Android's own automatic backup is deliberately disabled, so app data only ever leaves the device
-> through this screen. Passwords ride along **only** if you set a backup password.
+> through this screen. Passwords ride along **only** if you set a backup password. Without one, the login
+> inside a playlist or guide address is replaced by `***` too; after a restore, enter the full address again
+> where you see it.
 
 **Same name on both sides:** restoring a profile whose name is already here asks, per profile:
 **Merge into it** (keep what it has, add the backup's), **Replace it** (clear its data here for the

@@ -131,11 +131,12 @@ Each engine is chosen automatically by content type, with fallback between them.
 Independent **font, scale, colour, position and background** across mpv, ExoPlayer and the app-drawn
 overlay; *Default* preserves authored styling. **Preferred audio/subtitle language** (per profile, 50
 languages, plus **Original language** for audio — TMDB's original language of the film or series,
-else the stream's main track) selects the matching track on both engines. Subtitle size is stored per engine, because the two render the same
-multiplier at visibly different sizes.
+else the stream's main track) selects the matching track on both engines. **Subtitle size** sets both engines at once; it is
+stored per engine, with a row for each, because the two render the same multiplier at visibly different sizes.
 
 External subtitles come from **OpenSubtitles** (own account, remote sign-in by QR + PIN) or a
-**local file**, with a timing row in the Subtitles menu (◀ ▶ 0.1 s, OK = back to zero).
+**local file**, with a timing row in the Subtitles menu (◀ ▶ 0.1 s, OK = back to zero). Downloaded ones are
+removed after 180 days without use, except those of downloaded titles.
 
 **Skip intro, recap, end credits and preview** come from **TheIntroDB** (by the title's TMDB id, asked
 from the device, optional personal key, kept in memory only). Per part: Off, a button, or skip
@@ -161,7 +162,7 @@ sheet (Favorites, Recently watched, Catch-up, All channels and every group) besi
 category's channels. OK on a category changes the right-hand list; Right / Left move between the
 panes; OK on a channel plays it; Back closes both. Browsing never tunes or changes the CH± list —
 only the channel picked arms it from its list. **Right** shows the last 30 channels with when
-each was watched. All three are Stage glass sheets at the screen edge, and CH+/CH− page through them. Typing a **channel number** tunes it directly.
+each was watched. All three are Stage glass sheets at the screen edge, and CH+/CH− page through them. Typing a **channel number** tunes it directly, with the numbers shown or hidden.
 
 ### 2.7 Resume, auto-play and the mini-player
 
@@ -388,6 +389,9 @@ again on every wake.
   A **guide time offset** corrects a feed published in another time zone, globally or per channel.
 - **Several XMLTV feeds:** the order in EPG Sources is the guide priority — where two feeds list one
   channel, the higher one is drawn and a lower one only fills its gaps.
+- **A refresh never costs the guide** — nothing stored is removed unless the whole feed arrived, so an error
+  page, an empty answer or a cut-off download leaves it as it was. Finished programmes stay seven days on
+  catch-up channels, also when the feed stops listing them.
 - **Multiple XMLTV feeds** merge into one guide. Opt-in: importing a playlist does not auto-download
   its guide. Each feed can use its own channel logos and has its own auto-refresh interval. Feeds may
   be plain XML, `.gz` or `.xz`.
@@ -497,17 +501,19 @@ their group.
 | **Content & metadata** | Customize categories & items; Metadata: TMDB, TheIntroDB; Subtitles: OpenSubtitles |
 | **Player** | Live TV / Movies & Series player (+ per playlist), saved choices, External player · Film buffer, Network timeout, Reconnect attempts |
 | **Picture** | Hardware decoding, Prefer SDR, Maximum video quality, Tunneled playback, Default zoom, saved zoom · Auto frame rate, Pause during the switch, Match resolution, Free frame timing |
-| **Sound & subtitles** | Default volume, Surround, Dolby/DTS passthrough, Night mode, Volume leveling, Audio sync (+ saved) · Preferred audio / subtitle language, Subtitle appearance |
+| **Sound & subtitles** | Default volume, Surround, Dolby/DTS passthrough, Night mode, Volume leveling, Audio sync (+ saved) · Preferred audio / subtitle language, saved track choices, Subtitle appearance |
 | **Live TV** | Channel numbers, Live preview, Preview audio, OK previews first, Pause and rewind live TV, Rewind length, Resume a saved channel, Left and right rewind · Live latency, Pre-buffer, Give up after (each + per playlist) |
 | **Watching & recording** | Seek step, Live rewind step, Resume playback, Auto-play next episode · Multiview, Max tiles, Mini-player, Picture-in-picture when leaving the app · Recording: keep one stream free, record what I'm watching, start early, keep going after the end · Profile (the one in use): Save watch history (Live TV / Movies / Series, in the panel), Allow downloads |
 | **App** | Language, App icon, Accent-colored logo, App startup, Auto start on boot / on wake-up, Check for updates (+ on startup) · Proxy, DNS · Measured stream stats, Detailed playback logging |
 
-- **Playback preferences** — saved zoom and volume counts and resets follow the active profile.
-  All profiles share saved audio sync for a stream. Output latency stays on the device. Both engines
+- **Playback preferences** — saved zoom, volume and track-choice counts and resets follow the active
+  profile. All profiles share saved audio sync for a stream, and a remembered delay outranks the global
+  **Audio sync**. Output latency stays on the device. Both engines
   support Prefer SDR. Only ExoPlayer uses custom DNS for playback. The audio menu explains when
   hardware tunneling prevents a saved delay from taking effect.
 - **Channel numbers** — the Live TV switch covers the Guide, previews, player cards, menus, Search,
-  Sports, Home and the startup picker.
+  Sports, Home and the startup picker. It only shows or hides them; typing one has its own switch, **Number
+  keys tune channels**.
 - **Appearance** — any accent colour (presets, hex, a saturation square and hue bar as separate focus
   stops, live re-tint, Cancel restores), a separate **focus highlight**, one font family for the app and
   popups (**Plus Jakarta Sans** by default), main and popup text sizes, popup size and UI zoom stepped
@@ -566,7 +572,8 @@ checks protect placeholders, plural forms, formatting, overflow and release pack
 **Backup & Restore** writes a single `.own` container: the backup data, the background picture and the
 downloaded subtitle files. An optional **backup password** encrypts the whole container
 (AES-256-GCM, PBKDF2); without one the file is unencrypted and every secret is omitted — source and
-proxy passwords, Stalker identity, TMDB and OpenSubtitles credentials, PIN hashes. Restore accepts
+proxy passwords, Stalker identity, TMDB and OpenSubtitles credentials, PIN hashes — and the login inside a
+playlist or guide address becomes `***`. Restore accepts
 `.own` and legacy `.json` — from a file on this TV or sent from a phone (**Remote**) — detected by
 content rather than extension, and **merge-restore remaps
 every id** the file carries. Sources are matched on type + URL + username; a Stalker portal on type + URL + MAC.
