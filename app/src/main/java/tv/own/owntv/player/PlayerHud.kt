@@ -893,107 +893,15 @@ fun PlayerHud(
 
         // Status overlay (always shown).
         when {
-            error != null -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(stringResource(R.string.player_playback_error), style = tv.own.owntv.ui.theme.stageText(40, 600), color = Color.White)
-                Spacer(Modifier.height(8.dp))
-                error?.let {
-                    Text(it.displayText(), style = tv.own.owntv.ui.theme.stageText(25, 400), color = Color.White.copy(alpha = 0.7f), textAlign = TextAlign.Center)
-                }
-                // Structured technical detail so a user can report the real cause without adb/logcat:
-                // plain reason → media spec (codec • resolution • decoder) → raw engine/codec line.
-                errorInfo?.let { info ->
-                    info.reason?.let {
-                        Spacer(Modifier.height(8.dp))
-                        Text(it.displayText(), style = tv.own.owntv.ui.theme.stageText(25, 400), color = Color.White.copy(alpha = 0.92f), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(0.8f))
-                    }
-                    info.spec?.let {
-                        Spacer(Modifier.height(4.dp))
-                        Text(it.displayText(), style = tv.own.owntv.ui.theme.stageText(22, 700), color = Color.White.copy(alpha = 0.55f), textAlign = TextAlign.Center)
-                    }
-                    info.raw?.takeIf { it.isNotBlank() }?.let {
-                        Spacer(Modifier.height(4.dp))
-                        Text(stringResource(R.string.player_raw_error, it), style = tv.own.owntv.ui.theme.stageText(22, 400), color = Color.White.copy(alpha = 0.6f), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(0.8f))
-                    }
-                }
-                // While a recording is what took the picture away, this screen has TWO buttons
-                // instead of a lone Retry, because Retry alone cannot work: the provider's only
-                // stream is busy and trying again just fails again.
-                //
-                // The default protects the recording — a live programme is gone forever, a rewatch
-                // is not — and the user can overrule it in one press. The parenthetical on the first
-                // button is the whole point: nobody should stop a recording without being told.
-                val recordingConflict = rememberRecordingConflict(error)
-                val onScreen = remember { mutableStateOf(true) }
-                DisposableEffect(Unit) { onDispose { onScreen.value = false } }
-                Spacer(Modifier.height(18.dp))
-                if (recordingConflict != null) {
-                    Text(
-                        stringResource(R.string.player_recording_conflict),
-                        style = tv.own.owntv.ui.theme.stageText(25, 400),
-                        color = Color.White.copy(alpha = 0.92f),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(0.8f),
-                    )
-                    Spacer(Modifier.height(14.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        tv.own.owntv.ui.stage.StageButton(
-                            stringResource(R.string.player_keep_watching_stop_recording),
-                            onClick = {
-                                val failed = error
-                                // Not when the player was closed, or shows something else, before the recording let go.
-                                recordingConflict.stopAndRetry { if (onScreen.value && player.error.value == failed) onRetry() }
-                            },
-                            modifier = Modifier.focusRequester(retryFocus),
-                            icon = OwnTVIcon.PLAY,
-                            tinted = true,
-                        )
-                        tv.own.owntv.ui.stage.StageButton(
-                            stringResource(R.string.settings_close),
-                            onClick = onBack,
-                        )
-                    }
-                } else {
-                    tv.own.owntv.ui.stage.StageButton(stringResource(R.string.common_retry), onClick = onRetry, modifier = Modifier.focusRequester(retryFocus), icon = OwnTVIcon.PLAY, tinted = true)
-                }
-            }
+            error != null -> PlaybackErrorPanel(
+                error = error!!, info = errorInfo, currentError = { player.error.value },
+                retryFocus = retryFocus, onRetry = onRetry, onClose = onBack,
+                modifier = Modifier.align(Alignment.Center),
+            )
             // A provider wait looks like loading, because that is what it is: the channel is queued behind
             // the panel's own countdown and the engine re-asks by itself. The line under the spinner says
             // why nothing is happening yet, so nobody reaches for Retry (or thinks the channel is dead).
-            buffering -> Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                OwnTVSpinner(sizeDp = 56)
-                val stalledSince = stalledSinceMs
-                if (providerBackOff == null && stalledSince != null) {
-                    val showNotice by produceState(false, stalledSince) {
-                        delay(RECONNECT_NOTICE_AFTER_MS - (android.os.SystemClock.elapsedRealtime() - stalledSince))
-                        value = true
-                    }
-                    if (showNotice) {
-                        Spacer(Modifier.height(14.dp))
-                        Text(
-                            stringResource(R.string.player_reconnecting),
-                            style = tv.own.owntv.ui.theme.stageText(25, 400),
-                            color = Color.White.copy(alpha = 0.85f),
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.fillMaxWidth(0.7f),
-                        )
-                    }
-                }
-                providerBackOff?.let { wait ->
-                    Spacer(Modifier.height(14.dp))
-                    Text(
-                        stringResource(
-                            R.string.player_provider_retry_after,
-                            wait.httpCode,
-                            wait.message ?: stringResource(R.string.player_provider_busy),
-                            wait.secondsLeft,
-                        ),
-                        style = tv.own.owntv.ui.theme.stageText(25, 400),
-                        color = Color.White.copy(alpha = 0.85f),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(0.7f),
-                    )
-                }
-            }
+            buffering -> LoadingPanel(providerBackOff, stalledSinceMs, Modifier.align(Alignment.Center))
         }
     }
 
@@ -1095,5 +1003,119 @@ fun PlayerHud(
             }
         }
         HudDialog.NONE -> Unit
+    }
+}
+
+/** The error screen: what failed, the technical detail, and Retry. */
+@Composable
+private fun PlaybackErrorPanel(
+    error: PlaybackFailure,
+    info: ErrorInfo?,
+    currentError: () -> PlaybackFailure?,
+    retryFocus: FocusRequester,
+    onRetry: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier,
+) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(stringResource(R.string.player_playback_error), style = tv.own.owntv.ui.theme.stageText(40, 600), color = Color.White)
+        Spacer(Modifier.height(8.dp))
+        Text(error.displayText(), style = tv.own.owntv.ui.theme.stageText(25, 400), color = Color.White.copy(alpha = 0.7f), textAlign = TextAlign.Center)
+        // Structured technical detail so a user can report the real cause without adb/logcat:
+        // plain reason → media spec (codec • resolution • decoder) → raw engine/codec line.
+        info?.let { info ->
+            info.reason?.let {
+                Spacer(Modifier.height(8.dp))
+                Text(it.displayText(), style = tv.own.owntv.ui.theme.stageText(25, 400), color = Color.White.copy(alpha = 0.92f), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(0.8f))
+            }
+            info.spec?.let {
+                Spacer(Modifier.height(4.dp))
+                Text(it.displayText(), style = tv.own.owntv.ui.theme.stageText(22, 700), color = Color.White.copy(alpha = 0.55f), textAlign = TextAlign.Center)
+            }
+            info.raw?.takeIf { it.isNotBlank() }?.let {
+                Spacer(Modifier.height(4.dp))
+                Text(stringResource(R.string.player_raw_error, it), style = tv.own.owntv.ui.theme.stageText(22, 400), color = Color.White.copy(alpha = 0.6f), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(0.8f))
+            }
+        }
+        // While a recording is what took the picture away, this screen has TWO buttons
+        // instead of a lone Retry, because Retry alone cannot work: the provider's only
+        // stream is busy and trying again just fails again.
+        //
+        // The default protects the recording — a live programme is gone forever, a rewatch
+        // is not — and the user can overrule it in one press. The parenthetical on the first
+        // button is the whole point: nobody should stop a recording without being told.
+        val recordingConflict = rememberRecordingConflict(error)
+        val onScreen = remember { mutableStateOf(true) }
+        DisposableEffect(Unit) { onDispose { onScreen.value = false } }
+        Spacer(Modifier.height(18.dp))
+        if (recordingConflict != null) {
+            Text(
+                stringResource(R.string.player_recording_conflict),
+                style = tv.own.owntv.ui.theme.stageText(25, 400),
+                color = Color.White.copy(alpha = 0.92f),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(0.8f),
+            )
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                tv.own.owntv.ui.stage.StageButton(
+                    stringResource(R.string.player_keep_watching_stop_recording),
+                    onClick = {
+                        val failed = error
+                        // Not when the player was closed, or shows something else, before the recording let go.
+                        recordingConflict.stopAndRetry { if (onScreen.value && currentError() == failed) onRetry() }
+                    },
+                    modifier = Modifier.focusRequester(retryFocus),
+                    icon = OwnTVIcon.PLAY,
+                    tinted = true,
+                )
+                tv.own.owntv.ui.stage.StageButton(
+                    stringResource(R.string.settings_close),
+                    onClick = onClose,
+                )
+            }
+        } else {
+            tv.own.owntv.ui.stage.StageButton(stringResource(R.string.common_retry), onClick = onRetry, modifier = Modifier.focusRequester(retryFocus), icon = OwnTVIcon.PLAY, tinted = true)
+        }
+    }
+}
+
+/** The loading ring, and why it is still there when the provider asked to wait or the connection is being made again. */
+@Composable
+private fun LoadingPanel(providerBackOff: ProviderBackOff?, stalledSinceMs: Long?, modifier: Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        OwnTVSpinner(sizeDp = 56)
+        val stalledSince = stalledSinceMs
+        if (providerBackOff == null && stalledSince != null) {
+            val showNotice by produceState(false, stalledSince) {
+                delay(RECONNECT_NOTICE_AFTER_MS - (android.os.SystemClock.elapsedRealtime() - stalledSince))
+                value = true
+            }
+            if (showNotice) {
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    stringResource(R.string.player_reconnecting),
+                    style = tv.own.owntv.ui.theme.stageText(25, 400),
+                    color = Color.White.copy(alpha = 0.85f),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(0.7f),
+                )
+            }
+        }
+        providerBackOff?.let { wait ->
+            Spacer(Modifier.height(14.dp))
+            Text(
+                stringResource(
+                    R.string.player_provider_retry_after,
+                    wait.httpCode,
+                    wait.message ?: stringResource(R.string.player_provider_busy),
+                    wait.secondsLeft,
+                ),
+                style = tv.own.owntv.ui.theme.stageText(25, 400),
+                color = Color.White.copy(alpha = 0.85f),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(0.7f),
+            )
+        }
     }
 }
