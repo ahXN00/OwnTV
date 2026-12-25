@@ -416,6 +416,16 @@ fun DownloadsScreen(
             onDismiss = { showFolderPicker = false },
         )
     }
+    // A folder that was refused, or replaced by the app's own on that drive, is said at once.
+    val pickedFolder by vm.pickedFolder.collectAsStateWithLifecycle()
+    pickedFolder?.message?.let { message ->
+        val folder = downloadRoot.takeIf { pickedFolder == tv.own.owntv.core.storage.PickedFolder.APP_FOLDER }
+        tv.own.owntv.ui.stage.StageNotice(
+            title = stringResource(R.string.settings_download_folder),
+            body = stringResource(message).let { if (folder == null) it else it + '\n' + folder },
+            onDismiss = vm::folderNoticeRead,
+        )
+    }
     confirmDelete?.let { p ->
         tv.own.owntv.features.settings.ConfirmDialog(
             title = stringResource(R.string.content_downloads_delete_title, p.title),
