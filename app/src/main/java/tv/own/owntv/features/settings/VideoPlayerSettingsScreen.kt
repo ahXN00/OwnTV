@@ -1,7 +1,9 @@
 package tv.own.owntv.features.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -106,7 +108,7 @@ internal fun videoSectionCounts(vm: SettingsViewModel): List<Int> {
         3 + (if (perPlaylist) 3 else 0),
         2,
         2 + (if (multiview) 1 else 0) + (if (tv.own.owntv.features.pip.PictureInPicture.supported()) 1 else 0),
-        10, 3, 2, 2,
+        10, 4, 2, 2,
     )
 }
 
@@ -200,6 +202,7 @@ internal val VIDEO_QUICK_ROWS: List<VideoQuickRef> = listOf(
     VideoQuickRef("vp_reset_audio_delay", SECTION_SOUND, OwnTVIcon.AUDIO, R.string.settings_reset_saved_audio_delay, R.string.settings_reset_saved_audio_delay_description),
     VideoQuickRef("vp_audio_lang", SECTION_LANGUAGES, OwnTVIcon.AUDIO, R.string.settings_preferred_audio_language, R.string.settings_preferred_audio_language_description),
     VideoQuickRef("vp_sub_lang", SECTION_LANGUAGES, OwnTVIcon.SUBTITLE, R.string.settings_preferred_subtitle_language, R.string.settings_preferred_language_description),
+    VideoQuickRef("vp_reset_tracks", SECTION_LANGUAGES, OwnTVIcon.SUBTITLE, R.string.settings_reset_saved_tracks, R.string.settings_reset_saved_tracks_description),
     VideoQuickRef("vp_sub_style", SECTION_LANGUAGES, OwnTVIcon.SUBTITLE, R.string.settings_subtitle_appearance, R.string.settings_subtitle_appearance_description),
     VideoQuickRef("vp_resume", SECTION_RESUME, OwnTVIcon.PLAY, R.string.settings_resume_playback, R.string.settings_resume_playback_description),
     VideoQuickRef("vp_autoplay", SECTION_RESUME, OwnTVIcon.AUTOPLAY_NEXT, R.string.settings_autoplay_next, R.string.settings_autoplay_next_description),
@@ -467,6 +470,10 @@ internal fun videoQuickBinding(key: String, vm: SettingsViewModel): VideoQuickBi
             val count by vm.savedAudioDelayCount.collectAsStateWithLifecycle()
             link(saved(count), count > 0)
         }
+        "vp_reset_tracks" -> {
+            val count by vm.savedTrackCount.collectAsStateWithLifecycle()
+            link(saved(count), count > 0)
+        }
         "vp_sub_style" -> {
             val on by vm.subtitleStyleEnabled.collectAsStateWithLifecycle()
             link(onOff(on), on)
@@ -580,6 +587,7 @@ internal fun VideoPlayerGroupRows(
     val savedZoom by vm.savedZoomCount.collectAsStateWithLifecycle()
     val savedVolume by vm.savedVolumeCount.collectAsStateWithLifecycle()
     val savedAudioDelay by vm.savedAudioDelayCount.collectAsStateWithLifecycle()
+    val savedTracks by vm.savedTrackCount.collectAsStateWithLifecycle()
     val seekStep by vm.seekStepSec.collectAsStateWithLifecycle()
     val liveRewindStep by vm.liveRewindStepSec.collectAsStateWithLifecycle()
     val measuredStats by vm.measuredStreamStats.collectAsStateWithLifecycle()
@@ -1374,6 +1382,16 @@ internal fun VideoPlayerGroupRows(
             onClick = { savedScroll = scrollState.value; dialog = Dialog.SUB_LANG },
         )
         KeyedSettingRow(
+            quickKey = "vp_reset_tracks",
+            icon = OwnTVIcon.SUBTITLE,
+            title = stringResource(R.string.settings_reset_saved_tracks),
+            desc = stringResource(R.string.settings_reset_saved_tracks_description),
+            value = SettingValue.Saved(if (savedTracks == 0) stringResource(R.string.settings_reset_player_choices_none)
+                else pluralStringResource(R.plurals.settings_reset_player_choices_count, savedTracks, savedTracks), savedTracks > 0),
+            modifier = Modifier.focusRequester(dialogRowFocus.getValue(Dialog.RESET_SAVED_TRACKS)),
+            onClick = { savedScroll = scrollState.value; dialog = Dialog.RESET_SAVED_TRACKS },
+        )
+        KeyedSettingRow(
             quickKey = "vp_sub_style",
             icon = OwnTVIcon.SUBTITLE,
             title = stringResource(R.string.settings_subtitle_appearance),
@@ -1924,6 +1942,12 @@ internal fun VideoPlayerGroupRows(
             onConfirm = { vm.clearSavedAudioDelay(); dialog = Dialog.NONE },
             onCancel = { dialog = Dialog.NONE },
         )
+        Dialog.RESET_SAVED_TRACKS -> ConfirmResetDialog(
+            title = stringResource(R.string.settings_reset_saved_tracks_confirm),
+            description = stringResource(R.string.settings_reset_saved_tracks_confirm_description),
+            onConfirm = { vm.clearSavedTracks(); dialog = Dialog.NONE },
+            onCancel = { dialog = Dialog.NONE },
+        )
         Dialog.AFR_WARNING, Dialog.AFR_LIVE_WARNING -> AutoFrameRateWarningDialog(
             onEnable = { vm.setAutoFrameRate(dialog == Dialog.AFR_LIVE_WARNING, true); dialog = Dialog.NONE },
             onDismiss = { dialog = Dialog.NONE },
@@ -2029,6 +2053,7 @@ private fun dialogForQuickKey(key: String): Dialog? = when (key) {
     "vp_audio_sync" -> Dialog.AUDIO_SYNC
     "vp_output_audio_delay" -> Dialog.OUTPUT_AUDIO_DELAY
     "vp_reset_audio_delay" -> Dialog.RESET_SAVED_AUDIO_DELAY
+    "vp_reset_tracks" -> Dialog.RESET_SAVED_TRACKS
     "vp_sub_style" -> Dialog.SUB_STYLE
     "vp_sub_lang" -> Dialog.SUB_LANG
     "vp_resume" -> Dialog.RESUME
@@ -2036,7 +2061,7 @@ private fun dialogForQuickKey(key: String): Dialog? = when (key) {
     else -> null
 }
 
-private enum class Dialog { NONE, LIVE_ENGINE, LIVE_ENGINE_SOURCES, LIVE_ENGINE_SOURCE, LIVE_LATENCY_SOURCES, LIVE_LATENCY_SOURCE, LIVE_LATENCY_CUSTOM_SOURCE, VOD_ENGINE, VOD_ENGINE_SOURCES, VOD_ENGINE_SOURCE, ZOOM, VOLUME, RESET_SAVED_ZOOM, RESET_SAVED_VOLUME, RESET_SAVED_AUDIO_DELAY, SEEK_STEP, LIVE_REWIND_STEP, SUB_STYLE, SUB_LANG, AUDIO_LANG, SURROUND, FFMPEG_AUDIO, AUDIO_SYNC, OUTPUT_AUDIO_DELAY, RESUME, LIVE_LATENCY, LIVE_CUSTOM, LIVE_PREROLL, LIVE_TUNE_TIMEOUT, LIVE_TUNE_TIMEOUT_SOURCES, LIVE_TUNE_TIMEOUT_SOURCE, LIVE_PREROLL_SOURCES, LIVE_PREROLL_SOURCE, EXTERNAL_PLAYER, PREVIEW_ON_OK, RESET_PINS, RESET_LIVE_PINS, AFR_WARNING, AFR_LIVE_WARNING, AFR_PAUSE, VOD_BUFFER, VOD_TIMEOUT, VOD_RECONNECTS, TIMESHIFT_WINDOW, TIMESHIFT_RESUME, MAX_QUALITY, LIVE_PREVIEW_PANEL, MINI_PLAYER, MULTIVIEW_TILES, MULTIVIEW_WARNING }
+private enum class Dialog { NONE, LIVE_ENGINE, LIVE_ENGINE_SOURCES, LIVE_ENGINE_SOURCE, LIVE_LATENCY_SOURCES, LIVE_LATENCY_SOURCE, LIVE_LATENCY_CUSTOM_SOURCE, VOD_ENGINE, VOD_ENGINE_SOURCES, VOD_ENGINE_SOURCE, ZOOM, VOLUME, RESET_SAVED_ZOOM, RESET_SAVED_VOLUME, RESET_SAVED_AUDIO_DELAY, RESET_SAVED_TRACKS, SEEK_STEP, LIVE_REWIND_STEP, SUB_STYLE, SUB_LANG, AUDIO_LANG, SURROUND, FFMPEG_AUDIO, AUDIO_SYNC, OUTPUT_AUDIO_DELAY, RESUME, LIVE_LATENCY, LIVE_CUSTOM, LIVE_PREROLL, LIVE_TUNE_TIMEOUT, LIVE_TUNE_TIMEOUT_SOURCES, LIVE_TUNE_TIMEOUT_SOURCE, LIVE_PREROLL_SOURCES, LIVE_PREROLL_SOURCE, EXTERNAL_PLAYER, PREVIEW_ON_OK, RESET_PINS, RESET_LIVE_PINS, AFR_WARNING, AFR_LIVE_WARNING, AFR_PAUSE, VOD_BUFFER, VOD_TIMEOUT, VOD_RECONNECTS, TIMESHIFT_WINDOW, TIMESHIFT_RESUME, MAX_QUALITY, LIVE_PREVIEW_PANEL, MINI_PLAYER, MULTIVIEW_TILES, MULTIVIEW_WARNING }
 
 /** "Auto" for 0, else seconds ("60s") — the film buffer and network timeout choices. */
 @Composable
@@ -2240,7 +2265,7 @@ private fun subtitlePositionName(position: SubtitleStyle.Position): String = str
 
 /**
  * Settings › Sound & subtitles › Subtitle appearance as a Stage page: the custom look's
- * switch, then — while it is on — each engine's size, font, colour, position and background, with the
+ * switch, then — while it is on — the size (both players at once, then each on its own), font, colour, position and background, with the
  * live preview at the top of the panel. Simple values open in the panel; the colour opens the Stage
  * colour popup. Every change writes through at once, as before.
  *
@@ -2267,14 +2292,15 @@ fun SubtitleStylePage(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
     val sizes = SUB_SIZES.map { it.first.toString() to stringResource(it.second) }
+    val sameSize = nearestSubSize(scaleExo) == nearestSubSize(scaleMpv)
     StageFullPage(
         parents = listOf(stringResource(R.string.settings_group_sound_subtitles)),
         title = stringResource(R.string.settings_subtitle_appearance),
-        count = pluralStringResource(R.plurals.settings_setting_count, if (enabled) 8 else 1, if (enabled) 8 else 1),
+        count = pluralStringResource(R.plurals.settings_setting_count, if (enabled) 9 else 1, if (enabled) 9 else 1),
         onBack = onBack,
         modifier = modifier,
         // The point of every row is how the subtitle looks, so the preview stays at the top of the panel.
-        panelTop = { Box(Modifier.padding(bottom = 20.mpx)) { SubtitlePreview(enabled = enabled, scale = scaleExo, font = font, color = color, position = position, bgOpacity = bgOpacity) } },
+        panelTop = { Box(Modifier.padding(bottom = 20.mpx)) { SubtitlePreview(enabled = enabled, scaleExo = scaleExo, scaleMpv = scaleMpv, font = font, color = color, position = position, bgOpacity = bgOpacity) } },
     ) {
         val custom = stringResource(R.string.settings_subtitle_customize)
         val customValue = SettingValue.Switch(enabled)
@@ -2285,6 +2311,10 @@ fun SubtitleStylePage(onBack: () -> Unit, modifier: Modifier = Modifier) {
             modifier = Modifier.focusRequester(first),
         )
         if (enabled) {
+            // Sets both players; two different sizes stay as they are, and both are named, until one is picked here.
+            SubStyleRow(stringResource(R.string.settings_subtitle_size), stringResource(R.string.settings_subtitle_size_description),
+                SettingValue.Choice(if (sameSize) subSizeName(scaleExo) else subSizeName(scaleExo) + dotSeparator() + subSizeName(scaleMpv)),
+                sizes.map { it.second }) { editing = SubEdit.SIZE }
             SubStyleRow(stringResource(R.string.settings_subtitle_size) + dotSeparator() + stringResource(R.string.settings_player_exoplayer),
                 stringResource(R.string.settings_subtitle_size_description), SettingValue.Choice(subSizeName(scaleExo)), sizes.map { it.second }) { editing = SubEdit.SIZE_EXO }
             SubStyleRow(stringResource(R.string.settings_subtitle_size) + dotSeparator() + stringResource(R.string.settings_player_mpv),
@@ -2316,6 +2346,13 @@ fun SubtitleStylePage(onBack: () -> Unit, modifier: Modifier = Modifier) {
 
         val close = { editing = null }
         when (editing) {
+            SubEdit.SIZE -> PickerDialog(
+                title = stringResource(R.string.settings_subtitle_size),
+                options = sizes,
+                selected = if (sameSize) nearestSubSize(scaleExo).first.toString() else "",
+                onSelect = { v -> vm.setSubtitleScaleExo(v.toFloat()); vm.setSubtitleScaleMpv(v.toFloat()); close() },
+                onDismiss = close,
+            )
             SubEdit.SIZE_EXO, SubEdit.SIZE_MPV -> {
                 val exo = editing == SubEdit.SIZE_EXO
                 PickerDialog(
@@ -2364,7 +2401,7 @@ fun SubtitleStylePage(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     onDone = { hex -> if (hex != null) vm.setSubtitleColor(hex) },
                     onDismiss = close,
                 ) {
-                    Box(Modifier.padding(top = 20.mpx)) { SubtitlePreview(enabled = true, scale = scaleExo, font = font, color = color, position = position, bgOpacity = bgOpacity, height = 110.dp) }
+                    Box(Modifier.padding(top = 20.mpx)) { SubtitlePreview(enabled = true, scaleExo = scaleExo, scaleMpv = scaleMpv, font = font, color = color, position = position, bgOpacity = bgOpacity, height = 110.dp) }
                 }
             }
             null -> Unit
@@ -2387,7 +2424,7 @@ private fun stepSubOpacity(current: Int, d: Int): Int =
     else (current + d * SubtitleStyle.OPACITY_STEP).coerceIn(SubtitleStyle.OPACITY_MIN, SubtitleStyle.OPACITY_MAX)
 
 /** What the subtitle page is editing in the panel or the colour popup. */
-private enum class SubEdit { SIZE_EXO, SIZE_MPV, FONT, COLOR, POSITION, BACKGROUND }
+private enum class SubEdit { SIZE, SIZE_EXO, SIZE_MPV, FONT, COLOR, POSITION, BACKGROUND }
 
 @Composable
 private fun subtitleFontFamilyLabel(family: AppFontFamily): String = stringResource(
@@ -2405,12 +2442,14 @@ private fun subtitleFontFamilyLabel(family: AppFontFamily): String = stringResou
 /**
  * A stand-in video frame with a sample subtitle drawn the way the renderers will draw it — same
  * color, background alpha, text scale and anchor. Anything on "Default" (or everything, while the
- * master toggle is off) falls back to the stock look.
+ * master toggle is off) falls back to the stock look. Where the two players have different sizes, each
+ * gets a line of its own, with its name.
  */
 @Composable
 private fun SubtitlePreview(
     enabled: Boolean,
-    scale: Float,
+    scaleExo: Float,
+    scaleMpv: Float,
     font: AppFontFamily? = null,
     color: String,
     position: SubtitleStyle.Position,
@@ -2424,7 +2463,15 @@ private fun SubtitlePreview(
         Color.Black.copy(alpha = 0.45f)
     }
     val anchor = if (enabled) position else SubtitleStyle.Position.DEFAULT
-    val textScale = if (enabled) scale else SubtitleStyle.SCALE_DEFAULT
+    val sample = stringResource(R.string.settings_subtitle_preview_sample)
+    val lines = when {
+        !enabled -> listOf(sample to SubtitleStyle.SCALE_DEFAULT)
+        nearestSubSize(scaleExo) == nearestSubSize(scaleMpv) -> listOf(sample to scaleExo)
+        else -> listOf(
+            sample + dotSeparator() + stringResource(R.string.settings_player_exoplayer) to scaleExo,
+            sample + dotSeparator() + stringResource(R.string.settings_player_mpv) to scaleMpv,
+        )
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -2433,20 +2480,24 @@ private fun SubtitlePreview(
             .background(SUB_PREVIEW_BRUSH),
         contentAlignment = anchor.alignment(),
     ) {
-        Text(
-            stringResource(R.string.settings_subtitle_preview_sample),
-            style = tv.own.owntv.ui.theme.stageText(29, 400).copy(
-                fontSize = tv.own.owntv.ui.theme.stageText(29, 400).fontSize * textScale,
-                fontFamily = if (enabled && font != null) font.asComposeFamily()
-                    else tv.own.owntv.ui.theme.stageText(29, 400).fontFamily,
-            ),
-            color = textColor,
-            modifier = Modifier
-                .padding(10.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(boxColor)
-                .padding(horizontal = 10.dp, vertical = 3.dp),
-        )
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            lines.forEach { (text, textScale) ->
+                Text(
+                    text,
+                    style = tv.own.owntv.ui.theme.stageText(29, 400).copy(
+                        fontSize = tv.own.owntv.ui.theme.stageText(29, 400).fontSize * textScale,
+                        fontFamily = if (enabled && font != null) font.asComposeFamily()
+                            else tv.own.owntv.ui.theme.stageText(29, 400).fontFamily,
+                    ),
+                    color = textColor,
+                    maxLines = 1,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(boxColor)
+                        .padding(horizontal = 10.dp, vertical = 3.dp),
+                )
+            }
+        }
         if (!enabled) {
             Text(
                 stringResource(R.string.settings_subtitle_preview_stock),

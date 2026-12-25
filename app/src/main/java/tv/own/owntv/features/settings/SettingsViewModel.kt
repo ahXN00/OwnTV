@@ -528,6 +528,12 @@ class SettingsViewModel(
 
     fun clearSavedAudioDelay() { viewModelScope.launch { playbackPrefs.clearAudioDelay() } }
 
+    /** Titles and channels with a remembered audio or subtitle language, "off" included. */
+    val savedTrackCount: StateFlow<Int> =
+        playbackPrefs.observeTrackCount().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    fun clearSavedTracks() { viewModelScope.launch { playbackPrefs.clearTracks() } }
+
     /** Rewind/forward step in a movie or episode, and the separate one for a live archive. */
     val seekStepSec: StateFlow<Int> = settings.seekStepSec
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.settings.SeekSteps.DEFAULT_SEEK_STEP_SEC)
