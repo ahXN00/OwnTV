@@ -2491,6 +2491,7 @@ private fun SubtitlePreview(
                     ),
                     color = textColor,
                     maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
                         .background(boxColor)
