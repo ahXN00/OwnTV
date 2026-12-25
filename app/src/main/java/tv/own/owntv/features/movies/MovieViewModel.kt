@@ -376,6 +376,7 @@ class MovieViewModel(
     private data class PlayingRef(val movie: MovieEntity, val profileId: Long, val contentKey: String?)
 
     private var playingRef: PlayingRef? = null
+    private val resumeSaver = tv.own.owntv.core.player.ResumePositionSaver(progressDao)
 
     init {
         viewModelScope.clearWhenSealed(_selectedMovie, sealedCategoryIds) { it.categoryId }
@@ -948,14 +949,15 @@ class MovieViewModel(
                 // profiles mid-film, drop it rather than writing it into the new profile's list.
                 val pid = currentProfileId() ?: return@launch
                 if (pid != ref.profileId) return@launch
-                Log.d(TAG, "saveProgressNow movieId=${m.id} profile=$pid positionMs=$pos durationMs=$dur")
-                runCatching {
-                    progressDao.save(
+                val moved = runCatching {
+                    resumeSaver.save(
                         PlaybackProgressEntity(profileId = pid, mediaType = MediaType.MOVIE, itemId = m.id, positionMs = pos, durationMs = dur),
                     )
                 }.onFailure { t ->
                     Log.w(TAG, "saveProgressNow progress save failed movieId=${m.id} profile=$pid", t)
-                }
+                }.getOrDefault(true)
+                if (!moved) return@launch // paused where it was last saved
+                Log.d(TAG, "saveProgressNow movieId=${m.id} profile=$pid positionMs=$pos durationMs=$dur")
                 launcherIntegrationRepository.publishMovieProgress(pid, m.id, pos, dur)
             }
         }

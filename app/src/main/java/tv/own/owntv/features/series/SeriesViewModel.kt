@@ -381,6 +381,7 @@ class SeriesViewModel(
     private data class PlayingEpisodeRef(val episode: EpisodeEntity, val profileId: Long, val contentKey: String?)
 
     private var playingEpisodeRef: PlayingEpisodeRef? = null
+    private val resumeSaver = tv.own.owntv.core.player.ResumePositionSaver(progressDao)
 
     /** The episode in the player, for the remote's Download shortcut. */
     fun playingEpisode(): EpisodeEntity? = playingEpisodeRef?.episode
@@ -498,14 +499,15 @@ class SeriesViewModel(
                 // profiles mid-episode, drop it rather than writing it into the new profile's list.
                 val pid = currentProfileId() ?: return@launch
                 if (pid != ref.profileId) return@launch
-                Log.d(TAG, "saveEpisodeProgressNow episodeId=${ep.id} profile=$pid positionMs=$pos durationMs=$dur")
-                runCatching {
-                    progressDao.save(
+                val moved = runCatching {
+                    resumeSaver.save(
                         PlaybackProgressEntity(profileId = pid, mediaType = MediaType.EPISODE, itemId = ep.id, positionMs = pos, durationMs = dur),
                     )
                 }.onFailure { t ->
                     Log.w(TAG, "saveEpisodeProgressNow progress save failed episodeId=${ep.id} profile=$pid", t)
-                }
+                }.getOrDefault(true)
+                if (!moved) return@launch // paused where it was last saved
+                Log.d(TAG, "saveEpisodeProgressNow episodeId=${ep.id} profile=$pid positionMs=$pos durationMs=$dur")
                 launcherIntegrationRepository.publishEpisodeProgress(pid, ep.id, pos, dur)
             }
         }
