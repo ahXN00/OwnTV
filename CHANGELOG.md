@@ -10,7 +10,26 @@
 
 ## v5.2.4 — unreleased
 
+### ✨ New features
+- **Settings: reset saved track choices, and one subtitle size for both players** `a50e3939`
+- **Saved audio and subtitle choices can be counted and reset** `ahXN00/OwnTV_Core@f91ce3d9`
+
 ### 🐛 Fixes
+- **Settings: "Check certificates on mpv" explains what it does** `2270ff4f`
+- **The subtitle preview ends a line that does not fit with dots** `54b04513`
+- **EPG sources keep showing the stored guide while it refreshes** `d3389147`
+- **Typing a channel number works with channel numbers hidden** `fe37d049`
+- **A paused film no longer overwrites the place you reached on another device** `90305e10` `ahXN00/OwnTV_Core@8a5e19f4`
+- **A guide download that breaks off says so in the app's own words** `ahXN00/OwnTV_Core@90432bf8`
+- **The question before deleting a playlist says that its favorites and history go too** `ahXN00/OwnTV_Core@eb48e54f`
+- **Settings help says what the app really does, in every language** `ahXN00/OwnTV_Core@4561279f`
+- **A guide that stops before its first programme is loaded again instead of counting as done** `ahXN00/OwnTV_Core@3a5a2102`
+- **A guide address restored without its login says so instead of being asked for** `ahXN00/OwnTV_Core@9c2d648c`
+- **A guide refresh no longer loses programmes when the server answers badly** `ahXN00/OwnTV_Core@89cf6fad`
+- **Showing channel numbers and typing them are two separate choices** `ahXN00/OwnTV_Core@70d98ec3`
+- **Audio sync, pre-buffer and hardware decoding changed while something plays do the right thing** `ahXN00/OwnTV_Core@8ac47be8`
+- **Deleting a playlist also removes its favourites and history, and unused subtitles are cleaned up** `ahXN00/OwnTV_Core@393f036f`
+- **A backup without a password no longer holds your playlist login** `ahXN00/OwnTV_Core@43fb3d41`
 - **A download folder that cannot be used is said at once** `872bd846`
 - **The picture comes at once after a 4K channel changes its place on the screen** `8281acfd`
 - **Retry tunes a channel again as a whole, Pause works while something loads, and Next on a media card changes the channel** `90366f87`
