@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -27,9 +29,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Density
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
 import org.koin.androidx.compose.koinViewModel
@@ -79,6 +83,18 @@ private enum class Step { WELCOME, DISPLAY_SIZE, DISCLAIMER, SETUP_CHOICE, SYNC_
  */
 @Composable
 fun Onboarding(firstRun: Boolean, onDone: (Long?) -> Unit, onCancel: () -> Unit, modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        // A large zoom on a short screen would leave no room for the steps, so the wizard is drawn
+        // smaller there; the user's setting itself stays as it is.
+        val app = LocalDensity.current
+        val fitted = Density(WizardFit.density(app.density, constraints.maxHeight), app.fontScale)
+        val maxZoom = WizardFit.maxZoom(LocalConfiguration.current.densityDpi / 160f, constraints.maxHeight)
+        CompositionLocalProvider(LocalDensity provides fitted) { OnboardingSteps(firstRun, onDone, onCancel, maxZoom) }
+    }
+}
+
+@Composable
+private fun OnboardingSteps(firstRun: Boolean, onDone: (Long?) -> Unit, onCancel: () -> Unit, maxZoom: Int) {
     val vm: SetupViewModel = koinViewModel()
     val defaultProfileName = stringResource(R.string.setup_default_profile)
     val defaultIptvName = stringResource(R.string.setup_default_iptv)
@@ -106,12 +122,12 @@ fun Onboarding(firstRun: Boolean, onDone: (Long?) -> Unit, onCancel: () -> Unit,
     LaunchedEffect(step) { if (step == Step.ADD_CONTENT) existing = runCatching { vm.availableExistingSources() }.getOrDefault(emptyList()) }
 
     val accent = stageAccent.accent
-    Box(modifier = modifier.fillMaxSize().stageBackground(accent)) {
+    Box(Modifier.fillMaxSize().stageBackground(accent)) {
         when (step) {
             Step.WELCOME -> WelcomeStep(onNext = { step = Step.DISPLAY_SIZE })
             // Before the disclaimer, which is the first screen with a paragraph of real text on it:
             // if the interface is too small to read, that is the screen it first hurts on.
-            Step.DISPLAY_SIZE -> DisplaySizeStep(onNext = { step = Step.DISCLAIMER }, onBack = { step = Step.WELCOME })
+            Step.DISPLAY_SIZE -> DisplaySizeStep(maxZoom, onNext = { step = Step.DISCLAIMER }, onBack = { step = Step.WELCOME })
             Step.DISCLAIMER -> WizardFrame(
                 step = WizardStep.DISPLAY,
                 title = stringResource(R.string.setup_before_you_start),
@@ -323,7 +339,7 @@ private fun WelcomeStep(onNext: () -> Unit) {
  * sample alike — resizes as the user presses. No draft state and no Apply.
  */
 @Composable
-private fun DisplaySizeStep(onNext: () -> Unit, onBack: () -> Unit) {
+private fun DisplaySizeStep(maxZoom: Int, onNext: () -> Unit, onBack: () -> Unit) {
     val vm: DisplaySizeViewModel = koinViewModel()
     val zoom by vm.uiZoomPercent.collectAsStateWithLifecycle()
     val fontSize by vm.fontSizePercent.collectAsStateWithLifecycle()
@@ -336,7 +352,8 @@ private fun DisplaySizeStep(onNext: () -> Unit, onBack: () -> Unit) {
     var pendingLowZoom by remember { mutableStateOf<Int?>(null) }
     var pickIcon by remember { mutableStateOf(false) }
     val stepZoom: (Int) -> Unit = { dir ->
-        if (dir > 0) vm.setZoom(zoom + UiZoom.STEP)
+        // Up to what this screen can show: past it the wizard no longer grows, so nobody could judge it.
+        if (dir > 0) { if (zoom < maxZoom) vm.setZoom(zoom + UiZoom.STEP) }
         else {
             val next = UiZoom.clamp(zoom - UiZoom.STEP)
             if (next < UiZoom.LOW_RAM_WARN && !lowZoomAccepted) pendingLowZoom = next else vm.setZoom(next)
@@ -585,7 +602,7 @@ private fun ExistingSourcesStep(sources: List<SourceEntity>, onAdd: (Set<Long>) 
             StageSettingRow(
                 icon = OwnTVIcon.PLAYLIST,
                 title = src.name,
-                desc = src.url,
+                desc = tv.own.owntv.core.network.HttpClient.redactUrl(src.url),
                 value = SettingValue.Switch(checked),
                 onClick = { selected = if (checked) selected - src.id else selected + src.id },
                 modifier = if (i == 0) Modifier.focusRequester(first) else Modifier,

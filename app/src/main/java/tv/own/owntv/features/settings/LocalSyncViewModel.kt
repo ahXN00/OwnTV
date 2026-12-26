@@ -213,7 +213,7 @@ class LocalSyncViewModel(
         val current = step as? Step.Confirm ?: return
         busy = true
         viewModelScope.launch {
-            sync.apply(current.file, current.sections, current.password, deviceSettings)
+            sync.apply(current.file, current.sections, current.password, deviceSettings, from = current.device)
                 .onSuccess { summary ->
                     val sent = current.device != null && current.direction == SyncDirection.MERGE &&
                         sync.send(current.device, current.sections).isSuccess

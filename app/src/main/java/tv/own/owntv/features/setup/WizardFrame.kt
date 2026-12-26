@@ -1,8 +1,12 @@
 package tv.own.owntv.features.setup
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,17 +27,37 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.em
 import androidx.tv.material3.Text
+import kotlinx.coroutines.launch
 import tv.own.owntv.R
+import tv.own.owntv.core.theme.UiZoom
+import tv.own.owntv.features.live.edgeScrollSpec
 import tv.own.owntv.ui.components.OwnTVIcon
 import tv.own.owntv.ui.stage.StageFocus
 import tv.own.owntv.ui.stage.StageKeyHints
@@ -56,8 +80,11 @@ internal enum class WizardStep { LANGUAGE, DISPLAY, PROFILE, PLAYLIST, READY }
  * Every setup step's frame: the Stage background, the OwnTV lockup top left, the step
  * dots top right, one glass panel (1040 wide, centred, from y 170) with a 42 px title, 19 px text and the
  * step's rows or cards, then [back] bottom-left and [next] bottom-right, and the key hints at the bottom.
+ * Title, text and rows scroll when the screen is short and fade out where they go on; the buttons never
+ * scroll, so they are always on screen. The gaps around the panel shrink with the screen (see [WizardFit]).
  * Back on the remote calls [back] (or [onBack] where the step has no Back button).
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun WizardFrame(
     step: WizardStep,
@@ -73,10 +100,23 @@ internal fun WizardFrame(
 ) {
     if (onBack != null) BackHandler { onBack() }
     val a = stageAccent
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
+    val focus = LocalFocusManager.current
     BoxWithConstraints(Modifier.fillMaxSize().stageBackground(a.accent)) {
+        // From the pixels at today's density: after a zoom change the scope's own Dp values are still the old ones.
+        val density = LocalDensity.current
+        val screenHeight = with(density) { constraints.maxHeight.toDp() }
+        val screenWidth = with(density) { constraints.maxWidth.toDp() }
+        val roomy = WizardFit.roominess(screenHeight / 1.mpx)
+        fun gap(short: Int, full: Int) = (short + (full - short) * roomy).mpx
+        val panelTop = gap(96, 170)
+        val panelBottom = gap(64, 120)
+        val inset = gap(24, 44)
+        val hasButtons = back != null || next != null || extraLeft.isNotEmpty()
         // The OwnTV lockup: the play mark on its cream tile, the name beside it.
         Row(
-            Modifier.padding(start = 64.mpx, top = 56.mpx),
+            Modifier.padding(start = 64.mpx, top = gap(28, 56)),
             horizontalArrangement = Arrangement.spacedBy(14.mpx),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -85,26 +125,47 @@ internal fun WizardFrame(
             }
             Text(stringResource(R.string.app_name), style = stageText(24, 800), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        StepDots(step, Modifier.align(Alignment.TopEnd).padding(end = 64.mpx, top = 66.mpx))
+        StepDots(step, Modifier.align(Alignment.TopEnd).padding(end = 64.mpx, top = gap(38, 66)))
 
         Column(
             Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 170.mpx, bottom = 120.mpx)
-                .width(width.coerceAtMost(maxWidth - 128.mpx))
-                .heightIn(max = maxHeight - 290.mpx)
+                .padding(top = panelTop, bottom = panelBottom)
+                .width(width.coerceAtMost(screenWidth - 128.mpx))
+                .heightIn(max = screenHeight - panelTop - panelBottom)
                 .stageGlass(32.mpx)
-                .focusGroup()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 48.mpx, vertical = 44.mpx),
+                // Up and Down move the focus; with nothing to focus that way (a page of text) they scroll.
+                .onKeyEvent { e ->
+                    val up = e.key == Key.DirectionUp
+                    if (scroll.maxValue == 0 || e.type != KeyEventType.KeyDown || (!up && e.key != Key.DirectionDown)) return@onKeyEvent false
+                    if (focus.moveFocus(if (up) FocusDirection.Up else FocusDirection.Down)) return@onKeyEvent true
+                    if (up && !scroll.canScrollBackward || !up && !scroll.canScrollForward) return@onKeyEvent false
+                    scope.launch { scroll.animateScrollBy(scroll.viewportSize * 0.6f * if (up) -1 else 1) }
+                    true
+                }
+                .focusGroup(),
         ) {
-            Text(title, style = stageText(42, 800, (-1f / 46f).em), color = StageColors.Text)
-            if (!sub.isNullOrBlank()) {
-                Text(sub, style = stageText(19, 500).copy(lineHeight = 29.5f.mpxLine()), color = StageColors.Muted, modifier = Modifier.padding(top = 10.mpx))
+            CompositionLocalProvider(LocalBringIntoViewSpec provides edgeScrollSpec) {
+                Column(
+                    Modifier
+                        .weight(1f, fill = false)
+                        .fadeScrollEdges(scroll)
+                        .focusGroup()
+                        .verticalScroll(scroll)
+                        .padding(start = 48.mpx, end = 48.mpx, top = inset, bottom = if (hasButtons) 12.mpx else inset),
+                ) {
+                    Text(title, style = stageText(42, 800, (-1f / 46f).em), color = StageColors.Text)
+                    if (!sub.isNullOrBlank()) {
+                        Text(sub, style = stageText(19, 500).copy(lineHeight = 29.5f.mpxLine()), color = StageColors.Muted, modifier = Modifier.padding(top = 10.mpx))
+                    }
+                    Column(Modifier.padding(top = gap(18, 28)), verticalArrangement = Arrangement.spacedBy(6.mpx), content = body)
+                }
             }
-            Column(Modifier.padding(top = 28.mpx), verticalArrangement = Arrangement.spacedBy(6.mpx), content = body)
-            if (back != null || next != null || extraLeft.isNotEmpty()) {
-                Row(Modifier.fillMaxWidth().padding(top = 30.mpx), horizontalArrangement = Arrangement.spacedBy(12.mpx)) {
+            if (hasButtons) {
+                Row(
+                    Modifier.fillMaxWidth().padding(start = 48.mpx, end = 48.mpx, top = gap(8, 18), bottom = inset),
+                    horizontalArrangement = Arrangement.spacedBy(12.mpx),
+                ) {
                     (listOfNotNull(back) + extraLeft).forEach { b ->
                         StagePill(b.label, onClick = b.onClick, enabled = b.enabled, modifier = b.focus?.let { Modifier.focusRequester(it) } ?: Modifier)
                     }
@@ -123,11 +184,53 @@ internal fun WizardFrame(
                 stringResource(R.string.common_ok) to stringResource(R.string.content_key_select),
                 stringResource(R.string.common_back) to stringResource(R.string.setup_key_previous_step),
             ),
-            Modifier.align(Alignment.BottomCenter).padding(bottom = 44.mpx),
+            Modifier.align(Alignment.BottomCenter).padding(bottom = gap(18, 44)),
             textSize = 15,
         )
     }
 }
+
+/**
+ * How the wizard fits a short screen, a car display above all. Its height is counted in design pixels
+ * (1080 on a TV at the default zoom); a large zoom leaves fewer of them.
+ */
+internal object WizardFit {
+    /** Below this height the panel would show little more than its buttons, so the zoom stops here. */
+    const val MIN_HEIGHT = 640f
+    private const val FULL_HEIGHT = 1080f
+
+    /** The density the wizard is drawn at: [density], lowered until [heightPx] holds [MIN_HEIGHT]. */
+    fun density(density: Float, heightPx: Int): Float =
+        if (heightPx <= 0) density else minOf(density, heightPx / MIN_HEIGHT.mpx.value)
+
+    /** The largest zoom step that still changes the wizard on a screen of [heightPx] at [screenDensity]. */
+    fun maxZoom(screenDensity: Float, heightPx: Int): Int {
+        val percent = density(Float.MAX_VALUE, heightPx) / screenDensity * 100f + 0.01f // a limit exactly on a step must not round below it
+        return UiZoom.clamp((percent / UiZoom.STEP).coerceAtMost(UiZoom.MAX.toFloat()).toInt() * UiZoom.STEP)
+    }
+
+    /** 0 on the shortest screen the wizard is drawn for .. 1 from the full TV height on. */
+    fun roominess(height: Float): Float = ((height - MIN_HEIGHT) / (FULL_HEIGHT - MIN_HEIGHT)).coerceIn(0f, 1f)
+}
+
+/** Fades the content out at an edge it continues past: the sign that there is more to scroll to. */
+private fun Modifier.fadeScrollEdges(scroll: ScrollState): Modifier = this
+    // A layer of its own only while there is something to fade: it costs fill rate.
+    .graphicsLayer { compositingStrategy = if (scroll.maxValue > 0) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
+    .drawWithContent {
+        drawContent()
+        val fade = 44.mpx.toPx()
+        if (scroll.canScrollBackward) {
+            drawRect(Brush.verticalGradient(listOf(Color.Transparent, Color.Black), 0f, fade), size = Size(size.width, fade), blendMode = BlendMode.DstIn)
+        }
+        if (scroll.canScrollForward) {
+            val top = size.height - fade
+            drawRect(
+                Brush.verticalGradient(listOf(Color.Black, Color.Transparent), top, size.height),
+                topLeft = Offset(0f, top), size = Size(size.width, fade), blendMode = BlendMode.DstIn,
+            )
+        }
+    }
 
 /** The dots: past steps accent, the current one a 26 px accent bar with its name, later ones white 18%. */
 @Composable
@@ -194,7 +297,7 @@ private val LockupTile = Color(0xFFEFE6D2)
 private val LockupMark = Color(0xFF14535C)
 
 @Composable
-private fun Float.mpxLine() = with(androidx.compose.ui.platform.LocalDensity.current) { this@mpxLine.mpx.toSp() }
+private fun Float.mpxLine() = with(LocalDensity.current) { this@mpxLine.mpx.toSp() }
 
 @Composable
 private fun Int.mpxLine() = toFloat().mpxLine()

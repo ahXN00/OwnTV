@@ -707,7 +707,8 @@ private fun SectionsBlock(vm: LocalSyncViewModel, step: LocalSyncViewModel.Step.
         )
         Text(stringResource(R.string.local_sync_sections_hint), style = stageText(18, 400), color = StageColors.Muted)
         val profile by vm.activeProfileName.collectAsStateWithLifecycle()
-        Text(stringResource(R.string.local_sync_profile_note, profile), style = stageText(18, 600), color = StageColors.Muted, modifier = Modifier.padding(top = 6.mpx))
+        // Empty while a new device is being set up: it has no profile to name yet.
+        if (profile.isNotEmpty()) Text(stringResource(R.string.local_sync_profile_note, profile), style = stageText(18, 600), color = StageColors.Muted, modifier = Modifier.padding(top = 6.mpx))
         Spacer(Modifier.height(14.mpx))
         BackupManager.Section.entries.forEach { section ->
             OnOffOption(
