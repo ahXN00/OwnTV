@@ -243,7 +243,7 @@ internal fun AudioPlayerHud(player: OwnTVPlayer, onMinimize: () -> Unit, onClose
                                     modifier = Modifier.focusRequester(minimizeFocus).focusProperties { down = seekFocus },
                                     onClick = onMinimize)
                                 AudioRoundControl(stringResource(R.string.content_close), OwnTVIcon.CLOSE, 34.dp,
-                                    modifier = Modifier.focusProperties { down = seekFocus; right = tabFocus.getValue(tab) },
+                                    modifier = Modifier.focusProperties { down = seekFocus; end = tabFocus.getValue(tab) },
                                     onClick = onClose)
                             }
                             Column(
@@ -310,7 +310,7 @@ internal fun AudioPlayerHud(player: OwnTVPlayer, onMinimize: () -> Unit, onClose
                                             dialog = HudDialog.SLEEP_TIMER
                                         })
                                     AudioRoundControl(stringResource(R.string.audio_track), OwnTVIcon.AUDIO, 34.dp,
-                                        modifier = Modifier.focusRequester(trackFocus).focusProperties { right = tabFocus.getValue(tab) },
+                                        modifier = Modifier.focusRequester(trackFocus).focusProperties { end = tabFocus.getValue(tab) },
                                         onClick = {
                                             dialogReturnFocus = trackFocus
                                             dialog = HudDialog.AUDIO
@@ -338,9 +338,9 @@ internal fun AudioPlayerHud(player: OwnTVPlayer, onMinimize: () -> Unit, onClose
                                     }
                                     AudioPanelTab(stringResource(label), tab == item, accent,
                                         Modifier.focusRequester(tabFocus.getValue(item)).focusProperties {
-                                            if (item == AudioTab.LYRICS) left = trackFocus
-                                            else left = tabFocus.getValue(AudioTab.entries[item.ordinal - 1])
-                                            if (item != AudioTab.INFO) right = tabFocus.getValue(AudioTab.entries[item.ordinal + 1])
+                                            if (item == AudioTab.LYRICS) start = trackFocus
+                                            else start = tabFocus.getValue(AudioTab.entries[item.ordinal - 1])
+                                            if (item != AudioTab.INFO) end = tabFocus.getValue(AudioTab.entries[item.ordinal + 1])
                                         }) { chosenTab = item }
                                 }
                             }

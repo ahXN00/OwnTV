@@ -40,6 +40,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,6 +58,9 @@ import tv.own.owntv.features.settings.DeveloperScreen
 import tv.own.owntv.features.settings.LocalSyncScreen
 import tv.own.owntv.features.settings.SettingsViewModel
 import tv.own.owntv.features.settings.lock.SettingsPinViewModel
+import tv.own.owntv.core.i18n.HorizontalDirection
+import tv.own.owntv.core.i18n.arrow
+import tv.own.owntv.core.i18n.horizontalDirection
 import tv.own.owntv.core.settings.guardsPage
 import tv.own.owntv.features.shell.components.RailAvatar
 import tv.own.owntv.player.PlaybackErrorLog
@@ -66,10 +70,6 @@ import tv.own.owntv.ui.stage.StageKeyHints
 import tv.own.owntv.ui.stage.StageSurface
 import tv.own.owntv.ui.stage.stageGlass
 import tv.own.owntv.ui.theme.StageColors
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
-import tv.own.owntv.core.i18n.HorizontalDirection
-import tv.own.owntv.core.i18n.horizontalDirection
 import tv.own.owntv.ui.theme.mpx
 import tv.own.owntv.ui.theme.stageAccent
 import tv.own.owntv.ui.theme.stageText
@@ -205,7 +205,7 @@ fun MoreScreen(
             StageKeyHints(
                 listOf(
                     stringResource(R.string.common_ok) to stringResource(R.string.content_key_select),
-                    (if (moreLayoutDirection == LayoutDirection.Rtl) "◀" else "▶") to stringResource(R.string.content_key_enter),
+                    HorizontalDirection.END.arrow(moreLayoutDirection) to stringResource(R.string.content_key_enter),
                     stringResource(R.string.common_back) to stringResource(R.string.content_key_menu),
                 ),
                 Modifier.padding(start = 14.mpx),

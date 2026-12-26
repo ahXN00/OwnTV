@@ -31,4 +31,20 @@ class RtlKeysTest {
     fun `non-horizontal key has no logical direction`() {
         assertNull(Key.DirectionUp.horizontalDirection(LayoutDirection.Ltr))
     }
+
+    @Test
+    fun `the arrow in a key hint is the key that moves that way`() {
+        assertEquals("◀", HorizontalDirection.START.arrow(LayoutDirection.Ltr))
+        assertEquals("▶", HorizontalDirection.END.arrow(LayoutDirection.Ltr))
+        assertEquals("▶", HorizontalDirection.START.arrow(LayoutDirection.Rtl))
+        assertEquals("◀", HorizontalDirection.END.arrow(LayoutDirection.Rtl))
+    }
+
+    @Test
+    fun `a stepper follows the side its plus is drawn on`() {
+        assertEquals(1, Key.DirectionRight.stepDirection(LayoutDirection.Ltr))
+        assertEquals(-1, Key.DirectionRight.stepDirection(LayoutDirection.Rtl))
+        assertEquals(1, Key.DirectionLeft.stepDirection(LayoutDirection.Rtl))
+        assertEquals(0, Key.DirectionUp.stepDirection(LayoutDirection.Rtl))
+    }
 }

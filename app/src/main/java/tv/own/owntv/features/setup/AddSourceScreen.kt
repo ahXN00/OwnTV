@@ -13,6 +13,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -30,6 +31,8 @@ import tv.own.owntv.core.database.dao.ProfileDao
 import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.database.dao.resolveExistingProfileId
 import tv.own.owntv.core.database.entity.SourceEntity
+import tv.own.owntv.core.i18n.HorizontalDirection
+import tv.own.owntv.core.i18n.arrow
 import tv.own.owntv.core.model.HlsSupport
 import tv.own.owntv.core.model.SourceType
 import tv.own.owntv.core.parser.HlsProbe
@@ -490,9 +493,9 @@ fun AddSourceScreen(
     val submitButton: @Composable () -> Unit = {
         if (canStart) StageActionColumn(listOf(StageAction(OwnTVIcon.DOWNLOADS, submitLabel, { submit() })), back = null, first = startImportFocus)
     }
-    val toSubmit = Modifier.focusProperties { right = startImportFocus }
+    val toSubmit = Modifier.focusProperties { end = startImportFocus }
     // ▶ reaches the panel's button from any row; said in the keys while the button is there.
-    val submitHint = if (canStart) "▶" to submitLabel else null
+    val submitHint = if (canStart) HorizontalDirection.END.arrow(LocalLayoutDirection.current) to submitLabel else null
     fun help(title: String, text: String, keys: List<Pair<String, String>>) =
         SettingHelp(title, text, hints = if (submitHint != null) keys.dropLast(1) + submitHint + keys.last() else keys, extra = submitButton)
     val openKeys = listOf(ok to stringResource(R.string.settings_key_open), back to parent)

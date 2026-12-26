@@ -131,6 +131,9 @@ import tv.own.owntv.core.customize.CustomizeKeys
 import tv.own.owntv.core.database.entity.ContentOrderEntity
 import tv.own.owntv.core.database.entity.EpisodeEntity
 import tv.own.owntv.core.database.entity.SeriesEntity
+import tv.own.owntv.core.i18n.HorizontalDirection
+import tv.own.owntv.core.i18n.arrow
+import tv.own.owntv.core.i18n.horizontalDirection
 import tv.own.owntv.features.customize.MoveToCategoryDialog
 import tv.own.owntv.ui.components.TextInputDialog
 import tv.own.owntv.features.live.displayLabel
@@ -155,8 +158,6 @@ import androidx.compose.foundation.layout.widthIn
 import tv.own.owntv.ui.components.gridFocusTarget
 import tv.own.owntv.ui.format.localizedInteger
 import tv.own.owntv.ui.format.rememberAirDateFormatter
-import tv.own.owntv.core.i18n.HorizontalDirection
-import tv.own.owntv.core.i18n.horizontalDirection
 import tv.own.owntv.core.live.LiveKey
 
 @Composable
@@ -616,10 +617,10 @@ private fun SeriesGrid(
                 when (requestedFocusDirection) {
                     // Cinematic's first column opens the sheet itself; in Separate, start out of the first
                     // column reaches the category column. Nothing lies past the end edge.
-                    androidx.compose.ui.focus.FocusDirection.Left ->
-                        if (isRtl) cancelFocusChange() else if (cinematic) cancelFocusChange()
-                    androidx.compose.ui.focus.FocusDirection.Right ->
-                        if (isRtl) { if (cinematic) cancelFocusChange() } else cancelFocusChange()
+                    androidx.compose.ui.focus.FocusDirection.Left, androidx.compose.ui.focus.FocusDirection.Right -> {
+                        val toStart = (requestedFocusDirection == androidx.compose.ui.focus.FocusDirection.Left) != isRtl
+                        if (cinematic || !toStart) cancelFocusChange()
+                    }
                     // Pinned (More) keeps Up for its tabs.
                     androidx.compose.ui.focus.FocusDirection.Up, androidx.compose.ui.focus.FocusDirection.Down ->
                         if (lockedKey == null) cancelFocusChange()
@@ -669,13 +670,14 @@ private fun SeriesGrid(
                         StageSearchField(
                             query = searchQuery, onQueryChange = vm::setSearchQuery,
                             placeholder = stringResource(R.string.content_search_in, headerLabel),
-                            modifier = Modifier.width(440.mpx).focusRequester(listSearchFocus).then(searchLeft),
+                            modifier = Modifier.width(440.mpx),
+                            fieldModifier = Modifier.focusRequester(listSearchFocus).then(searchLeft),
                             onEditingChange = { searchEditing = it },
                         )
                         VodSortTool(sortMode, selectedKey.hasFixedOrder, Modifier.focusRequester(sortFocus)) { sortOpen = true }
                         StageTool(text = stringResource(R.string.content_category_browser_title), icon = OwnTVIcon.LIST, onClick = { categoriesOpen = true })
                         Spacer(Modifier.weight(1f))
-                        StageKeyHints(listOf(playHint, optionsHint, (if (isRtl) "▶" else "◀") to stringResource(R.string.content_category_browser_title)))
+                        StageKeyHints(listOf(playHint, optionsHint, HorizontalDirection.START.arrow(layoutDirection) to stringResource(R.string.content_category_browser_title)))
                     }
                     if (series.itemCount == 0) {
                         tv.own.owntv.features.categorylock.CategoryEmptyState(emptyText, sealed, onEnterPin, firstItemFocus, Modifier.padding(start = fx(84), top = 60.mpx), onNavigateLeft = { openCategories() })
@@ -778,7 +780,8 @@ private fun SeriesGrid(
                     StageSearchField(
                         query = searchQuery, onQueryChange = vm::setSearchQuery,
                         placeholder = stringResource(R.string.content_search_in, headerLabel),
-                        modifier = Modifier.weight(1f).focusRequester(listSearchFocus).then(searchLeft),
+                        modifier = Modifier.weight(1f),
+                        fieldModifier = Modifier.focusRequester(listSearchFocus).then(searchLeft),
                         onEditingChange = { searchEditing = it },
                     )
                     if (selectedKey.hasFixedOrder) {
@@ -1388,8 +1391,14 @@ private fun EpisodeView(
     }
 
     // Returning from fullscreen: scroll to and focus the episode you were watching.
-    LaunchedEffect(restoreFocus, visibleEpisodes.size) {
+    LaunchedEffect(restoreFocus, visibleEpisodes.size, activeSeason) {
         if (!restoreFocus) return@LaunchedEffect
+        // The player goes from one season into the next: show the season it stopped in.
+        episodes.firstOrNull { it.id == lastPlayedId }?.seasonNumber?.takeIf { it != activeSeason }?.let {
+            vm.selectSeason(it)
+            return@LaunchedEffect
+        }
+        delay(40) // after a season change's own scroll to the top
         val idx = lastPlayedId?.let { id -> visibleEpisodes.indexOfFirst { it.id == id } } ?: -1
         if (idx >= 0) {
             runCatching { scrollEpisodes(idx) }

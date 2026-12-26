@@ -1,5 +1,7 @@
 package tv.own.owntv.features.settings
 
+import tv.own.owntv.core.i18n.stepDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,7 +43,6 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.res.pluralStringResource
 import tv.own.owntv.ui.theme.mpx
 import tv.own.owntv.core.settings.PanelSection
@@ -492,13 +493,14 @@ internal fun StepRow(
     step: Int = PanelWidthLimits.STEP,
     onSet: (Int) -> Unit,
 ) {
+    val stepLayoutDirection = LocalLayoutDirection.current
     // One focus stop per value; ◀ ▶ step it, clamped at the ends (nothing to disable, so focus never drops).
     tv.own.owntv.ui.stage.StageSurface(
         onClick = {},
         radius = 16.mpx,
         focusStyle = tv.own.owntv.ui.stage.StageFocus.FX,
         modifier = Modifier.fillMaxWidth().height(64.mpx).onPreviewKeyEvent { e ->
-            val d = when (e.key) { Key.DirectionLeft -> -1; Key.DirectionRight -> 1; else -> 0 }
+            val d = e.key.stepDirection(stepLayoutDirection)
             if (d != 0 && e.type == KeyEventType.KeyDown) onSet((value + d * step).coerceIn(minimum, maximum))
             d != 0
         },

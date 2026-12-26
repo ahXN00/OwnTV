@@ -28,3 +28,14 @@ fun Key.horizontalDirection(
 
         else -> null
     }
+
+/** What this key does to a stepper drawn in [layoutDirection]: -1 towards its "−", 1 towards its "+", 0 for other keys. */
+fun Key.stepDirection(layoutDirection: LayoutDirection): Int = when (horizontalDirection(layoutDirection)) {
+    HorizontalDirection.START -> -1
+    HorizontalDirection.END -> 1
+    null -> 0
+}
+
+/** The arrow key that points this way in [layoutDirection], as key hints draw it. */
+fun HorizontalDirection.arrow(layoutDirection: LayoutDirection): String =
+    if ((this == HorizontalDirection.START) == (layoutDirection == LayoutDirection.Ltr)) "◀" else "▶"

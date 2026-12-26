@@ -18,12 +18,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.tv.material3.Text
 import tv.own.owntv.R
 import tv.own.owntv.ui.theme.mpx
 import tv.own.owntv.core.epg.EpgSource
+import tv.own.owntv.core.i18n.HorizontalDirection
+import tv.own.owntv.core.i18n.arrow
 import tv.own.owntv.ui.components.DayStepperDialog
 import tv.own.owntv.core.settings.EpgAutoRefresh
 import tv.own.owntv.core.settings.EpgRefresh
@@ -71,9 +74,9 @@ internal fun EpgSourceForm(
             StageActionColumn(listOf(StageAction(OwnTVIcon.DOWNLOADS, submitLabel, { onSave(name, url, ua, autoRefresh, useLogos) })), back = null, first = submitFocus)
         }
     }
-    val toSubmit = Modifier.focusProperties { right = submitFocus }
+    val toSubmit = Modifier.focusProperties { end = submitFocus }
     // ▶ reaches the panel's button from any row; said in the keys while the button is there.
-    val submitHint = if (url.isNotBlank()) "▶" to submitLabel else null
+    val submitHint = if (url.isNotBlank()) HorizontalDirection.END.arrow(LocalLayoutDirection.current) to submitLabel else null
     fun keys(vararg k: Pair<String, String>) = listOfNotNull(*k.dropLast(1).toTypedArray(), submitHint, k.last())
     StageFullPage(
         parents = listOf(parent),

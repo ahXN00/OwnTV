@@ -47,6 +47,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -59,6 +60,9 @@ import androidx.compose.ui.unit.em
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
 import tv.own.owntv.R
+import tv.own.owntv.core.i18n.HorizontalDirection
+import tv.own.owntv.core.i18n.arrow
+import tv.own.owntv.core.i18n.horizontalDirection
 import tv.own.owntv.core.sports.CalendarMonth
 import tv.own.owntv.core.sports.CalendarStatus
 import tv.own.owntv.core.sports.MatchNotifications
@@ -81,10 +85,6 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
-import tv.own.owntv.core.i18n.HorizontalDirection
-import tv.own.owntv.core.i18n.horizontalDirection
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields
 import java.util.Locale
@@ -178,7 +178,7 @@ internal fun SportsCalendarScreen(
         CalendarFocus.LIST -> listOf(
             stringResource(R.string.common_ok) to stringResource(if (rowFocused?.let(spoilerHidden) == true) R.string.sports_hint_show_score else R.string.sports_hint_match_page),
             stringResource(R.string.content_key_hold_ok) to stringResource(R.string.sports_hint_follow_remind),
-            (if (calLayoutDirection == LayoutDirection.Rtl) "▶" else "◀") to stringResource(R.string.sports_hint_back_to_day),
+            HorizontalDirection.START.arrow(calLayoutDirection) to stringResource(R.string.sports_hint_back_to_day),
         )
         CalendarFocus.ELSEWHERE -> listOf(stringResource(R.string.common_back) to stringResource(R.string.sports_tab_scores))
     }
@@ -218,11 +218,7 @@ internal fun SportsCalendarScreen(
                     modifier = Modifier.fillMaxWidth().weight(1f).padding(top = 8.mpx)
                         .focusRequester(gridFocus)
                         .focusProperties {
-                            if (calLayoutDirection == LayoutDirection.Rtl) {
-                                left = if (dayMatches.isNotEmpty()) listFocus else FocusRequester.Cancel
-                            } else {
-                                right = if (dayMatches.isNotEmpty()) listFocus else FocusRequester.Cancel
-                            }
+                            end = if (dayMatches.isNotEmpty()) listFocus else FocusRequester.Cancel
                         }
                         .onFocusChanged { gridFocused = it.isFocused; if (it.isFocused) focusAt = CalendarFocus.GRID else if (focusAt == CalendarFocus.GRID) focusAt = CalendarFocus.ELSEWHERE }
                         .onPreviewKeyEvent { e ->
@@ -261,7 +257,7 @@ internal fun SportsCalendarScreen(
                     modifier = Modifier
                         .then(if (i == 0) Modifier.focusRequester(listFocus) else Modifier)
                         .focusRequester(requester)
-                        .focusProperties { left = gridFocus }
+                        .focusProperties { start = gridFocus }
                         .onFocusChanged {
                             if (it.isFocused) { focusAt = CalendarFocus.LIST; rowFocused = m }
                             else if (rowFocused?.key == m.key) { focusAt = CalendarFocus.ELSEWHERE; rowFocused = null }
@@ -526,7 +522,7 @@ private fun GroupHeading(feed: String, list: List<Match>, onOpenLeague: (String)
     val locale = LocalConfiguration.current.locales[0]
     StageSurface(
         onClick = { if (league != null) onOpenLeague(feed) }, radius = 10.mpx, enabled = league != null,
-        modifier = Modifier.fillMaxWidth().padding(top = 14.mpx).focusProperties { left = gridFocus },
+        modifier = Modifier.fillMaxWidth().padding(top = 14.mpx).focusProperties { start = gridFocus },
     ) { focused ->
         Row(Modifier.fillMaxWidth().padding(horizontal = 10.mpx, vertical = 6.mpx), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.mpx)) {
             val color = if (focused) stageAccent.onAccent else StageColors.Dim

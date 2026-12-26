@@ -37,6 +37,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,9 +50,11 @@ import tv.own.owntv.R
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.EpgProgrammeEntity
 import tv.own.owntv.core.epg.displayLogoUrl
+import tv.own.owntv.core.i18n.HorizontalDirection
+import tv.own.owntv.core.i18n.arrow
+import tv.own.owntv.core.i18n.horizontalDirection
 import tv.own.owntv.core.live.CatchupJumps
-import tv.own.owntv.core.live.DEFAULT_CATCHUP_DAYS
-import tv.own.owntv.core.live.MAX_CATCHUP_DAYS
+import tv.own.owntv.core.live.CatchupWindow
 import tv.own.owntv.core.live.ProviderTags
 import tv.own.owntv.core.parser.EpgDetails
 import tv.own.owntv.features.live.LivePlate
@@ -109,12 +112,12 @@ private const val NEWEST_DAY = 1
 /**
  * The oldest day the page offers, as an offset from today (0 or less). A catch-up channel goes back as far
  * as its archive does; one without keeps yesterday, which is what its stored guide still shows. The depth
- * is the one Live TV's rewind clamps to ([tv.own.owntv.core.live.LiveTimeshift.windowSec] for a provider
- * archive), so a day listed here is a day the channel can play.
+ * is core's [CatchupWindow], which "Watch from start" follows too, so a day listed here is a day the
+ * channel can play.
  */
 internal fun oldestDay(channel: ChannelEntity): Int {
     if (!channel.catchup) return -1
-    val windowSec = (channel.catchupDays.takeIf { it > 0 } ?: DEFAULT_CATCHUP_DAYS).coerceAtMost(MAX_CATCHUP_DAYS) * 24 * 3600
+    val windowSec = CatchupWindow.days(channel.catchupDays) * 24 * 3600
     return -(CatchupJumps.selectableDays(windowSec) - 1)
 }
 
@@ -238,6 +241,7 @@ internal fun ProgrammeDayPage(
     var runAction by remember { mutableStateOf<(Int) -> Boolean>({ false }) }
     var actionCount by remember { mutableIntStateOf(0) }
 
+    val layoutDirection = LocalLayoutDirection.current
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { delay(60); runCatching { focus.requestFocus() } }
     val page = tv.own.owntv.ui.theme.stageTone(Color(0xFF070B0E), tv.own.owntv.ui.theme.LocalStagePalette.current.page)
@@ -271,13 +275,13 @@ internal fun ProgrammeDayPage(
                             onDays -> dayOrder.getOrNull(dayOrder.indexOf(day) + 1)?.let { day = it }
                             else -> index = (index + 1).coerceAtMost((list.size - 1).coerceAtLeast(0))
                         }
-                        // Physical keys, as the guide's timeline: the days panel is always on the left, the programmes on the right.
-                        e.key == Key.DirectionRight -> when {
+                        // Reading direction: the days panel is at the start, the programmes and their buttons after it.
+                        e.key.horizontalDirection(layoutDirection) == HorizontalDirection.END -> when {
                             onDays -> if (list.isNotEmpty()) onDays = false
                             !inActions -> if (list.isNotEmpty() && actionCount > 0) { inActions = true; action = 0 }
                             else -> action = (action + 1).coerceAtMost(actionCount - 1)
                         }
-                        e.key == Key.DirectionLeft -> when {
+                        e.key.horizontalDirection(layoutDirection) == HorizontalDirection.START -> when {
                             inActions -> if (action == 0) inActions = false else action--
                             !onDays -> onDays = true
                         }
@@ -525,8 +529,8 @@ private fun OpenProgramme(
 private fun PageHints(inActions: Boolean, onDays: Boolean) {
     val hints = when {
         inActions -> listOf("◀ ▶" to stringResource(R.string.settings_key_actions), stringResource(R.string.common_back) to stringResource(R.string.content_key_programmes))
-        onDays -> listOf("▲ ▼" to stringResource(R.string.content_key_browse), "▶" to stringResource(R.string.content_key_programmes), stringResource(R.string.common_back) to stringResource(R.string.content_close))
-        else -> listOf("▲ ▼" to stringResource(R.string.content_key_programmes), "▶" to stringResource(R.string.settings_key_actions), stringResource(R.string.common_back) to stringResource(R.string.content_close))
+        onDays -> listOf("▲ ▼" to stringResource(R.string.content_key_browse), HorizontalDirection.END.arrow(LocalLayoutDirection.current) to stringResource(R.string.content_key_programmes), stringResource(R.string.common_back) to stringResource(R.string.content_close))
+        else -> listOf("▲ ▼" to stringResource(R.string.content_key_programmes), HorizontalDirection.END.arrow(LocalLayoutDirection.current) to stringResource(R.string.settings_key_actions), stringResource(R.string.common_back) to stringResource(R.string.content_close))
     }
     tv.own.owntv.ui.stage.StageKeyHints(hints, textSize = 16, modifier = Modifier.padding(top = 14.mpx))
 }

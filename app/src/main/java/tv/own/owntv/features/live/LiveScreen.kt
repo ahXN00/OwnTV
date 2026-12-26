@@ -69,6 +69,9 @@ import androidx.compose.ui.input.key.Key
 import tv.own.owntv.core.customize.CustomizeKeys
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.database.entity.ContentOrderEntity
+import tv.own.owntv.core.i18n.HorizontalDirection
+import tv.own.owntv.core.i18n.arrow
+import tv.own.owntv.core.i18n.horizontalDirection
 import tv.own.owntv.features.categorylock.focusListAfterSheet
 import tv.own.owntv.features.categorylock.rememberListPinFocus
 import tv.own.owntv.features.customize.MoveToCategoryDialog
@@ -92,8 +95,6 @@ import tv.own.owntv.ui.components.TextInputDialog
 import tv.own.owntv.ui.components.gridFocusTarget
 import tv.own.owntv.ui.format.rememberBestDateFormatter
 import tv.own.owntv.ui.format.rememberSystemTimeFormatter
-import tv.own.owntv.core.i18n.HorizontalDirection
-import tv.own.owntv.core.i18n.horizontalDirection
 import tv.own.owntv.core.live.LiveKey
 import tv.own.owntv.core.live.ProviderTags
 
@@ -102,6 +103,8 @@ import tv.own.owntv.core.live.ProviderTags
 @Composable
 fun LiveScreen(
     onFullscreen: () -> Unit,
+    /** "Watch from start" on a programme that has been on: the shell follows "Play catch-up in…". */
+    onPlayCatchup: (ChannelEntity, tv.own.owntv.core.database.entity.EpgProgrammeEntity) -> Unit,
     onChildFocused: () -> Unit,
     modifier: Modifier = Modifier,
     previewEnabled: Boolean = true,
@@ -136,7 +139,6 @@ fun LiveScreen(
     val favoriteIds by vm.favoriteIds.collectAsStateWithLifecycle()
     val showChannelNumbers by vm.showChannelNumbers.collectAsStateWithLifecycle()
     val externalPlayerOn by vm.externalPlayerOn.collectAsStateWithLifecycle()
-    val catchupPlayer by vm.catchupPlayer.collectAsStateWithLifecycle()
     val previewChannel by vm.previewChannel.collectAsStateWithLifecycle()
     val previewCategoryName by vm.previewCategoryName.collectAsStateWithLifecycle()
     val previewArmed by vm.previewArmed.collectAsStateWithLifecycle()
@@ -233,7 +235,6 @@ fun LiveScreen(
     var renaming by remember { mutableStateOf<ChannelEntity?>(null) }
     var matchingEpg by remember { mutableStateOf<ChannelEntity?>(null) }
     val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
-    val isRtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
     var offsettingEpg by remember { mutableStateOf<ChannelEntity?>(null) }
     var catchupChannel by remember { mutableStateOf<ChannelEntity?>(null) }
     // The channel the "Schedule recording…" dialog is open for (#2).
@@ -607,8 +608,8 @@ fun LiveScreen(
         val previewShown = if (separate) panelShares?.preview != 0 else stageWidths?.preview != 0
         val liveHints = listOf(
             stringResource(R.string.common_ok) to stringResource(R.string.content_key_watch),
-            (if (isRtl) "▶" else "◀") to stringResource(R.string.content_category_browser_title),
-            (if (isRtl) "◀" else "▶") to stringResource(R.string.content_programme_details),
+            HorizontalDirection.START.arrow(layoutDirection) to stringResource(R.string.content_category_browser_title),
+            HorizontalDirection.END.arrow(layoutDirection) to stringResource(R.string.content_programme_details),
             stringResource(R.string.content_key_hold_ok) to stringResource(R.string.content_key_options),
         )
         val gapCat = fx(26)
@@ -753,8 +754,8 @@ fun LiveScreen(
                         placeholder = if (separate) stringResource(R.string.common_search) else stringResource(R.string.content_search_in, headerLabel),
                         // The design's share of the list width, but never more than the two tools leave:
                         // a narrow custom list shrinks the field, not "Guide view".
-                        modifier = Modifier
-                            .weight(1f, fill = false)
+                        modifier = Modifier.weight(1f, fill = false),
+                        fieldModifier = Modifier
                             .width(if (separate) listWidth * (230f / 620f) else listWidth * (456f / 846f))
                             .focusRequester(listSearchFocus)
                             // ◀ Categories from the search field too, as from the rows (not while typing — a search that found nothing here may be in another category).
@@ -956,7 +957,7 @@ fun LiveScreen(
             focusStartMs = null,
             startDay = programmeDay,
             onWatch = { vm.watchFullscreen(ch, emptyList()); if (!externalPlayerOn) onFullscreen() },
-            onPlayFromStart = { p -> vm.playCatchupProgramme(ch, p); if (!externalPlayerOn) onFullscreen() },
+            onPlayFromStart = { p -> onPlayCatchup(ch, p) },
             onDismiss = { programmeDetails = null; scope.launch { restoreToContextRow() } },
         )
     }
@@ -970,7 +971,8 @@ fun LiveScreen(
             onJump = { offset ->
                 catchupChannel = null
                 vm.playCatchupAt(ch, offset)
-                if (!externalPlayerOn) onFullscreen()
+                // Always in the app, whatever plays live channels: the archive is OwnTV's own playback.
+                onFullscreen()
             },
             onDismiss = { catchupChannel = null },
         )
@@ -987,10 +989,7 @@ fun LiveScreen(
             isFavorite = favoriteIds.contains(ch.id),
             onToggleFavorite = { vm.toggleFavorite(ch) },
             onWatch = { catchupDetail = null; vm.watchFullscreen(ch, emptyList()); if (!externalPlayerOn) onFullscreen() },
-            onPlayCatchup = { catchupDetail = null; vm.playCatchupProgramme(ch, prog); onFullscreen() },
-            // External: the archive went to another app, so don't mount the fullscreen player over it.
-            onPlayCatchupExternal = { catchupDetail = null; vm.playCatchupExternal(ch, prog) },
-            catchupPlayer = catchupPlayer,
+            onPlayCatchup = { catchupDetail = null; onPlayCatchup(ch, prog) },
             onDismiss = { catchupDetail = null },
             compact = true,
         )
@@ -1478,7 +1477,8 @@ internal fun EpgMatchDialog(
                 tv.own.owntv.ui.stage.StageSearchField(
                     query = query, onQueryChange = { query = it },
                     placeholder = stringResource(R.string.content_search_guide_channels).trimEnd('…'),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.mpx).focusRequester(searchFocus),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.mpx),
+                    fieldModifier = Modifier.focusRequester(searchFocus),
                 )
                 Spacer(Modifier.height(12.mpx))
                 val list = results

@@ -18,6 +18,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -25,6 +26,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
 import org.koin.androidx.compose.koinViewModel
 import tv.own.owntv.R
+import tv.own.owntv.core.i18n.HorizontalDirection
+import tv.own.owntv.core.i18n.arrow
 import tv.own.owntv.core.model.HeroKind
 import tv.own.owntv.core.model.HomeRow
 import tv.own.owntv.core.model.HomeTrendingStyle
@@ -156,7 +159,7 @@ fun HomeSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                             listOf("▲ ▼" to stringResource(R.string.content_move), ok to stringResource(R.string.settings_done))
                         } else {
                             listOf(
-                                "▶" to stringResource(R.string.settings_key_actions),
+                                HorizontalDirection.END.arrow(LocalLayoutDirection.current) to stringResource(R.string.settings_key_actions),
                                 stringResource(R.string.content_key_hold_ok) to stringResource(R.string.content_move),
                                 back to layout,
                             )
@@ -165,7 +168,7 @@ fun HomeSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     ),
                     modifier = Modifier
                         .focusRequester(focus)
-                        .focusProperties { if (!isMoving) right = actionsFocus }
+                        .focusProperties { if (!isMoving) end = actionsFocus }
                         .onFocusChanged { if (it.isFocused) acting = null }
                         .onPreviewKeyEvent { e ->
                             if (!isMoving) return@onPreviewKeyEvent false

@@ -112,7 +112,7 @@ fun DeleteSubtitlesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 desc = listOfNotNull(item.languageName ?: item.language, item.releaseName).joinToString(separator),
                 value = null,
                 onClick = { confirmDelete = item },
-                modifier = Modifier.focusRequester(rowFocus).focusProperties { right = actionsFocus },
+                modifier = Modifier.focusRequester(rowFocus).focusProperties { end = actionsFocus },
                 help = SettingHelp(title, help, hints = hints, extra = { StageActionColumn(listOf(delete), rowFocus, actionsFocus) }),
             )
         }

@@ -1,5 +1,7 @@
 package tv.own.owntv.features.settings
 
+import tv.own.owntv.core.i18n.stepDirection
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,7 +30,6 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.Key
 import tv.own.owntv.core.player.MiniPlayerPosition
 import tv.own.owntv.core.player.MiniPlayerSize
 import tv.own.owntv.player.labelRes
@@ -51,6 +52,7 @@ fun MiniPlayerSettingsDialog(onDismiss: () -> Unit) {
     val sizePct by vm.miniPlayerSizePct.collectAsStateWithLifecycle()
     val position by vm.miniPlayerPosition.collectAsStateWithLifecycle()
     val form: @Composable () -> Unit = {
+        val stepLayoutDirection = LocalLayoutDirection.current
         val first = remember { FocusRequester() }
         LaunchedEffect(Unit) { kotlinx.coroutines.delay(80); runCatching { first.requestFocus() } }
         val label = tv.own.owntv.ui.theme.stageText(14, 800, androidx.compose.ui.unit.TextUnit(0.12f, androidx.compose.ui.unit.TextUnitType.Em))
@@ -62,7 +64,7 @@ fun MiniPlayerSettingsDialog(onDismiss: () -> Unit) {
                 radius = 18.mpx,
                 focusStyle = tv.own.owntv.ui.stage.StageFocus.FX,
                 modifier = Modifier.fillMaxWidth().height(72.mpx).focusRequester(first).onPreviewKeyEvent { e ->
-                    val d = when (e.key) { Key.DirectionLeft -> -1; Key.DirectionRight -> 1; else -> 0 }
+                    val d = e.key.stepDirection(stepLayoutDirection)
                     if (d != 0 && e.type == KeyEventType.KeyDown) vm.setMiniPlayerSize((sizePct + d * MiniPlayerSize.STEP).coerceIn(MiniPlayerSize.MIN, MiniPlayerSize.MAX))
                     d != 0
                 },

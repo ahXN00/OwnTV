@@ -25,6 +25,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -34,6 +35,7 @@ import org.koin.androidx.compose.koinViewModel
 import tv.own.owntv.R
 import tv.own.owntv.core.database.entity.ChannelEntity
 import tv.own.owntv.core.i18n.HorizontalDirection
+import tv.own.owntv.core.i18n.arrow
 import tv.own.owntv.core.i18n.horizontalDirection
 import tv.own.owntv.core.live.LiveKey
 import tv.own.owntv.core.parser.XtEpgEntry
@@ -132,8 +134,9 @@ fun ChannelBrowserOverlay(
                     .width(440.mpx)
                     .fillMaxHeight()
                     .onFocusChanged { categoriesFocused = it.hasFocus }
-                    .onPreviewKeyEvent { e ->
-                        if (typing || e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    // After the search field and its microphone, which use both arrows between them.
+                    .onKeyEvent { e ->
+                        if (typing || e.type != KeyEventType.KeyDown) return@onKeyEvent false
                         when (e.key.horizontalDirection(layoutDirection)) {
                             // Nothing lies beyond the categories: Back is the way out.
                             HorizontalDirection.START -> true
@@ -159,7 +162,7 @@ fun ChannelBrowserOverlay(
                 onSelect = onWatch,
                 outward = HorizontalDirection.START,
                 onOutward = { runCatching { categoryFocus.requestFocus() } },
-                outwardHint = (if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) "▶" else "◀") to stringResource(R.string.content_category_browser_title),
+                outwardHint = HorizontalDirection.START.arrow(layoutDirection) to stringResource(R.string.content_category_browser_title),
                 nowProgrammes = nowProgrammes,
                 nowPlaying = nowPlaying,
                 favoriteIds = favoriteIds,
