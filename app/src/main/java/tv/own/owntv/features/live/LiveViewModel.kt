@@ -464,6 +464,9 @@ class LiveViewModel(
     /** Catch-up and live-rewind archive URL construction — see [LiveArchiveUrls]. */
     private val archiveUrls = LiveArchiveUrls(sourceDao, xtreamClient, streamUrlResolver, settings)
 
+    /** Which player a catch-up programme goes to, and the hand-over to another app. */
+    private val catchupPlayback = tv.own.owntv.core.live.CatchupPlayback(settings, sourceDao, archiveUrls, externalPlayerLauncher)
+
     /** Bumped when a channel's EPG mapping changes so [nowNext] reloads for the same focused channel. */
     private val epgRefresh = MutableStateFlow(0)
 
@@ -1290,9 +1293,8 @@ class LiveViewModel(
      * has to be resolved to a link per play. All of that already lives here, and a second copy in the
      * grid would drift the first time one of them changed.
      */
-    fun tuneTile(engine: tv.own.owntv.player.LivePreviewEngine, channel: ChannelEntity, muted: Boolean) {
-        viewModelScope.launch { live.playTile(engine, channel, muted) }
-    }
+    suspend fun tuneTile(engine: tv.own.owntv.player.LivePreviewEngine, channel: ChannelEntity, muted: () -> Boolean) =
+        live.playTile(engine, channel, muted)
 
     // The ordered channel list the player zaps within (CH+/CH-, D-pad up/down) and shows in the
     // left-hand overlay. This is playback CONTEXT: the Favorites/History/All/folder/custom rail that
@@ -1502,6 +1504,8 @@ class LiveViewModel(
      *  pane may re-take the engine (and re-apply the preview mute) on the next focus. Keeps the stream
      *  playing (no stop) — just clears the flag so [playPreview] works again. */
     fun onFullscreenExited() {
+        cancelPendingZap()
+        endCatchup()
         live.detach() // the stream stays; its watchers and the give-up alarm stand down
         // Leaving full-screen ends the rewind: the archive stream is torn down with the player, and the
         // 1 Hz "behind live" ticker would otherwise keep running against nothing for the rest of the session.
@@ -1514,6 +1518,8 @@ class LiveViewModel(
     }
 
     fun clearLiveOnExo() {
+        cancelPendingZap()
+        endCatchup()
         // A live tune still in flight would otherwise start over whatever takes mpv now.
         live.cancelTune()
         live.releaseForArchive()
@@ -1665,6 +1671,13 @@ class LiveViewModel(
     }
 
     private var pendingZapTuneJob: Job? = null
+
+    /** A CH+/− step still waiting out its delay must not tune once the player closes or shows something
+     *  else: its channel would play with no player on screen, holding a connection. */
+    private fun cancelPendingZap() {
+        pendingZapTuneJob?.cancel()
+        pendingZapTuneJob = null
+    }
 
     /**
      * Direct-tune: resolve a provider channel number to a channel and tune it.
@@ -1852,13 +1865,19 @@ class LiveViewModel(
         startTune(channel)
     }
 
+    /** [ensurePlaying] for a channel picked outside the zap list (the last channel, History, a Multiview
+     *  tile, another version): CH+/− still has a list to step through afterwards. */
+    fun tunePicked(channel: ChannelEntity) {
+        zapList.keepOrArmFor(channel)
+        ensurePlaying(channel)
+    }
+
     /** [ensurePlaying] without forgetting the zap press: the tune a CH+/- step opens, timed from that press. */
     private fun startTune(channel: ChannelEntity) {
         zapList.cancelPendingRebuild()
         // A deliberate pick supersedes a CH+/- step still waiting out its delay — otherwise the deferred
         // tune would land half a second later and drag the user off the channel they just chose.
-        pendingZapTuneJob?.cancel()
-        pendingZapTuneJob = null
+        cancelPendingZap()
         // Before the full-screen player is first drawn: a channel ExoPlayer is already previewing opens on
         // ExoPlayer's surface straight away, instead of on mpv's until the tune below gets there.
         live.expectPromotion(channel)
@@ -1917,8 +1936,7 @@ class LiveViewModel(
         viewModelScope.launch {
             val channel = withContext(Dispatchers.IO) { channelDao.getById(previous.id) } ?: return@launch
             if (channel.sourceId !in ctx.value.sourceIds) return@launch
-            zapList.armFor(channel)
-            ensurePlaying(custom.value.itemNames[CustomizeKeys.channel(channel)]?.let { channel.copy(name = it) } ?: channel)
+            tunePicked(custom.value.itemNames[CustomizeKeys.channel(channel)]?.let { channel.copy(name = it) } ?: channel)
         }
     }
 
@@ -1986,9 +2004,15 @@ class LiveViewModel(
     private val _catchupActive = MutableStateFlow(false)
     val catchupActive: StateFlow<Boolean> = _catchupActive.asStateFlow()
 
-    /** Which player takes a catch-up archive — read by the UI so "Watch from start" can route itself. */
-    val catchupPlayer: StateFlow<SettingsRepository.CatchupPlayer> = settings.catchupPlayer
-        .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsRepository.CatchupPlayer.INTERNAL)
+    /** The archive programme is no longer what the player shows: its flag would otherwise offer the old
+     *  channel's Archive over the next film. */
+    private fun endCatchup() {
+        _catchupActive.value = false
+        playingCatchupProgramme = null
+    }
+
+    /** Which player takes [ch]'s archive ("Play catch-up in…"); ASK means the shell puts the question. */
+    suspend fun catchupPlayerFor(ch: ChannelEntity): SettingsRepository.CatchupPlayer = catchupPlayback.playerFor(ch)
 
     /**
      * No archive URL could be built for what the user just picked.
@@ -1996,7 +2020,7 @@ class LiveViewModel(
      * Every one of these paths used to `return@launch` in silence, so pressing "Watch from start" or
      * "Go back to…" on a provider that cannot serve the archive did *nothing at all* — no picture, no
      * message, nothing to tell the difference between a broken app and a provider without a recording.
-     * The Guide has said [EpgMatchSummary.CatchupUnavailable] all along; Live TV now says it too.
+     * The shell says it, on whatever screen the programme was picked.
      */
     private val _catchupUnavailable = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val catchupUnavailable: SharedFlow<Unit> = _catchupUnavailable.asSharedFlow()
@@ -2007,19 +2031,12 @@ class LiveViewModel(
         viewModelScope.launch {
             val pid = currentProfileId() ?: return@launch
             if (!tv.own.owntv.core.content.AdultCategoryClassifier.allows(pid, ch.categoryId, profileDao, categoryDao) || customize.sealsCategory(pid, ch.categoryId)) return@launch
-            val url = archiveUrls.forProgramme(ch, programme) ?: run {
-                _catchupUnavailable.tryEmit(Unit)
-                return@launch
-            }
             Log.i(ENGINE_TAG, "catch-up external '${ch.name}' prog='${programme.title}'")
-            // The same identity the in-app catch-up opens with: playlist User-Agent, the channel's own
-            // headers and the playlist's Referer — a provider that checks them checks the archive too.
-            externalPlayerLauncher.launch(
-                url, ch.name, programme.title,
-                userAgent = sourceById[ch.sourceId]?.userAgent,
-                httpHeaders = headersFor(ch),
-            )
-            recordLiveHistory(ch, immediate = true)
+            when (catchupPlayback.openExternal(ch, programme)) {
+                tv.own.owntv.core.live.CatchupPlayback.External.OPENED -> recordLiveHistory(ch, immediate = true)
+                tv.own.owntv.core.live.CatchupPlayback.External.NO_ARCHIVE -> _catchupUnavailable.tryEmit(Unit)
+                tv.own.owntv.core.live.CatchupPlayback.External.NOT_OPENED -> Unit
+            }
         }
     }
 
@@ -2046,7 +2063,8 @@ class LiveViewModel(
     /** Replay a past programme from the channel's archive (seekable, like the Guide's "Watch from start"). */
     fun playCatchupProgramme(ch: ChannelEntity, programme: tv.own.owntv.core.database.entity.EpgProgrammeEntity) {
         // The controller's one tune job: a live tune still resolving is cancelled rather than starting
-        // over the programme a moment later.
+        // over the programme a moment later — and so is a CH+/− step still waiting.
+        cancelPendingZap()
         live.launch {
             val pid = currentProfileId() ?: return@launch
             if (!tv.own.owntv.core.content.AdultCategoryClassifier.allows(pid, ch.categoryId, profileDao, categoryDao) || customize.sealsCategory(pid, ch.categoryId)) return@launch
@@ -2059,6 +2077,7 @@ class LiveViewModel(
             // .m3u8 vs an extension-less panel endpoint), so log it redacted — it's the first thing
             // needed when the HUD's engine toggle can't get a catch-up programme playing.
             Log.i(ENGINE_TAG, "catch-up '${ch.name}' prog='${programme.title}' -> ${tv.own.owntv.core.network.HttpClient.redactUrl(url)}")
+            zapList.keepOrArmFor(ch)         // "Go live" lands on a channel CH+/− can step from
             tuned(ch)
             clearTimeshift()                 // a fixed programme replaces any live rewind in progress
             _catchupActive.value = true      // HUD: VOD engine toggle, not the live compatibility toggle
@@ -2287,6 +2306,7 @@ class LiveViewModel(
     }
 
     fun stopPreview() {
+        cancelPendingZap()
         live.stop() // both engines, every watcher and the give-up alarm, and the reconnect link
         _previewChannel.value = null
         _paneChannel.value = null

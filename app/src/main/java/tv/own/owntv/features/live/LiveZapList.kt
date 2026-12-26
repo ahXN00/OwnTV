@@ -122,6 +122,12 @@ class LiveZapList(
         }
     }
 
+    /** For a channel picked outside any list (the last channel, History, a Multiview tile, an archive):
+     *  the list the user was stepping through stays when it holds [channel], else its own category's. */
+    fun keepOrArmFor(channel: ChannelEntity) {
+        if (list.size > 1 && contains(channel.id)) loadJob?.cancel() else armFor(channel)
+    }
+
     /** Load one provider category, picked in the in-player category browser. [onLoaded] runs only if
      *  the category had channels: an empty one would leave the user on a blank overlay with nothing
      *  focusable, so the browser stays open and they can pick another. */

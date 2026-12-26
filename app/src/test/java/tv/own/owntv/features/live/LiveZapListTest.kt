@@ -119,6 +119,29 @@ class LiveZapListTest {
     }
 
     @Test
+    fun `a channel picked outside a list keeps the list that holds it`() {
+        val h = Harness(category = listOf(channel(3), channel(70)))
+        h.zap.armFromBrowse(list, title = "Favorites", key = LiveKey.Favorites, categoryId = null)
+        h.zap.keepOrArmFor(channel(3))
+        runBlocking { delay(40) }
+        assertEquals(list, h.zap.channels.value)
+        assertEquals(LiveKey.Favorites, h.zap.key.value)
+        h.stop()
+    }
+
+    @Test
+    fun `a channel picked outside a list that does not hold it arms its own category`() {
+        val own = listOf(channel(70), channel(71))
+        val h = Harness(category = own)
+        h.zap.armFromBrowse(list, title = "Favorites", key = LiveKey.Favorites, categoryId = null)
+        h.zap.keepOrArmFor(channel(70))
+        h.await("its own category") { h.zap.channels.value == own }
+        h.playing = 70
+        assertEquals(71L, h.zap.next(1)?.id)
+        h.stop()
+    }
+
+    @Test
     fun `an empty category leaves the browser open`() {
         val h = Harness(category = emptyList())
         var closed = false

@@ -650,18 +650,6 @@ internal fun localMidnight(ms: Long): Long = java.util.Calendar.getInstance().ap
     set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
 }.timeInMillis
 
-/** OK on a programme that has been on, with Play catch-up in = Ask: which player takes the archive. */
-@Composable
-internal fun GuideCatchupChooser(onInternal: () -> Unit, onExternal: () -> Unit, onDismiss: () -> Unit) {
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    GuideMenuHost(x = 750f, top = 440.mpx, width = 470.mpx, onDismiss = onDismiss) {
-        StageMenuHeader(title = stringResource(R.string.settings_catchup_player), subtitle = stringResource(R.string.content_epg_player_choice_description))
-        StageMenuItem(text = stringResource(R.string.content_epg_own_player), icon = OwnTVIcon.PLAY, onClick = { onDismiss(); onInternal() }, modifier = Modifier.focusRequester(focus))
-        StageMenuItem(text = stringResource(R.string.content_epg_external_player), icon = OwnTVIcon.EXTERNAL, onClick = { onDismiss(); onExternal() })
-    }
-}
-
 /**
  * The Auto-match review: a glass popup 1080 wide — "Auto-match EPG · 41 channels matched",
  * "Review 3 matches", the explanation, one row per unsure match (plate, channel, →, feed name and its
@@ -819,7 +807,7 @@ private fun GuideReviewRow(
         // ▶ from any row's Skip reaches Accept all (Done for a single match): no scrolling past thousands of rows.
         StageTool(
             text = stringResource(R.string.content_epg_skip), icon = OwnTVIcon.CLOSE, onClick = onSkip,
-            modifier = Modifier.focusProperties { right = bulkFocus },
+            modifier = Modifier.focusProperties { end = bulkFocus },
         )
     }
 }
