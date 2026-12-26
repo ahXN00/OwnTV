@@ -406,11 +406,6 @@ class SeriesViewModel(
                 wasPlaying = playing
             }
         }
-        // Auto-play continuation across seasons: the player advances within a season itself, then signals
-        // here when a season's last episode finishes so we can start the next season's first episode.
-        viewModelScope.launch {
-            player.queueEnded.collect { continueToNextSeason() }
-        }
         // Resolve the poster fallback for what is on screen (mirrors MovieViewModel). Debounced so a
         // fast scroll issues one query when it settles, and re-run on the refresh tick so a
         // "Refetch TMDB details" re-reads the entry it dropped.
@@ -427,7 +422,7 @@ class SeriesViewModel(
                     _cachedPosters.value = base + found
                 }
         }
-        // In-season advance (auto-next / HUD prev-next) happens inside the player — re-point the
+        // Moving through the show (auto-next / HUD prev-next) happens inside the player — re-point the
         // subtitle context at the NEW episode, else a subtitle search or replay
         // restore mid-episode-2 would still target episode 1. Index into the queue this VM submitted.
         viewModelScope.launch {
@@ -440,7 +435,10 @@ class SeriesViewModel(
                 playingEpisodeRef = PlayingEpisodeRef(
                     ep, q.profileId, tv.own.owntv.core.player.enginePinKey(q.show.sourceId, "EPISODE", ep.remoteId),
                 )
+                // The show's page lands on the episode last played; another show may be open by now.
+                if (_openedSeries.value?.id == q.show.id) _lastPlayedEpisodeId.value = ep.id
                 subtitleController.setEpisode(q.profileId, q.show, ep, q.parentTmdbId)
+                recordHistory(q.profileId, ep)
             }
         }
     }
@@ -455,22 +453,6 @@ class SeriesViewModel(
     )
 
     private var playingQueue: PlayingQueue? = null
-
-    /** A season's last episode finished with auto-play on — start the next season's first episode, if any.
-     *  Matches the just-finished episode by its stream URL (robust to in-season auto-advance). The next
-     *  season is the next in watching order: a gap in the numbering no longer ends the show, and the
-     *  Specials follow the finale rather than leading into Season 1. */
-    private fun continueToNextSeason() {
-        val url = player.currentMediaUrl ?: return
-        val all = episodes.value
-        val finished = all.firstOrNull { it.streamUrl == url } ?: return // not one of this series' episodes
-        val nextSeason = tv.own.owntv.core.content.EpisodeOrder.seasonAfter(all.map { it.seasonNumber }, finished.seasonNumber)
-            ?: return // no next season — series finished
-        val nextEpisode = all
-            .filter { it.seasonNumber == nextSeason }
-            .minByOrNull { it.episodeNumber } ?: return
-        playEpisode(nextEpisode)
-    }
 
     /**
      * True while the player still holds the episode [ref] was pinned for. Matches on the stable engine
@@ -1021,10 +1003,24 @@ class SeriesViewModel(
 
     fun playEpisode(episode: EpisodeEntity, startPositionMs: Long = 0) {
         val show = _openedSeries.value ?: return
-        val seasonEpisodes = episodes.value
-            .filter { it.seasonNumber == episode.seasonNumber }
-            .sortedBy { it.episodeNumber }
-        playEpisodeQueue(show, seasonEpisodes, episode, startPositionMs)
+        // The whole show, not the season: the player then goes on into the next season by itself, whatever
+        // the provider's addresses look like and whichever show is open on screen by then.
+        val queue = episodes.value.sortedWith(tv.own.owntv.core.content.EpisodeOrder.episodes)
+        playEpisodeQueue(show, queue, episode, startPositionMs)
+    }
+
+    private suspend fun recordHistory(pid: Long, episode: EpisodeEntity) {
+        if (!settings.savesHistory(pid, MediaType.EPISODE)) return
+        runCatching {
+            historyDao.record(WatchHistoryEntity(profileId = pid, mediaType = MediaType.EPISODE, itemId = episode.id))
+        }.onFailure { t ->
+            Log.w(TAG, "playEpisodeQueue episode history record failed episodeId=${episode.id} profile=$pid", t)
+        }
+        runCatching {
+            historyDao.record(WatchHistoryEntity(profileId = pid, mediaType = MediaType.SERIES, itemId = episode.seriesId))
+        }.onFailure { t ->
+            Log.w(TAG, "playEpisodeQueue series history record failed seriesId=${episode.seriesId} profile=$pid", t)
+        }
     }
 
     fun playEpisodeQueue(show: SeriesEntity, queue: List<EpisodeEntity>, episode: EpisodeEntity, startPositionMs: Long = 0) {
@@ -1077,6 +1073,8 @@ class SeriesViewModel(
                 )
             }
             val showKey = tv.own.owntv.core.player.enginePinKey(show.sourceId, "SERIES", show.remoteId)
+            // Before the player has it: a Next pressed at once must not be read against the queue before.
+            playingQueue = pid?.let { PlayingQueue(show, queue, it, null) }
             player.playEpisodes(
                 items = queue.map { ep ->
                     PlaylistItem(
@@ -1106,28 +1104,19 @@ class SeriesViewModel(
                 userAgent = sourceUa,
                 vodEngineOverride = tv.own.owntv.core.settings.SourceOverrides.vodEngineOf(source),
             )
+            // Before the lookup: the next episode may already be playing when it returns.
+            if (pid != null) recordHistory(pid, episode)
             // The show's TMDB details, looked up after playback has started: its title art for the
             // player bar (keyed on the show, so it stays for the whole queue), and its TMDB id, which
             // gives the OpenSubtitles search its strongest episode match.
             val showDetails = runCatching { metadata.resolveSeries(show) }.getOrNull()
             player.setTitleLogo(showKey, tv.own.owntv.core.metadata.MetadataImages.logo(showDetails?.logoPath))
-            if (pid != null) {
+            // Unless something else was started while the details were looked up; the player may also have
+            // moved on to another episode of this queue.
+            playingQueue?.takeIf { it.episodes === queue }?.let { q ->
                 val parentTmdbId = showDetails?.tmdbId?.toLong()
-                subtitleController.setEpisode(pid, show, episode, parentTmdbId)
-                // Remember the queue so player-driven advances re-point the context.
-                playingQueue = PlayingQueue(show, queue, pid, parentTmdbId)
-            }
-            if (pid != null && settings.savesHistory(pid, MediaType.EPISODE)) {
-                runCatching {
-                    historyDao.record(WatchHistoryEntity(profileId = pid, mediaType = MediaType.EPISODE, itemId = episode.id))
-                }.onFailure { t ->
-                    Log.w(TAG, "playEpisodeQueue episode history record failed episodeId=${episode.id} profile=$pid", t)
-                }
-                runCatching {
-                    historyDao.record(WatchHistoryEntity(profileId = pid, mediaType = MediaType.SERIES, itemId = episode.seriesId))
-                }.onFailure { t ->
-                    Log.w(TAG, "playEpisodeQueue series history record failed seriesId=${episode.seriesId} profile=$pid", t)
-                }
+                playingQueue = q.copy(parentTmdbId = parentTmdbId)
+                subtitleController.setEpisode(q.profileId, show, playingEpisodeRef?.episode ?: episode, parentTmdbId)
             }
         }
     }
