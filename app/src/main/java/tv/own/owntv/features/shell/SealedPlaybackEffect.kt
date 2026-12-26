@@ -11,8 +11,8 @@ import tv.own.owntv.core.categorylock.SealedPlaybackGuard
 import tv.own.owntv.core.categorylock.sealedTileIndices
 import tv.own.owntv.features.live.LiveViewModel
 import tv.own.owntv.features.movies.MovieViewModel
-import tv.own.owntv.features.multiview.MultiviewState
 import tv.own.owntv.features.series.SeriesViewModel
+import tv.own.owntv.player.MultiviewGrid
 import tv.own.owntv.player.OwnTVPlayer
 
 /**
@@ -29,7 +29,7 @@ internal fun SealedPlaybackEffect(
     movieVm: MovieViewModel,
     seriesVm: SeriesViewModel,
     player: OwnTVPlayer,
-    multiview: () -> MultiviewState?,
+    multiview: () -> MultiviewGrid?,
     exitPlayer: () -> Unit,
 ) {
     val exit by rememberUpdatedState(exitPlayer)

@@ -44,8 +44,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.util.UnstableApi
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
 import androidx.tv.material3.Text
 import tv.own.owntv.R
 import tv.own.owntv.core.database.entity.ChannelEntity
@@ -54,6 +52,7 @@ import tv.own.owntv.player.ExoPreviewSurface
 import tv.own.owntv.player.PlaybackFailure
 import tv.own.owntv.player.describe
 import tv.own.owntv.player.LivePreviewEngine
+import tv.own.owntv.player.MultiviewGrid
 import tv.own.owntv.ui.components.OwnTVIcon
 
 /**
@@ -61,7 +60,7 @@ import tv.own.owntv.ui.components.OwnTVIcon
  *
  * Tile 1 arrives filled — it is the channel the user pressed the button on — and the rest say
  * "+ Add channel" until they are given one. Nothing here decides whether a tile *may* tune; that is
- * [MultiviewState] asking core's connection budget, and a refused tile draws the sentence it got
+ * [MultiviewGrid] asking core's connection budget, and a refused tile draws the sentence it got
  * back rather than a spinner (the grid never comes down because one tile could not start).
  *
  * | Press | Does |
@@ -79,7 +78,7 @@ import tv.own.owntv.ui.components.OwnTVIcon
 @UnstableApi
 @Composable
 fun MultiviewScreen(
-    state: MultiviewState,
+    state: MultiviewGrid,
     onPickChannel: (tile: Int) -> Unit,
     onFullscreen: (ChannelEntity) -> Unit,
     /** Back. Takes no channel: leaving the grid now stops playback rather than promoting a tile. */
@@ -141,7 +140,7 @@ fun MultiviewScreen(
 @UnstableApi
 @Composable
 private fun Tile(
-    state: MultiviewState,
+    state: MultiviewGrid,
     index: Int,
     focusRequester: FocusRequester,
     onPickChannel: () -> Unit,
@@ -198,25 +197,6 @@ private fun Tile(
                 val engine = state.pool.engineFor(index)
                 val engineState by engine.state.collectAsState()
                 val failure by engine.error.collectAsState()
-                // A tile whose picture stops while the rest of the grid plays on. The provider was
-                // already asked and said yes, so this is the television running out of what it has —
-                // and the tile says that, rather than the eighty seconds of silent black the engine's
-                // own reconnect ladder would spend before admitting anything.
-                LaunchedEffect(index, channel.id) {
-                    engine.isPlaying.collectLatest { playing ->
-                        if (playing) return@collectLatest
-                        delay(StreamLostGraceMs)
-                        // An engine that has diagnosed itself is left alone: the ERROR branch below
-                        // prints its own words, which are more specific than anything guessed here.
-                        if (engine.error.value != null) return@collectLatest
-                        if (!engine.isPlaying.value) state.refuseDeviceLimit(index)
-                    }
-                }
-                // The picture failing does not stop the audio track, so a tile showing its failure
-                // went on making a noise from a channel nobody could see.
-                LaunchedEffect(engineState, index) {
-                    if (engineState == LivePreviewEngine.State.ERROR) state.silenceFailed(index)
-                }
                 when {
                     index in state.soundOnly -> Text(
                         text = stringResource(R.string.multiview_sound_only_note),
@@ -347,13 +327,3 @@ private val TileShape = RoundedCornerShape(10.dp)
 
 /** How long OK must be held for "open the tile menu" rather than "give it the sound". */
 private const val LongPressMs = 500L
-
-/**
- * How long a tile may be stopped before the grid calls it lost.
- *
- * Comfortably longer than the slowest tile open measured on a real television (2.9 s), so a
- * channel that is merely slow to start is never mistaken for one the provider refused — and far
- * shorter than the engine's own eight-attempt ladder, which takes over eighty seconds to conclude
- * anything and would leave a black tile and no explanation for all of it.
- */
-private const val StreamLostGraceMs = 12_000L
