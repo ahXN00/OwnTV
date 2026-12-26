@@ -24,12 +24,14 @@ Welcome  →  Display  →  Disclaimer  →  Set up OwnTV  →  Profile
 ```
 
 Every step has the same frame: step dots at the top, **Back** / **Next** at the bottom, and the keys
-for that step shown in the corner.
+for that step shown below. On a short screen, such as a car display, the text above the buttons scrolls
+with **▲▼** and fades where it goes on; the buttons always stay on screen.
 
 1. **Welcome** — the language picker is on this screen: one of 28, or keep **System default**.
    Press **Get started**.
 2. **Display** — step UI Zoom and Font size (each profile can change its own later) while a sample row resizes, so you judge it from your
-   sofa, and pick the **App icon**. Changeable later in Settings → Appearance and Settings → App.
+   sofa, and pick the **App icon**. Changeable later in Settings → Appearance and Settings → App. On a
+   short screen UI Zoom stops here at the largest size the setup still fits in; Settings goes further.
 3. **Disclaimer** — OwnTV is a player; you bring the sources.
 4. **Set up OwnTV** — three ways to begin: **New profile**, **Restore a backup**, or
    **From another device** (copy everything off a TV you already have — see below). A restore asks
@@ -55,7 +57,8 @@ no account, no cloud, no file to find. On the device you already have, open **�
 and turn **Sync mode** on; it stays on while that screen is open. The new television then finds it on
 the network, you type its 6-digit PIN once, tick what to bring across, and see exactly what will
 change before it changes. A television being set up only ever *receives* — nothing on the old device
-is altered.
+is altered. The profile in use on the old device is created here with its name and its PIN; if it has a
+PIN, OwnTV asks for it before it opens.
 
 ### 📱 Type the playlist on your phone instead
 **Where:** step 6 → **Remote**
@@ -113,6 +116,10 @@ and shows its page beside the list; **Right** enters that page; **Back** returns
 ---
 
 ## 🎛️ Remote shortcuts — the cheat sheet
+
+In Arabic and Central Kurdish the screens run from right to left, so in menus, lists and categories
+**Left** and **Right** swap places. The key hints on screen show the right arrow. The guide's timeline
+and the seek bar run left to right in every language.
 
 | Key | Where | What it does |
 |---|---|---|
@@ -429,7 +436,8 @@ then the grid, opened at now with the now-line about a third of the way across.
 **Where:** hold OK on an upcoming programme → **Remind me** · Settings → Sources & guide →
 **Program reminders** / **Reminder time**
 When it is due (5 minutes before by default) OwnTV **asks to switch** — over any screen, the player
-included — or **switches** by itself, or only **notifies**.
+included — or **switches** by itself, or only **notifies**. While you are typing a PIN, or while OwnTV is
+in picture-in-picture, the reminder waits and comes up afterwards if the programme is still on.
 
 ### ➕ Add guide data
 **Where:** Settings → Sources & guide → EPG Sources
@@ -440,7 +448,8 @@ playlist offers. A feed can be plain XML or packed as `.gz` or `.xz`.
 
 A refresh keeps the guide you have until the new one has arrived: if the server answers with an error
 page, an empty guide or half a file, nothing stored is lost. While a feed refreshes, its row keeps showing
-the channels and programmes it holds, with **Syncing** or **Queued…** beside it.
+the channels and programmes it holds, with **Syncing** or **Queued…** beside it. After a failed refresh the
+row shows the error and, under the name, what the guide still holds.
 
 When two feeds list the same channel, the one higher on the list is used. Open a feed and choose
 **Move up** or **Move down** to set the order; a lower feed still fills any hours the higher one
@@ -489,6 +498,13 @@ For a provider publishing its guide in another time zone. A re-sync never undoes
 ### ▶️ Replay a past programme
 **Where:** Guide → a past programme → **Watch from start**
 Up to 7 days, limited by what your provider actually keeps.
+
+### ↗️ Play catch-up in another app
+**Where:** Settings → Sources & guide → **Catch-up** → **Play catch-up in**, or hold OK on a programme in
+the Guide → **Play catch-up in…** (each **OK** steps to the next choice)
+**OwnTV player** (default), **External player** (VLC, MX Player…) or **Always ask**. It counts wherever you
+choose **Watch from start**: the Guide, Live TV's Program details and the player's Archive. Protected (DRM)
+channels and **Go back to…** always play in OwnTV.
 
 ### 🗄️ Archive
 **Where:** long-press a channel → **Archive**, or the catch-up button in the full-screen player
@@ -557,6 +573,8 @@ recording on the same playlist is shown before you confirm. While a channel reco
 - **`.ts` or `.mp4`:** most channels are saved as `.ts`, some as `.mp4`. Where picture and sound arrive
   separately, OwnTV may join them after the programme, which needs as much free space again. If that was
   interrupted or the drive was full, it tries again the next time OwnTV starts.
+- **If the drive fills up**, the recording ends there and what was recorded is kept: you can play it, and
+  its row says **Stopped: no space left**.
 
 > A recording costs one of your provider's connections and says so before it starts.
 
@@ -576,9 +594,11 @@ ceiling — the grid still opens with two and grows only when you ask.
 **Where:** the **Multiview** button in the player, or long-press channels → **Add to Multiview**
 The channel on screen becomes the first tile. **One tile carries the sound**, marked with a speaker;
 tap another to move it. **Sound only** gives up a tile's picture and keeps its commentary.
-**Back stops everything** — nothing is left playing behind it.
+**Back stops everything** — nothing is left playing behind it. **Home** stops the tiles too; when you come
+back, the same channels start again, live.
 
-A tile that cannot start says why rather than sitting blank.
+A tile that cannot start says why rather than sitting blank. After a network drop each tile reconnects by
+itself, and the sound moves on when the tile that had it fails.
 
 ### 🔌 How many channels your provider allows
 **Where:** Settings → Sources & guide → Playlists → **Info**
@@ -696,7 +716,7 @@ Episode 1, with **Specials** after the last season.
 
 ### ⏭️ Auto-play next episode
 **Where:** Settings → Watching & recording → **Auto-play next episode**
-Rolls into the next season too. In the last 30 seconds a card counts down, with **Play now** and
+Rolls into the next season too, with **Specials** last. In the last 30 seconds a card counts down, with **Play now** and
 **Cancel**. When TheIntroDB knows where the episode's end credits start, the card comes at the credits
 instead — see **Skip intro & credits** below.
 
@@ -881,9 +901,12 @@ results; a film or show shows its poster panel.
 hours, with the channel and time; **OK** goes to that channel. With
 the box empty: **Jump to**, your recent searches (each profile has its own), and Continue watching.
 Search and A–Z ignore letter case in every alphabet: "один" finds "Один".
-**Voice search:** the 🎤 button right of the box listens through your TV's speech recogniser and
-searches what you say. It only appears where the device has one (most Google TV and Android TV
-devices do; many Fire TV and generic boxes don't).
+**Voice search:** the 🎤 button right of the box, and of OwnTV's other search boxes (a very narrow one
+leaves it out), listens through your TV's speech recogniser and searches what you say; press it again to
+stop. On the first press Android asks whether OwnTV may use the microphone. OwnTV listens only after that
+press and keeps no recording; if you refuse, the TV's own voice screen opens instead. The button only
+appears where the device has a recogniser and a microphone (most Google TV and Android TV devices do; many
+Fire TV and generic boxes don't).
 
 ### ⭐ Favourites
 **Where:** ⋯ More → Favourites
@@ -1292,6 +1315,7 @@ all settings** lists every setting whose name contains what you type, with its p
 | **Delay for this output** | Sound & subtitles | A delay for HDMI, ARC, Bluetooth, speakers or headphones, each kept on its own |
 | **Custom DNS** | App → DNS | System, Google, Cloudflare, Quad9, or DNS-over-HTTPS. mpv always uses system DNS |
 | **External player** | Player | Separate switches for Live TV, Movies and Series; VLC and MX Player start where you left off |
+| **Catch-up** → **Play catch-up in** | Sources & guide | Which player opens a past programme: OwnTV, another app, or ask each time |
 | **Resume a saved channel** | Live TV | Ask, always or never resume a channel saved by Pause and rewind |
 | **Programme reminders** · **Reminder time** | Sources & guide | Ask to switch, switch, or notify; how early |
 | **Measured stream stats** | App | Live fps, bitrate and dropped frames in Stream info |

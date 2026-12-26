@@ -161,8 +161,11 @@ from; **Left again** opens a two-pane browser without leaving full screen — Li
 sheet (Favorites, Recently watched, Catch-up, All channels and every group) beside the chosen
 category's channels. OK on a category changes the right-hand list; Right / Left move between the
 panes; OK on a channel plays it; Back closes both. Browsing never tunes or changes the CH± list —
-only the channel picked arms it from its list. **Right** shows the last 30 channels with when
-each was watched. All three are Stage glass sheets at the screen edge, and CH+/CH− page through them. Typing a **channel number** tunes it directly, with the numbers shown or hidden.
+only the channel picked arms it from its list. A channel picked outside a list (Recently watched, the
+last channel, a Multiview tile) keeps the current CH± list when that holds it, else takes its own
+category's. **Right** shows the last 30 channels with when each was watched. All three are Stage glass
+sheets at the screen edge, and CH+/CH− page through them. Typing a **channel number** tunes it directly,
+with the numbers shown or hidden.
 
 ### 2.7 Resume, auto-play and the mini-player
 
@@ -337,12 +340,14 @@ hiding a provider category no longer empties custom categories. Custom categorie
 player's channel list and the Multiview picker. A typed category search is kept while a channel plays;
 Back in the list clears it.
 
-Search covers Live, Movies and Series together (3.2), with voice search where the device has a speech
-recogniser. Live TV reopens on the category you last used, with focus on the last channel. **App
-startup** is per profile: Home, last channel, the last channel in the TV Guide or Live TV, Live
-Favorites, or one chosen channel. **Auto start** (device-wide, off by default) opens OwnTV when the TV
-boots or wakes from sleep; it needs "Display over other apps", and a profile with a PIN is locked
-again on every wake.
+Search covers Live, Movies and Series together (3.2). Where the device has a speech recogniser and a
+microphone, every search field wide enough for it has a **voice search** button. OwnTV listens itself
+through the recogniser service, only after that press, and keeps no recording; Android asks for the
+microphone permission on the first press, and refusing it leaves the recogniser's own screen. Live TV
+reopens on the category you last used, with focus on the last channel. **App startup** is per profile:
+Home, last channel, the last channel in the TV Guide or Live TV, Live Favorites, or one chosen channel.
+**Auto start** (device-wide, off by default) opens OwnTV when the TV boots or wakes from sleep; it needs
+"Display over other apps", and a profile with a PIN is locked again on every wake.
 
 ---
 
@@ -365,7 +370,8 @@ again on every wake.
   list, and Provider/A–Z follow Live TV's order with moved channels in their place; *Show → Channels without guide* and *Show → Video preview* (off shows the channel's logo
   instead of playing it; kept in backups).
 - **Programme reminders** — at the chosen lead time (5 min by default) OwnTV asks to switch, over any
-  screen including the player, or switches, or only notifies.
+  screen including the player, or switches, or only notifies. It waits behind a PIN prompt and in
+  picture-in-picture.
 - The grid reloads only once a guide sync finishes, instead of rebuilding every ~25 s during one.
 - **Catch-up TV** — replay programmes that already aired, up to 7 days, seekable. **Live rewind**
   scrubs the live stream on archive-capable channels, and goes on by itself when the provider ends a
@@ -375,6 +381,9 @@ again on every wake.
   entries open **Go back to…**, which jumps straight to a time, with an exact day/hour/minute picker
   clamped to the archive window.
   A **Catch-up category** in Live TV lists every channel that advertises an archive.
+  **Play catch-up in** (OwnTV, an external player, or ask) is one rule in core for every "Watch from
+  start"; protected channels always play in OwnTV. How far back an archive goes is one rule too: the
+  playlist's own number of days, 7 when it gives none.
 - **Pause and rewind live TV** (local timeshift, opt-in) — a channel without catch-up is saved on the
   device while it is watched full screen (15–60 min, always ≥ 1 GB free) and played from that copy, so it
   can be paused and rewound like an archive channel. The copy is the only provider connection; it is kept
@@ -415,11 +424,12 @@ going after the end) and keeping one stream free are set in Watching & recording
 A recording costs one of the playlist's connections and says so before it starts. A timer booked
 across a reboot is repaired on the next launch.
 
-A dropped connection does not end a recording: OwnTV reconnects until the programme is over and leaves out
-what the provider sends twice. Most channels are saved as `.ts`; fragmented MP4 and DASH channels as `.mp4`,
-where separate picture and sound are joined at the end — or at a later start, if the app was stopped
-or the drive was full. On a FAT32 drive a recording goes on in a further file before the 4 GB limit, listed as an
-entry of its own, "Title (2)". DRM-protected and scrambled channels, and separate sound that cannot be
+A dropped connection does not end a recording: OwnTV reconnects until the programme is over and leaves
+out what the provider sends twice. Most channels are saved as `.ts`; fragmented MP4 and DASH channels as
+`.mp4`, where separate picture and sound are joined at the end — or at a later start, if the app was
+stopped or the drive was full. On a FAT32 drive a recording goes on in a further file before the 4 GB
+limit, listed as an entry of its own, "Title (2)". A recording cut short by a full drive is kept, plays,
+and says why it is short. DRM-protected and scrambled channels, and separate sound that cannot be
 joined, are refused with a reason.
 
 ### 5.2 Multiview
@@ -427,7 +437,8 @@ joined, are refused with a reason.
 Up to four live channels at once, entered from the player or by marking channels with **Add to
 Multiview**. One tile carries the sound at a time; **sound only** gives up a tile's picture and keeps
 its commentary. A tile that cannot start explains why rather than sitting blank. Leaving the grid
-stops everything.
+stops everything; Home stops the tiles and coming back tunes the same channels again. The tile rules are
+one class in core for both apps.
 
 Tiles draw through a **TextureView**, not a SurfaceView: a device has very few hardware video planes
 and several have exactly one, so a second SurfaceView would get audio and no picture.
@@ -495,7 +506,7 @@ their group.
 |---|---|
 | **Quick** | The user's pinned rows |
 | **Profile** | Profiles, Add a profile, kids mode and PIN per profile |
-| **Sources & guide** | Playlists, EPG sources · EPG time offset, Programme reminders, Reminder time, Guide days to keep, Catch-up time zone (+ per playlist) |
+| **Sources & guide** | Playlists, EPG sources · EPG time offset, Programme reminders, Reminder time, Guide days to keep, Catch-up (time zone, Play catch-up in; time zone also per playlist) |
 | **Appearance** | Theme, Accent color, Focus highlight, Glass & background, Ambient Glow (Dark + Glass off only), Fonts & text size, Popup size, UI zoom, Animations, Date, time & weather — with a live Home preview |
 | **Layout** | Navigation, Live TV layout, Live TV opens in, Movies & Series layout, Panel widths, Guide column widths, Browsing & lists, Home screen, Long-press menus, Remote shortcuts |
 | **Content & metadata** | Customize categories & items; Metadata: TMDB, TheIntroDB; Subtitles: OpenSubtitles |
@@ -547,7 +558,8 @@ their group.
 A fresh installation opens with a **language selector before Get Started**. English plus 25 packaged
 translations; further requested languages stay catalogue-only until they reach the reviewed
 readiness threshold. Every wizard step shares one frame (lockup, step dots, glass panel, Back / Next,
-key hints). The first run is welcome (which carries the language selector) → display (UI zoom and
+key hints); on a short screen the content scrolls while the buttons stay in place, and a large UI zoom is
+held to what fits. The first run is welcome (which carries the language selector) → display (UI zoom and
 font steppers, app icon picker, a sample row) → disclaimer → **Set up OwnTV** → profile → **add a
 playlist** → the import → **All set**, whose **Add a TV guide** opens Settings → EPG sources → Add once
 the shell is up. **Set up OwnTV** offers three routes, not two: create a profile, restore a backup
@@ -558,12 +570,13 @@ Xtream password off the D-pad: it hands the form to a phone over Wi-Fi. The same
 pages are reached from Settings → Playlists → Add later, so the choice is never a first-run-only
 opportunity.
 
-App language is independent of profiles and of the separate TMDB metadata language, and survives
-restart and backup/restore. Locale-aware plurals, dates, times, numbers, RTL navigation, font
-fallback and English fallback apply across the interface, notifications, launcher text, companion
-pages, player messages and diagnostics — without changing playback or sync behaviour. A generated
-locale catalogue, six resource domains, Hosted Weblate contribution paths, tooling tests and CI
-checks protect placeholders, plural forms, formatting, overflow and release packaging.
+App language is independent of profiles and of the separate TMDB metadata language, and survives restart
+and backup/restore. Locale-aware plurals, dates, times, numbers, RTL navigation, font fallback and
+English fallback apply across the interface, notifications, launcher text, companion pages, player
+messages and diagnostics — without changing playback or sync behaviour. In a right-to-left language the
+D-pad and its key hints follow the reading direction; the guide's timeline and the seek bar stay left to
+right. A generated locale catalogue, six resource domains, Hosted Weblate contribution paths, tooling
+tests and CI checks protect placeholders, plural forms, formatting, overflow and release packaging.
 
 ---
 
