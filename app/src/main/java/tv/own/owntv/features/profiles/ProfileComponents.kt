@@ -56,8 +56,21 @@ internal fun PinDialog(title: String, onSubmit: (String) -> Unit, onDismiss: () 
     if (compact) tv.own.owntv.ui.theme.PopupFontTheme(content = dialog) else dialog()
 }
 
+/** Whether a PIN is being asked for anywhere in the app: nothing else may open over it. */
+internal object PinOnScreen {
+    private var dialogs by androidx.compose.runtime.mutableIntStateOf(0)
+    val shown: Boolean get() = dialogs > 0
+
+    @Composable
+    internal fun Track() = androidx.compose.runtime.DisposableEffect(Unit) {
+        dialogs++
+        onDispose { dialogs-- }
+    }
+}
+
 @Composable
 private fun PinDialogBody(title: String, onSubmit: (String) -> Unit, onDismiss: () -> Unit, compact: Boolean) {
+    PinOnScreen.Track()
     var pin by remember { mutableStateOf("") }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
