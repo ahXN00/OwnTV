@@ -11,10 +11,20 @@
 ## v5.2.4 — unreleased
 
 ### ✨ New features
+- **Voice search works from the search boxes and can listen without leaving OwnTV** `76fd8133`
 - **Settings: reset saved track choices, and one subtitle size for both players** `a50e3939`
 - **Saved audio and subtitle choices can be counted and reset** `ahXN00/OwnTV_Core@f91ce3d9`
 
 ### 🐛 Fixes
+- **In right-to-left languages the remote arrows follow the menus and their hints** `034df1c9`
+- **Multiview starts the same channels again after Home and reconnects each tile** `dfeb4727` `ahXN00/OwnTV_Core@033a36df`
+- **Watch from start follows the player choice and hidden channels stay out of the guide** `0c19de11` `ahXN00/OwnTV_Core@4d551e4c`
+- **Programme reminders reach every screen and wait while you enter a PIN** `134ce898`
+- **A series plays into the next season and keeps the right episode in history** `1fca8ebc` `ahXN00/OwnTV_Core@e3497a97`
+- **Setup keeps its buttons on short screens and shows only the zoom levels that fit** `16598c91`
+- **A full drive leaves a playable recording and a failed refresh still shows the guide counts** `18f6dbc9` `ahXN00/OwnTV_Core@e4ffa3cc`
+- **First setup can take the profile and its PIN from another device** `ahXN00/OwnTV_Core@ba914408`
+- **Playlist addresses hide the login even in the short form of an M3U link** `ahXN00/OwnTV_Core@d1ed8d91`
 - **Settings: "Check certificates on mpv" explains what it does** `2270ff4f`
 - **The subtitle preview ends a line that does not fit with dots** `54b04513`
 - **EPG sources keep showing the stored guide while it refreshes** `d3389147`
@@ -54,7 +64,9 @@
 - **Sound only stays on when a channel moves to the other engine by itself** `ahXN00/OwnTV_Core@f671e42d`
 - **mpv, films and engine switches: surface, speed, pause and place stay right; playlist links, RTSP and Dolby Vision 7 play** `ahXN00/OwnTV_Core@fba2f47d`
 
-**Closed:** issues #429, #435
+**Closed:** issues #429, #434, #435, #436 · PRs #430, #431, #437
+
+**Thanks:** @FarisZR, @LinconEduardo
 
 ## v5.2.3 — 2026-12-18
 
