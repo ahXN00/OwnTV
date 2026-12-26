@@ -159,7 +159,7 @@ fun ChannelBrowserOverlay(
                 onSelect = onWatch,
                 outward = HorizontalDirection.START,
                 onOutward = { runCatching { categoryFocus.requestFocus() } },
-                outwardHint = "◀" to stringResource(R.string.content_category_browser_title),
+                outwardHint = (if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) "▶" else "◀") to stringResource(R.string.content_category_browser_title),
                 nowProgrammes = nowProgrammes,
                 nowPlaying = nowPlaying,
                 favoriteIds = favoriteIds,

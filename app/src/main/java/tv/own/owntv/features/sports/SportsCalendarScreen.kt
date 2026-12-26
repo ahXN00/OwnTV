@@ -81,6 +81,10 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import tv.own.owntv.core.i18n.HorizontalDirection
+import tv.own.owntv.core.i18n.horizontalDirection
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields
 import java.util.Locale
@@ -160,6 +164,7 @@ internal fun SportsCalendarScreen(
         }
     }
 
+    val calLayoutDirection = LocalLayoutDirection.current
     val dayMatches = days[day].orEmpty()
     val reminders by vm.reminderSet.collectAsStateWithLifecycle()
     val spoilerHidden = { m: Match -> config.spoilerFree && m.state == MatchState.POST && m.key !in revealed }
@@ -173,7 +178,7 @@ internal fun SportsCalendarScreen(
         CalendarFocus.LIST -> listOf(
             stringResource(R.string.common_ok) to stringResource(if (rowFocused?.let(spoilerHidden) == true) R.string.sports_hint_show_score else R.string.sports_hint_match_page),
             stringResource(R.string.content_key_hold_ok) to stringResource(R.string.sports_hint_follow_remind),
-            "◀" to stringResource(R.string.sports_hint_back_to_day),
+            (if (calLayoutDirection == LayoutDirection.Rtl) "▶" else "◀") to stringResource(R.string.sports_hint_back_to_day),
         )
         CalendarFocus.ELSEWHERE -> listOf(stringResource(R.string.common_back) to stringResource(R.string.sports_tab_scores))
     }
@@ -212,22 +217,28 @@ internal fun SportsCalendarScreen(
                     focused = gridFocused, columnOf = ::columnOf,
                     modifier = Modifier.fillMaxWidth().weight(1f).padding(top = 8.mpx)
                         .focusRequester(gridFocus)
-                        .focusProperties { right = if (dayMatches.isNotEmpty()) listFocus else FocusRequester.Cancel }
+                        .focusProperties {
+                            if (calLayoutDirection == LayoutDirection.Rtl) {
+                                left = if (dayMatches.isNotEmpty()) listFocus else FocusRequester.Cancel
+                            } else {
+                                right = if (dayMatches.isNotEmpty()) listFocus else FocusRequester.Cancel
+                            }
+                        }
                         .onFocusChanged { gridFocused = it.isFocused; if (it.isFocused) focusAt = CalendarFocus.GRID else if (focusAt == CalendarFocus.GRID) focusAt = CalendarFocus.ELSEWHERE }
                         .onPreviewKeyEvent { e ->
                             if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                             when (e.key) {
-                                Key.DirectionLeft -> go(day.minusDays(1))
-                                // ▶ from the last column leaves for the day's list.
-                                Key.DirectionRight -> columnOf(day) != 6 && go(day.plusDays(1))
-                                // ▲ above the month's first week reaches the month's buttons.
                                 Key.DirectionUp -> YearMonth.from(day.minusDays(7)) == month && go(day.minusDays(7))
                                 Key.DirectionDown -> { go(day.plusDays(7)); true }
                                 Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> {
                                     if (dayMatches.isNotEmpty()) runCatching { listFocus.requestFocus() }
                                     true
                                 }
-                                else -> false
+                                else -> when (e.key.horizontalDirection(calLayoutDirection)) {
+                                    HorizontalDirection.START -> go(day.minusDays(1))
+                                    HorizontalDirection.END -> columnOf(day) != 6 && go(day.plusDays(1))
+                                    null -> false
+                                }
                             }
                         }
                         .focusable(),

@@ -92,6 +92,8 @@ import tv.own.owntv.ui.components.TextInputDialog
 import tv.own.owntv.ui.components.gridFocusTarget
 import tv.own.owntv.ui.format.rememberBestDateFormatter
 import tv.own.owntv.ui.format.rememberSystemTimeFormatter
+import tv.own.owntv.core.i18n.HorizontalDirection
+import tv.own.owntv.core.i18n.horizontalDirection
 import tv.own.owntv.core.live.LiveKey
 import tv.own.owntv.core.live.ProviderTags
 
@@ -230,6 +232,8 @@ fun LiveScreen(
     var railPaneFocused by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<ChannelEntity?>(null) }
     var matchingEpg by remember { mutableStateOf<ChannelEntity?>(null) }
+    val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
+    val isRtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
     var offsettingEpg by remember { mutableStateOf<ChannelEntity?>(null) }
     var catchupChannel by remember { mutableStateOf<ChannelEntity?>(null) }
     // The channel the "Schedule recording…" dialog is open for (#2).
@@ -603,8 +607,8 @@ fun LiveScreen(
         val previewShown = if (separate) panelShares?.preview != 0 else stageWidths?.preview != 0
         val liveHints = listOf(
             stringResource(R.string.common_ok) to stringResource(R.string.content_key_watch),
-            "◀" to stringResource(R.string.content_category_browser_title),
-            "▶" to stringResource(R.string.content_programme_details),
+            (if (isRtl) "▶" else "◀") to stringResource(R.string.content_category_browser_title),
+            (if (isRtl) "◀" else "▶") to stringResource(R.string.content_programme_details),
             stringResource(R.string.content_key_hold_ok) to stringResource(R.string.content_key_options),
         )
         val gapCat = fx(26)
@@ -844,20 +848,19 @@ fun LiveScreen(
                                         when (e.key) {
                                             // The remote's Menu key opens the same menu as holding OK.
                                             androidx.compose.ui.input.key.Key.Menu -> { contextChannel = channel; contextChannelId = channel.id; true }
-                                            // ◀ Categories: the sheet (Stage) or the column (Separate); pinned lists have none.
-                                            androidx.compose.ui.input.key.Key.DirectionLeft -> when {
-                                                lockedKey != null -> false
-                                                else -> { openCategories(); true }
-                                            }
-                                            // ▶ or the remote's Info key: this channel's Program details page.
-                                            androidx.compose.ui.input.key.Key.DirectionRight, androidx.compose.ui.input.key.Key.Info -> {
+                                            // End arrow (▶ LTR, ◀ RTL) or Info: this channel's Program details page.
+                                            androidx.compose.ui.input.key.Key.Info -> {
                                                 contextChannelId = channel.id; programmeDay = 0; programmeDetails = channel; true
                                             }
                                             // ▲/▼ step by row number, not by focus search: a held key outran the
                                             // lazy list at the edge or a page boundary and stopped.
                                             androidx.compose.ui.input.key.Key.DirectionDown -> (stepTarget ?: index).let { from -> from + 1 < channels.itemCount && run { stepTo(from + 1); true } }
                                             androidx.compose.ui.input.key.Key.DirectionUp -> (stepTarget ?: index).let { from -> from > 0 && run { stepTo(from - 1); true } }
-                                            else -> false
+                                            else -> when (e.key.horizontalDirection(layoutDirection)) {
+                                                HorizontalDirection.START -> if (lockedKey != null) false else { openCategories(); true }
+                                                HorizontalDirection.END -> { contextChannelId = channel.id; programmeDay = 0; programmeDetails = channel; true }
+                                                null -> false
+                                            }
                                         }
                                     },
                                     onFocus = {
@@ -1433,6 +1436,7 @@ internal fun EpgMatchDialog(
     onClear: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val epgMatchLayoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
     var query by remember { mutableStateOf("") }
     val results by androidx.compose.runtime.produceState<List<tv.own.owntv.core.epg.GuideCandidate>?>(initialValue = null, query) {
         kotlinx.coroutines.delay(250)
@@ -1487,7 +1491,7 @@ internal fun EpgMatchDialog(
                     )
                     else -> LazyColumn(
                         Modifier.fillMaxWidth().height(400.mpx).onPreviewKeyEvent { e ->
-                            if (e.key == Key.DirectionRight) {
+                            if (e.key.horizontalDirection(epgMatchLayoutDirection) == HorizontalDirection.END) {
                                 if (e.type == KeyEventType.KeyDown) runCatching { buttonsFocus.requestFocus() }
                                 true
                             } else {
