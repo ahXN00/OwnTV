@@ -16,7 +16,10 @@ import androidx.tv.material3.Text
 import tv.own.owntv.R
 import tv.own.owntv.ui.theme.mpx
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalLayoutDirection
 import tv.own.owntv.core.epg.EpgSource
+import tv.own.owntv.core.i18n.HorizontalDirection
+import tv.own.owntv.core.i18n.arrow
 import tv.own.owntv.core.settings.EpgAutoRefresh
 import tv.own.owntv.core.settings.EpgRefresh
 import tv.own.owntv.ui.components.OwnTVIcon
@@ -62,6 +65,8 @@ internal fun EpgRow(
     }
     val status = epgSourceStatus(source, count, syncState)
     val failed = source.lastError != null && !syncState.isActive
+    // What the guide still holds: a failed refresh removes nothing.
+    val held = if (failed) epgSourceCounts(count) else null
     val badge = when {
         deleting -> stringResource(R.string.settings_epg_sources_deleting)
         activeSync != null -> syncPercent?.let { stringResource(R.string.settings_epg_sources_syncing_percent, it) }
@@ -75,8 +80,9 @@ internal fun EpgRow(
     StageSettingRow(
         icon = OwnTVIcon.EPG,
         title = source.name,
-        // A failed guide shows its error in red on the right, so the line under the name is its address.
-        desc = if (failed) subtitle else status,
+        // A failed guide shows its error in red on the right, so the line under the name is what it still holds,
+        // or its address when it holds nothing.
+        desc = if (failed) held ?: subtitle else status,
         value = when {
             failed -> SettingValue.Custom {
                 Text(status, style = tv.own.owntv.ui.theme.stageText(18, 700), color = tv.own.owntv.ui.theme.StageColors.Danger, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 360.mpx))
@@ -91,20 +97,35 @@ internal fun EpgRow(
             // The address on one line, the counts under it.
             text = subtitle,
             hints = listOf(
-                "▶" to stringResource(R.string.settings_key_actions),
+                HorizontalDirection.END.arrow(LocalLayoutDirection.current) to stringResource(R.string.settings_key_actions),
                 stringResource(R.string.common_back) to stringResource(R.string.common_nav_settings),
             ),
             extra = {
                 Text(status, style = tv.own.owntv.ui.theme.stageText(17, 500), color = if (failed) tv.own.owntv.ui.theme.StageColors.Danger else tv.own.owntv.ui.theme.StageColors.Muted)
+                held?.let { Text(it, style = tv.own.owntv.ui.theme.stageText(17, 500), color = tv.own.owntv.ui.theme.StageColors.Muted) }
                 priority?.let { Text(it, style = tv.own.owntv.ui.theme.stageText(17, 500), color = tv.own.owntv.ui.theme.StageColors.Muted) }
                 if (actions.isNotEmpty()) StageActionColumn(actions, back, actionsFocus)
             },
         ),
         modifier = Modifier
             .focusRequester(back)
-            .focusProperties { if (actions.isNotEmpty()) right = actionsFocus }
+            .focusProperties { if (actions.isNotEmpty()) end = actionsFocus }
             .onFocusChanged { if (it.isFocused) onFocused() },
     )
+}
+
+/** "120 channels · 45,000 programmes", with its catch-up note, or null for a guide that holds nothing. */
+@Composable
+private fun epgSourceCounts(count: Triple<Int, Int, Int>?): String? {
+    if (count == null || count.second <= 0) return null
+    val counts = stringResource(
+        R.string.settings_epg_sources_status_count,
+        pluralStringResource(R.plurals.settings_epg_sources_status_count_channels, count.first, count.first),
+        pluralStringResource(R.plurals.settings_epg_sources_status_count_programmes, count.second, count.second),
+    )
+    if (count.third <= 0) return counts
+    val catchup = pluralStringResource(R.plurals.settings_epg_sources_catchup, count.third, count.third)
+    return stringResource(R.string.settings_epg_sources_status_count_with_catchup, counts, catchup)
 }
 
 /**
@@ -118,12 +139,12 @@ private fun epgSourceStatus(
     count: Triple<Int, Int, Int>?,
     syncState: EpgSyncState,
 ): String {
-    val stored = count != null && count.second > 0
+    val held = epgSourceCounts(count)
     val catchupNote = count?.third?.takeIf { it > 0 }?.let {
         pluralStringResource(R.plurals.settings_epg_sources_catchup, it, it)
     }
     return when {
-        syncState is EpgSyncState.Syncing && !stored -> when {
+        syncState is EpgSyncState.Syncing && held == null -> when {
             syncState.programmes > 0 -> stringResource(
                 R.string.settings_epg_sources_status_count,
                 pluralStringResource(R.plurals.settings_epg_sources_status_count_channels, syncState.channels, syncState.channels),
@@ -136,19 +157,11 @@ private fun epgSourceStatus(
             )
             else -> stringResource(R.string.settings_epg_sources_connecting)
         }
-        source.lastError != null && !(stored && syncState.isActive) -> stringResource(
+        source.lastError != null && !(held != null && syncState.isActive) -> stringResource(
             R.string.settings_epg_sources_error,
             classifySyncFailure(source.lastError, online = true).displayText(),
         )
-        stored -> {
-            val counts = stringResource(
-                R.string.settings_epg_sources_status_count,
-                pluralStringResource(R.plurals.settings_epg_sources_status_count_channels, count.first, count.first),
-                pluralStringResource(R.plurals.settings_epg_sources_status_count_programmes, count.second, count.second),
-            )
-            if (catchupNote != null) stringResource(R.string.settings_epg_sources_status_count_with_catchup, counts, catchupNote)
-            else counts
-        }
+        held != null -> held
         source.lastSyncAt != null -> catchupNote?.let {
             stringResource(R.string.settings_epg_sources_status_synced_with_catchup, it)
         } ?: stringResource(R.string.settings_epg_sources_status_synced)

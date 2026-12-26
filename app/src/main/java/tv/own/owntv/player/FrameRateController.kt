@@ -67,6 +67,11 @@ object FrameRateController {
     private const val DOUBLED_RATE_MAX_FPS = 30.5f
     /** Grace period before a release actually lands — see [reset]. */
     private const val RESET_DELAY_MS = 1_500L
+    /**
+     * How long the display keeps its mode for an item whose rate is not known yet — see [awaitRate]. Past
+     * the last reading mpv takes of a stream that declares none (6 s to settle, then four 2 s apart).
+     */
+    private const val AWAIT_RATE_MS = 16_000L
 
     /**
      * The frame rates real content is actually shot/broadcast at. A [fps] reading is snapped to the
@@ -335,8 +340,8 @@ object FrameRateController {
     /**
      * Hand the display back to the system default (mode id 0) — called when playback stops.
      *
-     * Deferred by [RESET_DELAY_MS] and cancelled by any [apply] in the meantime. The video surface is
-     * disposed and remounted on ordinary events (the mpv<->ExoPlayer engine swap, the Realtek fresh-
+     * Deferred by [RESET_DELAY_MS], or longer by [awaitRate], and cancelled by any [apply] in the
+     * meantime. The video surface is disposed and remounted on ordinary events (the mpv<->ExoPlayer engine swap, the Realtek fresh-
      * Surface reset, dock/expand), and releasing the mode on each of those would make the TV re-handshake
      * HDMI twice for no reason — a visible black flash on many panels. A real stop still releases, just
      * a moment later.
@@ -346,9 +351,26 @@ object FrameRateController {
         // A deferred switch must not outlive the playback that asked for it — otherwise stopping during
         // the cooldown still blanks the panel a moment later, for a stream that is already gone.
         cancelPendingApply()
+        scheduleReset(activity, RESET_DELAY_MS)
+    }
+
+    private fun scheduleReset(activity: Activity, delayMs: Long) {
         val task = Runnable { resetNow(activity) }
         pendingReset = task
-        handler.postDelayed(task, RESET_DELAY_MS)
+        handler.postDelayed(task, delayMs)
+    }
+
+    /**
+     * A full-screen item is opening and its rate is not known yet. A switch still deferred for the item
+     * before it is dropped, and a release still pending from that item's surface waits longer: when a
+     * channel moves from ExoPlayer to mpv the rate can take seconds to come back, and releasing meanwhile
+     * cost two display switches for one channel.
+     */
+    fun awaitRate(activity: Activity) {
+        cancelPendingApply()
+        if (pendingReset == null) return
+        cancelPendingReset()
+        scheduleReset(activity, AWAIT_RATE_MS)
     }
 
     private fun resetNow(activity: Activity) {
@@ -442,10 +464,10 @@ fun AutoFrameRateEffect(
     val sizeForMatch = videoSize.takeIf { film != null && matchResolution }
     LaunchedEffect(activity, enabled, fps, sizeForMatch) {
         if (activity == null) return@LaunchedEffect
-        if (enabled) {
-            FrameRateController.apply(activity, fps ?: 0f, sizeForMatch, matchResolution = sizeForMatch != null)
-        } else {
-            FrameRateController.reset(activity)
+        when {
+            !enabled -> FrameRateController.reset(activity)
+            fps == null || fps <= 0f -> FrameRateController.awaitRate(activity)
+            else -> FrameRateController.apply(activity, fps, sizeForMatch, matchResolution = sizeForMatch != null)
         }
     }
     DisposableEffect(activity) {

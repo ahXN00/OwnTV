@@ -3,8 +3,11 @@ name: PR checklist
 # Fails the PR until the mandatory acknowledgement boxes in the PR template are ticked.
 # GitHub only enforces required checkboxes on *issue forms*, not PRs — so we enforce it here.
 
+# `pull_request`, not `pull_request_target`: only the description from the event is read, so neither
+# secrets nor write access are needed, and GitHub refuses to start the other one in public repositories.
+
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, edited, synchronize, reopened]
 
 permissions:

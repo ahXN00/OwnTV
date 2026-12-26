@@ -155,7 +155,9 @@ private fun RecordingStatusText(r: RecordingEntity) {
     when (r.status) {
         RecordingStatus.RECORDING -> StatusLine(stringResource(R.string.recording_group_now), stageAccent.accent)
         RecordingStatus.SCHEDULED -> StatusLine(recordingWhen(r.programmeStartMs))
-        RecordingStatus.COMPLETED -> StageReady()
+        // One cut short by a full drive can be watched, and still says why it is short.
+        RecordingStatus.COMPLETED -> RecordingRules.displayTextOf(r.failure, LocalResources.current)
+            ?.let { StatusLine(it) } ?: StageReady()
         RecordingStatus.FAILED, RecordingStatus.MISSED -> StatusLine(
             RecordingRules.displayTextOf(r.failure, LocalResources.current) ?: stringResource(R.string.recording_failed_unknown),
             Color(0xFFEF4444),

@@ -39,6 +39,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
@@ -192,6 +193,13 @@ private fun TrailerPlayerContent(videoKey: String, title: String?, onExit: () ->
         // OwnTV supplies the TV-safe D-pad controls; do not make WebView render a second control layer.
         runCatching { playerView.initialize(listener, playerOptions) }.onFailure { failed = true }
         onDispose { player = null; runCatching { playerView.release() } }
+    }
+
+    // Tell the player when the app is hidden: whether a WebView goes quiet by itself differs per box.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        lifecycle.addObserver(playerView)
+        onDispose { lifecycle.removeObserver(playerView) }
     }
 
     // Every key shows the HUD; ◀ ▶ seek ±10 s (physical by design: left rewinds in every locale).
