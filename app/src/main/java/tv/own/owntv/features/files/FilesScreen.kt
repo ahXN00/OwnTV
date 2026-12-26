@@ -345,7 +345,7 @@ internal fun FilesScreen(
             if (shown != null) {
                 // Inside a folder the remote's Back goes up; an empty folder's focus waits here.
                 StageSearchField(query, { query = it }, stringResource(R.string.common_search),
-                    Modifier.widthIn(max = 260.mpx).focusRequester(headerFocus))
+                    fieldModifier = Modifier.widthIn(max = 260.mpx).focusRequester(headerFocus))
                 StageButton(stringResource(R.string.content_epg_sort_button, stringResource(sort.first.labelRes)),
                     { showSort = true }, height = 50.mpx, textSize = 19,
                     trailingIcon = if (sort.second) OwnTVIcon.CHEVRON_DOWN else OwnTVIcon.CHEVRON_UP)

@@ -22,7 +22,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -109,8 +109,9 @@ fun CategoryBrowserOverlay(
                 .width(440.mpx)
                 .fillMaxHeight()
                 .onFocusChanged { hasFocus = it.hasFocus }
-                .onPreviewKeyEvent { e ->
-                    // Pushing outward from logical Start returns to the channel list.
+                .onKeyEvent { e ->
+                    // Pushing outward from logical Start returns to the channel list. The search field's
+                    // microphone uses this arrow first, to go back to the field.
                     if (!typing && e.type == KeyEventType.KeyDown && e.key.horizontalDirection(layoutDirection) == HorizontalDirection.START) {
                         onDismiss(); true
                     } else false

@@ -42,9 +42,16 @@
         android:name="android.software.leanback"
         android:required="false" />
 
-    <!-- Voice search hands the listening to the system's speech recogniser, so no microphone permission
-         is needed. From Android 11 the app can only see that recogniser if it names the action here;
-         without it Search would hide the microphone even where one exists. -->
+    <!-- Voice search listens inside the app through the system's speech recogniser service. Asked for on
+         the first press of a search field's microphone; refusing it leaves the recogniser's own screen.
+         The microphone stays optional, so boxes without one still install. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature
+        android:name="android.hardware.microphone"
+        android:required="false" />
+
+    <!-- From Android 11 the app can only see the speech recogniser, its screen and its service, if it
+         names them here; without them the microphone would be hidden even where a recogniser exists. -->
     <queries>
         <intent>
             <action android:name="android.intent.action.VIEW" />
@@ -56,6 +63,9 @@
         </intent>
         <intent>
             <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
         </intent>
     </queries>
 

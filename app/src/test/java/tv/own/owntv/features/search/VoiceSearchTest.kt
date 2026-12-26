@@ -1,6 +1,7 @@
 package tv.own.owntv.features.search
 
 import android.app.Activity
+import android.media.AudioDeviceInfo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -47,6 +48,44 @@ class VoiceSearchTest {
         assertNull(VoiceSearch.pick(listOf("com.google.android.tts"), "com.google.android.tts"))
         assertNull(VoiceSearch.pick(both, "com.other"))
         assertNull(VoiceSearch.pick(both, null))
+    }
+
+    @Test
+    fun `a recogniser service that cannot listen falls back to the recogniser screen`() {
+        // Audio, permission, server disconnected, language not supported, language unavailable.
+        listOf(3, 9, 11, 12, 13).forEach { assertTrue("error $it", VoiceSearch.serviceCannotListen(it)) }
+        // Network timeout, network, client, speech timeout, no match, busy: answers, the user tries again.
+        listOf(1, 2, 5, 6, 7, 8).forEach { assertFalse("error $it", VoiceSearch.serviceCannotListen(it)) }
+    }
+
+    @Test
+    fun `a device without any microphone shows no button`() {
+        assertTrue(VoiceSearch.hasMicrophone(declared = true, inputTypes = emptyList()))
+        assertTrue(VoiceSearch.hasMicrophone(declared = false, inputTypes = listOf(AudioDeviceInfo.TYPE_BLUETOOTH_SCO)))
+        assertFalse(VoiceSearch.hasMicrophone(declared = false, inputTypes = listOf(AudioDeviceInfo.TYPE_HDMI, AudioDeviceInfo.TYPE_TV_TUNER)))
+        assertFalse(VoiceSearch.hasMicrophone(declared = false, inputTypes = emptyList()))
+    }
+
+    @Test
+    fun `the recogniser is released once, before its answer is used`() {
+        val log = mutableListOf<String>()
+        val session = ListeningSession<String> { log += "release $it" }
+        session.begin("a")
+        session.finish("a") { log += "answer" }
+        session.finish("a") { log += "again" }
+        session.end()
+        assertEquals(listOf("release a", "answer"), log)
+    }
+
+    @Test
+    fun `a late answer of a stopped recogniser does not touch the new one`() {
+        val log = mutableListOf<String>()
+        val session = ListeningSession<String> { log += "release $it" }
+        session.begin("a")
+        session.begin("b")
+        session.finish("a") { log += "late" }
+        session.finish("b") { log += "answer b" }
+        assertEquals(listOf("release a", "release b", "answer b"), log)
     }
 
     private companion object {

@@ -74,7 +74,8 @@ Questions, ideas, bug reports — **join the OwnTV Telegram group:**
 ### 🧭 Browse
 - **Home** with Continue Watching and **Now Trending** (TMDB rankings matched to what your provider can actually play)
 - Live TV · Movies · Series · Downloads · Guide, with per-profile row order, Favorites, History and search
-  (voice search where the TV has a speech recogniser)
+  (voice search in the search boxes where the TV has a speech recogniser and a microphone; Android asks for
+  the microphone the first time you press it, and OwnTV listens only then and keeps no recording)
 - **Multiple playlists** at once, with provider labels everywhere they could be confused
 - Rename, hide, reorder and combine categories; bulk rename rules
 - **TMDB** posters, plots, cast and trailers in 40 languages — scales to ~50k channels / ~168k movies
@@ -91,7 +92,7 @@ Questions, ideas, bug reports — **join the OwnTV Telegram group:**
 
 ### ⏺️ Recording & Multiview
 - Record live TV from the guide, the channel list or while watching — including every showing of a programme, even when the guide moves it
-- Recordings carry on after a network drop, and in a second file where a FAT32 drive ends at 4 GB
+- Recordings carry on after a network drop, stay playable when the drive fills up, and go on in a second file where a FAT32 drive ends at 4 GB
 - **Multiview** — up to four channels at once, with one carrying the sound
 - OwnTV measures how many streams your provider allows and warns before it refuses one
 

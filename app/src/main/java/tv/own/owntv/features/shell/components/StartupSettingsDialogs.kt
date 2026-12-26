@@ -59,7 +59,8 @@ private fun androidx.compose.foundation.layout.ColumnScope.StartupChannelList(
         query = query,
         onQueryChange = onQueryChange,
         placeholder = stringResource(R.string.common_search_hint),
-        modifier = Modifier.fillMaxWidth().padding(bottom = 12.mpx).focusRequester(searchFocus),
+        modifier = Modifier.fillMaxWidth().padding(bottom = 12.mpx),
+        fieldModifier = Modifier.focusRequester(searchFocus),
     )
     if (channels.isEmpty()) {
         Text(
