@@ -73,6 +73,7 @@ import tv.own.owntv.core.model.DownloadStatus
 import tv.own.owntv.core.model.RecordingStatus
 import tv.own.owntv.core.storage.MediaFolders
 import tv.own.owntv.core.storage.StorageAccess
+import tv.own.owntv.features.epg.programmeFacts
 import tv.own.owntv.features.epg.guideDayLabel
 import tv.own.owntv.features.epg.localMidnight
 import tv.own.owntv.features.live.edgeScrollSpec
@@ -403,6 +404,7 @@ fun DownloadsScreen(
 
         RecordingsCard(
             recordings = recordings, recorded = recorded, onOpenGuide = onOpenGuide,
+            focused = if (tab == DownloadsTab.RECORDINGS && listFocused) recordings.firstOrNull { it.id == lastFocusedId } else null,
             modifier = Modifier.padding(start = fx(1330), top = 236.mpx + warnShift).width(fx(526)),
         )
     }
@@ -692,7 +694,13 @@ internal fun StageDownloadRow(
  * how many there are), how to record, Open TV Guide, and under a divider the next scheduled recording.
  */
 @Composable
-private fun RecordingsCard(recordings: List<RecordingEntity>, recorded: Int, onOpenGuide: () -> Unit, modifier: Modifier = Modifier) {
+private fun RecordingsCard(
+    recordings: List<RecordingEntity>,
+    recorded: Int,
+    onOpenGuide: () -> Unit,
+    focused: RecordingEntity?,
+    modifier: Modifier = Modifier,
+) {
     val accent = stageAccent.accent
     val next = remember(recordings) { recordings.filter { it.status == RecordingStatus.SCHEDULED }.minByOrNull { it.programmeStartMs } }
     Column(modifier.stageGlass(30.mpx).padding(30.mpx)) {
@@ -709,7 +717,29 @@ private fun RecordingsCard(recordings: List<RecordingEntity>, recorded: Int, onO
             text = stringResource(R.string.recording_open_guide), onClick = onOpenGuide, icon = OwnTVIcon.EPG,
             height = 58.mpx, textSize = 20, modifier = Modifier.padding(top = 22.mpx),
         )
-        if (next != null) {
+        val details = focused?.details
+        val length = details?.lengthMin?.let { stringResource(R.string.player_duration_minutes, it) }
+        val facts = details?.let { it.categoryList + programmeFacts(it, length) }.orEmpty()
+        val description = focused?.description?.takeIf { it.isNotBlank() }
+        if (focused != null && (facts.isNotEmpty() || description != null)) {
+            Text(
+                focused.title, style = stageText(30, 800), color = StageColors.Text,
+                maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 28.mpx),
+            )
+            if (facts.isNotEmpty()) {
+                Text(
+                    facts.joinToString(stringResource(R.string.content_epg_bits_separator)),
+                    style = stageText(16, 600), color = StageColors.Muted, modifier = Modifier.padding(top = 6.mpx),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (description != null) {
+                Text(
+                    description, style = stageText(18, 400).copy(lineHeight = (18 * 1.55f).mpxSp),
+                    color = StageColors.ItemText, modifier = Modifier.padding(top = 12.mpx), maxLines = 10, overflow = TextOverflow.Ellipsis,
+                )
+            }
+        } else if (next != null) {
             Box(Modifier.padding(top = 28.mpx, bottom = 22.mpx).fillMaxWidth().height(1.mpx).background(StageColors.Ink.copy(alpha = 0.1f)))
             Row(horizontalArrangement = Arrangement.spacedBy(10.mpx), verticalAlignment = Alignment.CenterVertically) {
                 tv.own.owntv.ui.components.OwnTVIcon(OwnTVIcon.CLOCK, StageColors.Muted, Modifier.size(18.mpx))
