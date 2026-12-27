@@ -75,6 +75,7 @@
 1	technical	app/src/main/java/tv/own/owntv/features/customize/CustomizeScreen.kt	confirm
 1	technical	app/src/main/java/tv/own/owntv/features/customize/CustomizeScreen.kt	first
 1	empty	app/src/main/java/tv/own/owntv/features/customize/CustomizeViewModel.kt	\0
+1	empty	app/src/main/java/tv/own/owntv/features/customize/LinkedFoldersDialog.kt	\0
 4	empty	app/src/main/java/tv/own/owntv/features/downloads/DownloadDestinationDialogs.kt	\0
 1	technical	app/src/main/java/tv/own/owntv/features/downloads/DownloadDestinationDialogs.kt	/
 1	technical	app/src/main/java/tv/own/owntv/features/downloads/DownloadDestinationDialogs.kt	://
