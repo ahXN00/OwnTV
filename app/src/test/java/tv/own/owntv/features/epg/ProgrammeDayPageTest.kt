@@ -63,4 +63,14 @@ class ProgrammeDayPageTest {
         assertEquals(listOf(PageAction.WATCH, PageAction.WATCH_FROM_START, PageAction.RECORD, PageAction.RECORD_SERIES), pageActions(ProgrammeTime.NOW))
         assertEquals(listOf(PageAction.REMIND, PageAction.RECORD, PageAction.RECORD_SERIES), pageActions(ProgrammeTime.LATER))
     }
+
+    @Test
+    fun `the key held to open the page does nothing in it until it is pressed again`() {
+        val presses = OwnKeyPresses()
+        assertEquals(false, presses.accepts(down = true, repeatCount = 7))
+        assertEquals(false, presses.accepts(down = false, repeatCount = 0))
+        assertEquals(true, presses.accepts(down = true, repeatCount = 0))
+        assertEquals(true, presses.accepts(down = true, repeatCount = 1))
+        assertEquals(true, presses.accepts(down = false, repeatCount = 0))
+    }
 }

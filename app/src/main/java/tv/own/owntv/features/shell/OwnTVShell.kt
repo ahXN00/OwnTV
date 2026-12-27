@@ -2162,6 +2162,9 @@ fun OwnTVShell(
                             onPickCategory = liveVm::peekCategory,
                             onFocusChannel = { liveVm.rememberPeekFocus(it.id) },
                             onWatch = { liveVm.watchFromPeek(it); showChannelList = false },
+                            guide = tv.own.owntv.features.shell.components.ChannelListGuide(epgVm) { ch, p ->
+                                liveVm.hideCategoryBrowser(); showChannelList = false; playCatchup(ch, p)
+                            },
                             onDismiss = { liveVm.hideCategoryBrowser(); showChannelList = false },
                             nowPlaying = overlayNowPlaying,
                             nowProgrammes = overlayProgrammes,
@@ -2185,6 +2188,7 @@ fun OwnTVShell(
                             title = zapOverlayTitle,
                             showNumbers = directTuneEnabled,
                             onSelect = { liveVm.ensurePlaying(it); showChannelList = false },
+                            guide = tv.own.owntv.features.shell.components.ChannelListGuide(epgVm) { ch, p -> showChannelList = false; playCatchup(ch, p) },
                             onDismiss = { showChannelList = false },
                             onOpenCategories = { liveVm.openChannelBrowser() },
                             modifier = Modifier.fillMaxSize(),
@@ -2206,6 +2210,7 @@ fun OwnTVShell(
                         showNumbers = directTuneEnabled,
                         alignEnd = true,
                         onSelect = { liveVm.tunePicked(it); showHistoryList = false },
+                        guide = tv.own.owntv.features.shell.components.ChannelListGuide(epgVm) { ch, p -> showHistoryList = false; playCatchup(ch, p) },
                         onDismiss = { showHistoryList = false },
                         modifier = Modifier.fillMaxSize(),
                     )

@@ -80,6 +80,8 @@ fun ChannelBrowserOverlay(
     favoriteIds: Set<Long> = emptySet(),
     playlistMarks: Map<Long, PlaylistMark> = emptyMap(),
     showNumbers: Boolean = true,
+    /** The channels' programmes, opened from the right pane as in the channel list. */
+    guide: ChannelListGuide? = null,
     onMinute: (List<ChannelEntity>) -> Unit = {},
 ) {
     val layoutDirection = LocalLayoutDirection.current
@@ -173,13 +175,15 @@ fun ChannelBrowserOverlay(
                 autoFocus = false,
                 onFocusChannel = onFocusChannel,
                 onMinute = onMinute,
+                guide = guide,
                 modifier = Modifier
                     .weight(1f, fill = false)
                     .widthIn(min = 560.mpx, max = 720.mpx)
                     .fillMaxHeight()
-                    // ▶ has nowhere to go from the list; kept here so focus cannot leave the panes.
+                    // ▶ opens the guide; without one it has nowhere to go and is kept here, so focus
+                    // cannot leave the panes.
                     .onPreviewKeyEvent { e ->
-                        e.type == KeyEventType.KeyDown && e.key.horizontalDirection(layoutDirection) == HorizontalDirection.END
+                        guide == null && e.type == KeyEventType.KeyDown && e.key.horizontalDirection(layoutDirection) == HorizontalDirection.END
                     },
             )
         }

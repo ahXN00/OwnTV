@@ -130,6 +130,19 @@ internal fun archivePageSpan(channel: ChannelEntity, nowMs: Long): LongRange {
     return dayStartAt(today, oldestDay(channel)) until dayStartAt(today, NEWEST_DAY + 1)
 }
 
+/**
+ * Tells the page's own key presses from one that began before it opened: the key held to open it is still
+ * down then, and its repeats or its release must not act on the page.
+ */
+internal class OwnKeyPresses {
+    private var begun = false
+
+    fun accepts(down: Boolean, repeatCount: Int): Boolean {
+        if (down && repeatCount == 0) begun = true
+        return begun
+    }
+}
+
 /** One line of the page's list: a group heading or a programme. */
 private sealed interface PageLine {
     data class Heading(val text: String) : PageLine
@@ -242,6 +255,7 @@ internal fun ProgrammeDayPage(
     var actionCount by remember { mutableIntStateOf(0) }
 
     val layoutDirection = LocalLayoutDirection.current
+    val ownPresses = remember { OwnKeyPresses() }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { delay(60); runCatching { focus.requestFocus() } }
     val page = tv.own.owntv.ui.theme.stageTone(Color(0xFF070B0E), tv.own.owntv.ui.theme.LocalStagePalette.current.page)
@@ -252,6 +266,7 @@ internal fun ProgrammeDayPage(
                 .onPreviewKeyEvent { e ->
                     val up = e.type == KeyEventType.KeyUp
                     if (e.type != KeyEventType.KeyDown && !up) return@onPreviewKeyEvent false
+                    if (!ownPresses.accepts(!up, e.nativeKeyEvent.repeatCount)) return@onPreviewKeyEvent true
                     val isOk = e.key == Key.DirectionCenter || e.key == Key.Enter || e.key == Key.NumPadEnter
                     if ((isOk || e.key == Key.Back) && !up) return@onPreviewKeyEvent true
                     if (!isOk && e.key != Key.Back && up) return@onPreviewKeyEvent false
