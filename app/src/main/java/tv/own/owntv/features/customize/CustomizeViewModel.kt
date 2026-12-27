@@ -4,6 +4,7 @@ package tv.own.owntv.features.customize
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -19,8 +20,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import tv.own.owntv.core.customize.BulkRenameSession
+import tv.own.owntv.core.customize.FolderChoice
 import tv.own.owntv.core.customize.MoveKind
 import tv.own.owntv.core.customize.SpanSelector
+import tv.own.owntv.core.customize.folderChoices
 import tv.own.owntv.core.customize.moveBlock
 import tv.own.owntv.core.customize.CustomizationStore
 import tv.own.owntv.core.customize.CustomizeKeys
@@ -265,6 +268,24 @@ class CustomizeViewModel(
     }
 
     // --- custom combined categories ---
+
+    /** The provider folders the custom category [row] can follow, each saying whether it does. */
+    fun folderChoices(row: CustomizeCatRow): Flow<List<FolderChoice>> = combine(ctx, _section, ::Pair).flatMapLatest { (c, type) ->
+        if (c.profileId < 0) flowOf(emptyList())
+        else combine(
+            categoryDao.observe(c.sourceIdsFor(type), type), customize.observe(c.profileId, type), profileDao.observeById(c.profileId),
+        ) { cats, cust, profile -> cust.folderChoices(row.key, cats, kids = profile?.isKids == true) }
+    }
+
+    /** The playlists in scope, by id, for the headings of [folderChoices]. */
+    val playlistNames: StateFlow<Map<Long, String>> = ctx.map { c -> c.sources.associate { it.id to it.name } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    fun setFolderLinked(row: CustomizeCatRow, folder: FolderChoice, linked: Boolean) {
+        val pid = ctx.value.profileId
+        if (pid < 0) return
+        viewModelScope.launch { customize.setFolderLinked(pid, _section.value, row.key, folder.key, linked) }
+    }
 
     /** Creates a custom category for the selected section — the "＋ New category" pill. */
     fun createCustomCategory(name: String) {

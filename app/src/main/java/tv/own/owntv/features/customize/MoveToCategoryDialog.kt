@@ -36,6 +36,9 @@ data class MoveTarget(val id: String, val displayName: String, val count: Int)
  * whether the item stays in its origin as well, then Move. The Move button is disabled until a target
  * is selected. Scrim/trap/BackHandler match [RangeHideDialog] so D-pad focus and Back behave like the
  * other dialogs; the "＋ New category…" row owns the initial focus.
+ *
+ * With [linksFolder] it links the whole provider folder [originName] instead: nothing leaves the folder,
+ * so there is nothing to keep.
  */
 @Composable
 fun MoveToCategoryDialog(
@@ -44,6 +47,7 @@ fun MoveToCategoryDialog(
     onNewCategory: () -> Unit,
     onMove: (targetId: String, keepInOrigin: Boolean) -> Unit,
     onDismiss: () -> Unit,
+    linksFolder: Boolean = false,
 ) {
     var selectedTarget by remember { mutableStateOf<String?>(null) }
     var keepInOrigin by remember { mutableStateOf(false) }
@@ -52,13 +56,13 @@ fun MoveToCategoryDialog(
     BackHandler { onDismiss() }
     tv.own.owntv.ui.stage.StagePopup(
         onDismiss = onDismiss,
-        title = stringResource(R.string.settings_move_category_title),
-        body = stringResource(R.string.settings_move_category_description, originName),
+        title = stringResource(if (linksFolder) R.string.settings_link_folder else R.string.settings_move_category_title),
+        body = stringResource(if (linksFolder) R.string.settings_link_folder_description else R.string.settings_move_category_description, originName),
         width = 880.mpx,
         buttons = {
             tv.own.owntv.ui.stage.StagePopupButton(stringResource(R.string.common_cancel), onClick = onDismiss, primary = false)
             tv.own.owntv.ui.stage.StagePopupButton(
-                stringResource(R.string.settings_move_category_action),
+                stringResource(if (linksFolder) R.string.settings_bulk_rename_action_add else R.string.settings_move_category_action),
                 onClick = { selectedTarget?.let { onMove(it, keepInOrigin) } },
                 enabled = selectedTarget != null,
             )
@@ -90,12 +94,14 @@ fun MoveToCategoryDialog(
                 )
             }
         }
-        tv.own.owntv.ui.stage.StagePopupDivider()
-        // "Keep in origin" — ticked = copy (item stays in its provider folder / favorites).
-        tv.own.owntv.ui.stage.StagePopupOption(
-            title = stringResource(R.string.settings_move_category_keep, originName),
-            onClick = { keepInOrigin = !keepInOrigin },
-            leading = { f -> tv.own.owntv.ui.stage.StagePopupCheck(keepInOrigin, f) },
-        )
+        if (!linksFolder) {
+            tv.own.owntv.ui.stage.StagePopupDivider()
+            // "Keep in origin" — ticked = copy (item stays in its provider folder / favorites).
+            tv.own.owntv.ui.stage.StagePopupOption(
+                title = stringResource(R.string.settings_move_category_keep, originName),
+                onClick = { keepInOrigin = !keepInOrigin },
+                leading = { f -> tv.own.owntv.ui.stage.StagePopupCheck(keepInOrigin, f) },
+            )
+        }
     }
 }

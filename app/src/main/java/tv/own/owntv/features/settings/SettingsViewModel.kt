@@ -691,7 +691,7 @@ class SettingsViewModel(
             categoryDao.observe(sourceIds, tv.own.owntv.core.model.MediaType.LIVE).first(),
             customizations.hiddenCategories,
             isKids,
-        )
+        ) - customizations.shownLinkedFolderIds
         return channelDao.searchList(nameKeyOf(query.trim()), sourceIds, 500)
             .asSequence()
             .filter { tv.own.owntv.core.customize.CustomizeKeys.channel(it) !in customizations.hiddenItems }

@@ -28,6 +28,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import tv.own.owntv.core.categorylock.lockAwareCountsByContexts
+import tv.own.owntv.core.content.listChannels
+import tv.own.owntv.core.content.listMovies
+import tv.own.owntv.core.content.listSeries
+import tv.own.owntv.core.content.pageChannels
+import tv.own.owntv.core.content.pageMovies
+import tv.own.owntv.core.content.pageSeries
 import tv.own.owntv.core.database.dao.ChannelDao
 import tv.own.owntv.core.database.dao.ContentOrderDao
 import tv.own.owntv.core.database.dao.CustomCategoryDao
@@ -41,6 +48,7 @@ import tv.own.owntv.core.customize.SpanSelector
 import tv.own.owntv.core.customize.moveBlock
 import tv.own.owntv.core.customize.CustomizationStore
 import tv.own.owntv.core.customize.CustomizeKeys
+import tv.own.owntv.core.live.LiveKey
 import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.repository.ActiveProfileSources
 import tv.own.owntv.core.repository.activeProfileSources
@@ -54,6 +62,8 @@ data class CustomizeItemRow(
     val displayName: String,
     val hidden: Boolean,
     val renamed: Boolean,
+    /** In this custom category because it follows the item's folder: it cannot be taken out by itself. */
+    val fromLinkedFolder: Boolean = false,
 )
 
 /**
@@ -124,7 +134,10 @@ class CustomizeItemsViewModel(
         combine(ctx, _catInfo) { c, ci -> c to ci }
             .flatMapLatest { (c, ci) ->
                 if (c.profileId < 0 || ci == null) flowOf(tv.own.owntv.core.customize.SectionCustomizations())
-                else customize.observe(c.profileId, ci.mediaType)
+                // The linked folders come from the locked view: a sealed folder's items stay out here too.
+                else combine(customize.observe(c.profileId, ci.mediaType), customize.observeVisible(c.profileId, ci.mediaType)) { all, visible ->
+                    all.copy(linkedFolderIds = visible.linkedFolderIds)
+                }
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), tv.own.owntv.core.customize.SectionCustomizations())
 
@@ -144,7 +157,7 @@ class CustomizeItemsViewModel(
                 .flow
                 .map { pagingData ->
                     pagingData.map { entity ->
-                        mapToRow(entity, ci.mediaType, cust)
+                        mapToRow(entity, ci, cust)
                     }
                 }
         }
@@ -207,12 +220,13 @@ class CustomizeItemsViewModel(
         val pid = ctx.value.profileId
         if (pid < 0) return null
         if (ci.isCustom) {
+            val folders = customizeForItems.value.foldersOf(ci.contextKey)
             return when (ci.mediaType) {
-                MediaType.LIVE -> customCategoryDao.snapshotChannels(pid, ci.contextKey, ci.sourceIds, false, SNAPSHOT_LIMIT)
+                MediaType.LIVE -> customCategoryDao.listChannels(pid, ci.contextKey, ci.sourceIds, folders, SettingsRepository.SortMode.PLAYLIST, SNAPSHOT_LIMIT)
                     .map { it.id to CustomizeKeys.channel(it) }
-                MediaType.MOVIE -> customCategoryDao.snapshotMovies(pid, ci.contextKey, ci.sourceIds, false, SNAPSHOT_LIMIT)
+                MediaType.MOVIE -> customCategoryDao.listMovies(pid, ci.contextKey, ci.sourceIds, folders, SettingsRepository.SortMode.PLAYLIST, SNAPSHOT_LIMIT)
                     .map { it.id to CustomizeKeys.movie(it) }
-                MediaType.SERIES -> customCategoryDao.snapshotSeries(pid, ci.contextKey, ci.sourceIds, false, SNAPSHOT_LIMIT)
+                MediaType.SERIES -> customCategoryDao.listSeries(pid, ci.contextKey, ci.sourceIds, folders, SettingsRepository.SortMode.PLAYLIST, SNAPSHOT_LIMIT)
                     .map { it.id to CustomizeKeys.series(it) }
                 MediaType.EPISODE -> null
             }
@@ -293,10 +307,11 @@ class CustomizeItemsViewModel(
      *  so [ordered] doesn't matter there. */
     private fun pagingSource(categoryId: Long?, info: CatInfo, ordered: Boolean): PagingSource<Int, *> {
         if (info.isCustom) {
+            val folders = customizeForItems.value.foldersOf(info.contextKey)
             return when (info.mediaType) {
-                MediaType.LIVE -> customCategoryDao.pagingChannels(ctx.value.profileId, info.contextKey, info.sourceIds, alpha = false)
-                MediaType.MOVIE -> customCategoryDao.pagingMovies(ctx.value.profileId, info.contextKey, info.sourceIds, alpha = false)
-                MediaType.SERIES -> customCategoryDao.pagingSeries(ctx.value.profileId, info.contextKey, info.sourceIds, alpha = false)
+                MediaType.LIVE -> customCategoryDao.pageChannels(ctx.value.profileId, info.contextKey, info.sourceIds, folders, SettingsRepository.SortMode.PLAYLIST)
+                MediaType.MOVIE -> customCategoryDao.pageMovies(ctx.value.profileId, info.contextKey, info.sourceIds, folders, SettingsRepository.SortMode.PLAYLIST)
+                MediaType.SERIES -> customCategoryDao.pageSeries(ctx.value.profileId, info.contextKey, info.sourceIds, folders, SettingsRepository.SortMode.PLAYLIST)
                 MediaType.EPISODE -> error("EPISODE not applicable to category items")
             }
         }
@@ -323,30 +338,34 @@ class CustomizeItemsViewModel(
     /** Maps one entity (any media type) to [CustomizeItemRow] with customizations applied. */
     private fun mapToRow(
         entity: Any,
-        mediaType: MediaType,
+        ci: CatInfo,
         cust: tv.own.owntv.core.customize.SectionCustomizations,
     ): CustomizeItemRow {
         val name: String
         val itemId: Long
         val key: String
-        when (mediaType) {
+        val folder: Long?
+        when (ci.mediaType) {
             MediaType.LIVE -> {
                 val ch = entity as tv.own.owntv.core.database.entity.ChannelEntity
                 name = ch.name
                 itemId = ch.id
                 key = CustomizeKeys.channel(ch)
+                folder = ch.categoryId
             }
             MediaType.MOVIE -> {
                 val m = entity as tv.own.owntv.core.database.entity.MovieEntity
                 name = m.name
                 itemId = m.id
                 key = CustomizeKeys.movie(m)
+                folder = m.categoryId
             }
             MediaType.SERIES -> {
                 val s = entity as tv.own.owntv.core.database.entity.SeriesEntity
                 name = s.name
                 itemId = s.id
                 key = CustomizeKeys.series(s)
+                folder = s.categoryId
             }
             MediaType.EPISODE -> error("EPISODE not applicable")
         }
@@ -357,6 +376,7 @@ class CustomizeItemsViewModel(
             displayName = cust.itemNames[key] ?: name,
             hidden = key in cust.hiddenItems,
             renamed = key in cust.itemNames,
+            fromLinkedFolder = cust.follows(LiveKey.Custom(ci.contextKey), folder),
         )
     }
 
@@ -426,13 +446,14 @@ class CustomizeItemsViewModel(
         val pid = ctx.value.profileId
         if (pid < 0) return
         viewModelScope.launch {
+            val folders = customizeForItems.value.foldersOf(ci.contextKey)
             val entries: List<Pair<String, String>> = when {
                 ci.isCustom -> when (ci.mediaType) {
-                    MediaType.LIVE -> customCategoryDao.snapshotChannels(pid, ci.contextKey, ci.sourceIds, false, SNAPSHOT_LIMIT)
+                    MediaType.LIVE -> customCategoryDao.listChannels(pid, ci.contextKey, ci.sourceIds, folders, SettingsRepository.SortMode.PLAYLIST, SNAPSHOT_LIMIT)
                         .map { CustomizeKeys.channel(it) to it.name }
-                    MediaType.MOVIE -> customCategoryDao.snapshotMovies(pid, ci.contextKey, ci.sourceIds, false, SNAPSHOT_LIMIT)
+                    MediaType.MOVIE -> customCategoryDao.listMovies(pid, ci.contextKey, ci.sourceIds, folders, SettingsRepository.SortMode.PLAYLIST, SNAPSHOT_LIMIT)
                         .map { CustomizeKeys.movie(it) to it.name }
-                    MediaType.SERIES -> customCategoryDao.snapshotSeries(pid, ci.contextKey, ci.sourceIds, false, SNAPSHOT_LIMIT)
+                    MediaType.SERIES -> customCategoryDao.listSeries(pid, ci.contextKey, ci.sourceIds, folders, SettingsRepository.SortMode.PLAYLIST, SNAPSHOT_LIMIT)
                         .map { CustomizeKeys.series(it) to it.name }
                     MediaType.EPISODE -> return@launch
                 }
@@ -463,11 +484,13 @@ class CustomizeItemsViewModel(
         else {
             val targets = cust.customCategories.map { it.id }.filterNot { it == ci.contextKey }
             if (targets.isEmpty()) flowOf(emptyList())
-            else customCategoryDao.observeCountsByContexts(
+            else customCategoryDao.lockAwareCountsByContexts(
                 c.profileId,
                 ci.mediaType,
                 targets,
                 ci.sourceIds.ifEmpty { listOf(-1L) },
+                sealed = emptySet(),
+                linked = cust.linkedFolderIds,
             )
                 .map { counts ->
                     targets.map { id ->

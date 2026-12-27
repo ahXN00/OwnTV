@@ -281,7 +281,7 @@ fun CustomizeItemsScreen(
                                 }
                             },
                             onMove = { dialogReturn = rowFocusers[row.key]; movingItem = row },
-                            onRemoveFromCategory = if (catInfo?.isCustom == true) ({ vm.removeFromCategory(row) }) else null,
+                            onRemoveFromCategory = if (catInfo?.isCustom == true && !row.fromLinkedFolder) ({ vm.removeFromCategory(row) }) else null,
                             onToggleHidden = { vm.setItemHidden(row, !row.hidden) },
                             onHideLongPress = { dialogReturn = rowFocusers[row.key]; vm.beginRange(row) },
                             onPickRangeEnd = {

@@ -2,7 +2,10 @@ package tv.own.owntv.features.shell.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import tv.own.owntv.R
@@ -10,7 +13,10 @@ import tv.own.owntv.core.customize.CategoryRestorePlan
 import tv.own.owntv.core.customize.categoryRestoreSummary
 import tv.own.owntv.core.live.LiveKey
 import tv.own.owntv.core.categorylock.SealedCategoryAction
+import tv.own.owntv.features.customize.MoveTarget
+import tv.own.owntv.features.customize.MoveToCategoryDialog
 import tv.own.owntv.features.live.LiveRailItem
+import tv.own.owntv.ui.components.TextInputDialog
 
 /**
  * The long-press menu of a category in the Live TV, Movies and Series lists, wired to what each item
@@ -19,6 +25,9 @@ import tv.own.owntv.features.live.LiveRailItem
  * provider folder, so a lock on a custom category would guard that one list and nothing else. A custom
  * one locked already (by a restored backup) still offers Remove lock. On a sealed category Hide, Move
  * and Restore go to [onSealedAction], which asks the PIN first.
+ *
+ * "Add to a category of mine" on a provider folder picks one of the [linkTargets] (or names a new one,
+ * [onNewCategory]) and hands both to [onLinkFolder].
  */
 @Composable
 internal fun RailCategoryMenu(
@@ -30,8 +39,18 @@ internal fun RailCategoryMenu(
     onRestore: (LiveKey) -> Unit,
     onToggleLock: (LiveKey) -> Unit,
     onSealedAction: (LiveKey, SealedCategoryAction) -> Unit,
+    linkTargets: List<MoveTarget>,
+    onNewCategory: (String) -> Unit,
+    onLinkFolder: (folder: LiveKey.Folder, customId: String) -> Unit,
     onClose: () -> Unit,
 ) {
+    val folder = (item.key as? LiveKey.Folder)?.takeIf { !item.sealed }
+    // The picker takes the menu's place, and the menu closes with it, so the focus goes back to the category.
+    var linking by remember(item.key) { mutableStateOf(false) }
+    if (linking && folder != null) {
+        LinkFolderPicker(name, linkTargets, onNewCategory, onLink = { onLinkFolder(folder, it); onClose() }, onDismiss = onClose)
+        return
+    }
     val real = item.key is LiveKey.Folder || item.key is LiveKey.Custom
     val plan by produceState<CategoryRestorePlan?>(null, item.key) { value = restorePlan(item.key) }
     val guarded: (SealedCategoryAction, (LiveKey) -> Unit) -> Unit = { action, run ->
@@ -57,5 +76,33 @@ internal fun RailCategoryMenu(
             else -> null
         },
         onToggleLock = { onToggleLock(item.key); onClose() },
+        onLinkFolder = folder?.let { { linking = true } },
     )
+}
+
+/** The "Move to…" picker for a whole folder; naming a new category comes back to it with that one listed. */
+@Composable
+private fun LinkFolderPicker(
+    folderName: String,
+    targets: List<MoveTarget>,
+    onNewCategory: (String) -> Unit,
+    onLink: (customId: String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var naming by remember { mutableStateOf(false) }
+    if (naming) {
+        TextInputDialog(
+            title = stringResource(R.string.settings_customize_new_category_title),
+            hint = stringResource(R.string.settings_customize_new_category_description),
+            confirmLabel = stringResource(R.string.common_create),
+            allowBlank = false,
+            onConfirm = { onNewCategory(it); naming = false },
+            onDismiss = { naming = false },
+        )
+    } else {
+        MoveToCategoryDialog(
+            moveTargets = targets, originName = folderName, onNewCategory = { naming = true },
+            onMove = { id, _ -> onLink(id) }, onDismiss = onDismiss, linksFolder = true,
+        )
+    }
 }
