@@ -2257,6 +2257,9 @@ class LiveViewModel(
         _previewChannel.value?.let { ensurePlaying(it) }
     }
 
+    /** The player's "behind live" state and its button; one object, so the HUD keeps its measured state. */
+    val hudGoLive = tv.own.owntv.player.HudGoLive(live.behindLiveMs, leaveRewind = ::goToLive, jump = live::goToLive)
+
     /**
      * Turn one point in [ch]'s archive into a playing stream — the "URL out" half of [LiveTimeshift],
      * and the only part of a rewind that needs this view model's collaborators.

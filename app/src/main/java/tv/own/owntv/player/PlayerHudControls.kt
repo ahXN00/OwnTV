@@ -222,12 +222,12 @@ internal fun LiveStateBadge(offsetSec: Int?) {
  *  return to. At the live edge it is not drawn at all and the tools sit flush with the left of the
  *  dock; falling behind inserts it and pushes them right. */
 @Composable
-internal fun GoLivePill(enabled: Boolean, onClick: () -> Unit) {
+internal fun GoLivePill(enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     if (!enabled) return
     StageSurface(
         onClick = onClick,
         radius = 12.dp,
-        modifier = Modifier.width(GO_LIVE_SLOT_DP.dp).heightIn(min = 44.dp),
+        modifier = modifier.width(GO_LIVE_SLOT_DP.dp).heightIn(min = 44.dp),
         focusStyle = StageFocus.FILLED,
         idle = Modifier.background(Color(0xFFDC3232).copy(alpha = 0.85f), RoundedCornerShape(12.dp)),
         accent = hudFocus(ring = hudInk),
@@ -342,6 +342,7 @@ internal fun EngineToggle(label: String, active: Boolean, toolLabel: String, onC
 @Composable
 internal fun CtrlButton(
     icon: OwnTVIcon,
+    modifier: Modifier = Modifier,
     badge: Int? = null,
     active: Boolean = false,
     // The favourite heart stays coral here instead of taking the accent, so one colour means
@@ -359,7 +360,7 @@ internal fun CtrlButton(
         onLongClick = onLongClick,
         radius = 12.dp,
         // A square 44 dp while collapsed; focus lets it grow sideways to fit its label.
-        modifier = Modifier.height(44.dp).widthIn(min = 44.dp),
+        modifier = modifier.height(44.dp).widthIn(min = 44.dp),
         // Focus as light: the accent rim, a wash of it and a soft glow, all from the accent that reads over video.
         focusStyle = StageFocus.FX,
         accent = hudFocus(ring = hudAccent),

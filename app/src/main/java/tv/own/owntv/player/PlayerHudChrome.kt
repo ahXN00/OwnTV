@@ -366,7 +366,7 @@ internal fun CenterControls(
 internal fun BottomBar(
     player: PlaybackEngine, isLive: Boolean, position: () -> Long, duration: Long,
     volume: Int, audioCount: Int, subCount: Int, zoomMode: ZoomMode, speedLabel: String,
-    onScrubLive: ((Int) -> Unit)?, timeshiftOffset: () -> Int?, onGoToLive: (() -> Unit)?, onOpenJumpBack: (() -> Unit)?,
+    onScrubLive: ((Int) -> Unit)?, timeshiftOffset: () -> Int?, goLive: HudGoLive?, onOpenJumpBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
     // The catch-up button opens the channel's archive page rather than the "Go back to…" list, and says so.
     jumpBackIsArchive: Boolean = false,
@@ -390,6 +390,8 @@ internal fun BottomBar(
     // Changes only while rewound into the archive. The film position is read lower still, by
     // [VodTimeline], so the tool buttons do not redraw every second.
     val timeshiftOffsetSec = timeshiftOffset()
+    val behindLive = collectBehindLive(goLive)
+    val besideGoLive = remember { FocusRequester() }
     // Only whether one runs: the countdown itself ticks every second, and this bar must not.
     val sleepLeft = org.koin.compose.koinInject<SleepTimer>().remainingMs.collectAsStateWithLifecycle()
     val sleepRunning by androidx.compose.runtime.remember { androidx.compose.runtime.derivedStateOf { sleepLeft.value != null } }
@@ -412,7 +414,7 @@ internal fun BottomBar(
                         )
                     }
                     Spacer(Modifier.width(12.dp))
-                    LiveStateBadge(timeshiftOffsetSec)
+                    LiveDelayBadge(timeshiftOffsetSec, behindLive)
                 }
                 Spacer(Modifier.height(10.dp))
             }
@@ -423,7 +425,7 @@ internal fun BottomBar(
             // A live channel with no archive has no timeline to scrub, but it still has a state to
             // report — and the badge no longer lives in the top bar.
             isLive -> {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { LiveStateBadge(timeshiftOffsetSec) }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { LiveDelayBadge(timeshiftOffsetSec, behindLive) }
                 Spacer(Modifier.height(10.dp))
             }
         }
@@ -442,14 +444,12 @@ internal fun BottomBar(
                     when (control) {
                         // Go Live leads the media cluster, but only while there is actually a live
                         // edge to go back to: at the edge it is absent and the tools sit flush left,
-                        // and falling behind inserts it and pushes them right. onGoToLive alone is
-                        // non-null on every tuned live channel, so onScrubLive is what says the
-                        // channel has an archive at all.
-                        PlayerControl.GO_LIVE -> if (onGoToLive != null && onScrubLive != null) {
-                            GoLivePill(enabled = (timeshiftOffsetSec ?: 0) > 1) { onGoToLive() }
+                        // and falling behind inserts it and pushes them right.
+                        PlayerControl.GO_LIVE -> if (goLive != null) {
+                            GoLiveButton(goLive, timeshiftOffsetSec, behindLive, besideGoLive)
                         }
                         PlayerControl.VOLUME ->
-                            CtrlButton(volumeIcon(volume), label = stringResource(R.string.player_tool_volume)) { onOpenDialog(HudDialog.VOLUME) }
+                            CtrlButton(modifier = Modifier.focusRequester(besideGoLive), icon = volumeIcon(volume), label = stringResource(R.string.player_tool_volume)) { onOpenDialog(HudDialog.VOLUME) }
                         PlayerControl.SPEED ->
                             SpeedButton(label = speedLabel, active = speedLabel != stringResource(R.string.player_speed_normal_short), toolLabel = stringResource(R.string.player_tool_speed)) { onOpenDialog(HudDialog.SPEED) }
                         PlayerControl.SUBTITLES ->

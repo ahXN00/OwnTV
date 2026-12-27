@@ -157,7 +157,7 @@ fun PlayerHud(
     onRetry: () -> Unit = player::retry,
     onRewindLive: (() -> Unit)? = null,
     onForwardLive: (() -> Unit)? = null,
-    onGoToLive: (() -> Unit)? = null,
+    goLive: HudGoLive? = null,
     onScrubLive: ((Int) -> Unit)? = null, // timeline scrub: +sec = back, −sec = toward live
     // The playing channel's guide, for the timeline's programme ticks and the scrub bubble's name.
     liveProgrammes: List<LiveProgramme> = emptyList(),
@@ -789,7 +789,7 @@ fun PlayerHud(
                     player = player, isLive = isLive, position = { position.value }, duration = duration,
                     volume = volume, audioCount = audioCount, subCount = subCount, zoomMode = zoomMode,
                     speedLabel = formatSpeed(speed),
-                    onScrubLive = onScrubLive, timeshiftOffset = timeshiftOffset, onGoToLive = onGoToLive,
+                    onScrubLive = onScrubLive, timeshiftOffset = timeshiftOffset, goLive = goLive,
                     liveProgrammes = liveProgrammes,
                     liveGaps = liveGaps,
                     onOpenJumpBack = if (onJumpBack != null || onOpenArchive != null) { { hudScope.launch { if (onOpenArchive?.invoke() != true) dialog = HudDialog.JUMP_BACK } } } else null,
