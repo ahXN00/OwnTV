@@ -14,6 +14,16 @@
 - **Voice search works from the search boxes and can listen without leaving OwnTV** `76fd8133`
 - **Settings: reset saved track choices, and one subtitle size for both players** `a50e3939`
 - **Saved audio and subtitle choices can be counted and reset** `ahXN00/OwnTV_Core@f91ce3d9`
+- **Sports: the match page opens on "Watch on <channel>" or "Find channels"** `c25fa22a` `ahXN00/OwnTV_Core@719f4d47`
+- **Recordings show the details of their programme** `dc18f80c` `ahXN00/OwnTV_Core@71253840`
+- **Film and series details come straight from TMDB, no longer through OwnTV's server** `ahXN00/OwnTV_Core@96a90155`
+- **Settings show whether TMDB is asked directly, and a daily limit only when there is one** `8c54cbc5`
+- **Home rows for TMDB's popular, top rated and new titles** `0c049c92` `ahXN00/OwnTV_Core@0d2596f1`
+- **Teletext subtitles are named in the subtitle list** `fd541d5a` `ahXN00/OwnTV_Core@51142653`
+- **The player says how far a live channel is behind and offers "Go live"** `2cfd906d` `ahXN00/OwnTV_Core@07daad19`
+- **A channel's programmes open from the channel list in the player** `1438bf95`
+- **Playlists can be moved up and down** `87bd1866` `ahXN00/OwnTV_Core@31f86fe9`
+- **A category of your own can follow whole provider folders** `3af69ee0` `ahXN00/OwnTV_Core@31f86fe9`
 
 ### 🐛 Fixes
 - **In right-to-left languages the remote arrows follow the menus and their hints** `034df1c9`
@@ -63,8 +73,10 @@
 - **A radio channel opened from the muted preview plays at once** `ahXN00/OwnTV_Core@64b7554c`
 - **Sound only stays on when a channel moves to the other engine by itself** `ahXN00/OwnTV_Core@f671e42d`
 - **mpv, films and engine switches: surface, speed, pause and place stay right; playlist links, RTSP and Dolby Vision 7 play** `ahXN00/OwnTV_Core@fba2f47d`
+- **A rewind after a break in the stream shows how far behind live it really is** `ahXN00/OwnTV_Core@09f657b5`
+- **A recording to a Windows share survives a short loss of the network** `ahXN00/OwnTV_Core@da282dd9`
 
-**Closed:** issues #429, #434, #435, #436 · PRs #430, #431, #437
+**Closed:** issues #395, #396, #405, #428, #429, #433, #434, #435, #436 · PRs #430, #431, #437
 
 **Thanks:** @FarisZR, @LinconEduardo
 
