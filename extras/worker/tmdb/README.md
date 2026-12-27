@@ -70,12 +70,12 @@ The deployed URL is printed by `wrangler deploy`; test and configure it as in st
 ## Notes
 
 - Free-plan limits (~100k Worker requests/day) are far more than enough for personal use. Ordinary
-  search/details responses are fresh for 30 days; fast-changing Trending responses are fresh for 15 minutes.
+  search/details responses are fresh for 2 days; fast-changing Trending responses are fresh for 15 minutes.
 - Equivalent query strings share one cache entry even when their parameter order differs. A caller-supplied
   `api_key` is discarded, so it never changes authentication or cache identity.
 - TMDB calls time out after eight seconds and retry once for transport errors, rate limits and temporary
   upstream failures. If TMDB is unavailable, a previously cached metadata response may be served for up to
-  90 days and a Trending response for up to 24 hours instead of making Home fail empty.
+  3 days and a Trending response for up to 24 hours instead of making Home fail empty.
 - Only GET requests to `/3/...` are proxied; everything else is rejected.
 - Upstream errors are never cached. JSON errors and response headers include a request id plus cache state
   (`HIT`, `MISS`, or `STALE`) to make self-hosted troubleshooting easier without exposing the TMDB key.
