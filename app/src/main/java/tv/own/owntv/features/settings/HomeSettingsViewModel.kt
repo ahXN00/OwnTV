@@ -121,7 +121,7 @@ class HomeSettingsViewModel(
             }
             // A TMDB row has nothing to show until its list was matched with the playlists once.
             if (!hidden && row in HomeRow.tmdbLists) {
-                sourceDao.sourceIdsForProfile(profileId).forEach { syncScheduler.enqueueTrendingRefresh(it) }
+                sourceDao.sourceIdsForProfile(profileId).forEach { syncScheduler.enqueueTmdbLists(it) }
             }
         }
     }
