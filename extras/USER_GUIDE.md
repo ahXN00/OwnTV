@@ -662,6 +662,10 @@ stops following). Racing drivers, tennis players, fighters and cricket teams hav
 ### 📋 A match page
 The box at the top shows the score, the time, the round and the venue with its city and country.
 Tabs show the timeline, statistics, line-ups, the table, each side's form and **Broadcasts**.
+If the channel you last watched for this competition is still available, **Watch on &lt;channel&gt;**
+comes before **Find channels** and has focus. Press **OK** to watch. Otherwise **Find channels**
+has focus.
+
 **Find channels** searches your guide for that match — from **30 minutes before kick-off until 30
 minutes after the end**; earlier, the page says when it opens. The found channels appear on the
 right, best first, with a preview. **OK** plays one full screen; **Back** returns to the match page.
@@ -755,13 +759,13 @@ remembers it.
 **Metadata source** picks *Provider only*, *Provider + TMDB* or *TMDB only*. **Language** sets the
 language of plots and artwork — separate from the app's own language.
 
-### 📊 Your daily share
-The built-in service is shared by everyone using OwnTV, so it has minute/hour/day allowances shown at
-the top of the page.
+### 📊 How OwnTV reaches TMDB
+OwnTV asks TMDB directly. If your network can’t reach TMDB, OwnTV uses its relay.
+Only requests through the relay count towards your daily allowance.
 
-### 🔑 Use your own key instead — recommended
+### 🔑 Use your own key or server
 **Where:** Settings → Content & metadata → Metadata → TMDB → **Get advanced TMDB info**
-A free personal TMDB key removes the shared limit. It's 32 characters, so send it from your phone by
+A free personal TMDB key has 32 characters, so send it from your phone by
 QR + PIN rather than typing it. A self-hosted Cloudflare Worker also works (one is in the repo).
 
 ### 🔎 Fix a wrong match
@@ -808,7 +812,8 @@ Live TV and catch-up are never skipped.
 
 ### 🔑 Your own key — optional
 Without a key, lookups use TheIntroDB's free daily allowance for your network. A key of your own
-gives you more lookups, counted for your account. Focusing **TheIntroDB** in Settings → Content & metadata shows today's allowance beside the row; **TMDB** there shows the shared service's allowance, or **No daily limit** with your own key.
+gives you more lookups, counted for your account. Focusing **TheIntroDB** in Settings → Content & metadata shows today's allowance beside the row.
+**TMDB** shows a daily allowance only while OwnTV uses its relay.
 1. Open **theintrodb.org** on a phone or computer and **sign in** — this creates your account.
 2. Open **Docs** on the site. Your key is shown there as **Your API Key**; copy it. It starts with
    `theintrodb:`.
@@ -861,6 +866,11 @@ Partly-watched films, episodes and recent channels, newest first, as wide pictur
 ### ⭐ Favourite movies · Favourite series
 Your favourited films and shows as poster rows, in your Favorites order. **OK** on a film opens it in
 Movies; on a show, its episodes. A row with no favourites isn't shown.
+
+### 🎬 More TMDB rows
+**Popular**, **Top rated** and **New in cinemas and on TV** show only films and series from your
+playlists. They’re off until you switch them on in **Settings → Layout → Home screen** and update only when OwnTV
+can reach TMDB directly.
 
 ### 🧩 Rearrange Home
 **Where:** Settings → Layout → **Home screen** (per profile)
@@ -957,6 +967,10 @@ and the folder the tab saves to sits under **Download folder**. Rows are grouped
 **On this TV** and **Download servers**, each with picture, details, its file path (on this TV) and "64% · 12.4 MB/s · 3 min left" — or
 Queued, Paused, Failed, Ready to watch. **Pause / Resume / Retry / External / Delete** appear on the
 focused row. Downloads keep running when you leave the app.
+
+Focus a recording to see the programme’s description, category, episode,
+year, rating and length in the card beside the list, when available.
+
 A download starts on one connection and adds more, up to eight, while each one makes it faster —
 never more than your playlist allows. A failed one says why: **Account busy** (another stream is using
 your connection), **Server refused the link**, **Connection lost**, **Not enough space**, **Too large
@@ -1084,6 +1098,9 @@ by itself.)*
 ---
 
 ## 💬 Subtitles & audio
+
+mpv lists teletext subtitles by language, one entry per language. **SDH** marks subtitles for the
+hard of hearing. ExoPlayer can’t show teletext subtitles. Switch the channel to mpv to see them.
 
 ### 🔎 Search OpenSubtitles
 **Where:** player → Subtitles → **Search OpenSubtitles**
@@ -1436,4 +1453,4 @@ exports to `Download/owntv-playback-report.txt`. Bring it to
   stopping the stream.
 - Set a **default playlist** if you mostly use one — everything narrows to it at once.
 - Turn on **Run in background** during a big import and just start watching.
-- A **free personal TMDB key** removes the shared metadata limit; send it from your phone by QR.
+- Send a **personal TMDB key** from your phone by QR.

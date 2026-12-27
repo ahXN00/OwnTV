@@ -2,7 +2,8 @@
 
 A tiny Cloudflare Worker that proxies TMDB `/3/...` API calls, injects a server-side TMDB API
 key, and edge-caches the JSON responses so a large user base costs only a handful of real TMDB
-calls. This is the same proxy logic OwnTV's built-in default metadata server runs.
+calls. OwnTV normally asks TMDB directly. Its relay uses this proxy logic when the network
+cannot reach TMDB.
 
 You can run your **own free copy in about 10 minutes** and point OwnTV at it — no programming
 needed. A personal copy serves only your own devices, so it needs none of the abuse-protection
@@ -46,8 +47,7 @@ the public deployment carries (see [`../README.md`](../README.md)).
 8. In OwnTV on your TV: **Settings → Content & metadata → Metadata (TMDB) → Get advanced TMDB info** →
    enter your worker address as **Server** (without any `/3/...` part) → **Test lookup** should succeed.
 
-That's it. Your TMDB key never leaves your Cloudflare account, and repeated lookups are served
-from Cloudflare's cache without hitting TMDB at all.
+That's it. Your Worker sends its key to TMDB. OwnTV needs only your Worker’s URL.
 
 ## 🛠️ Developer way — wrangler CLI
 

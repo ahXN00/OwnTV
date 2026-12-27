@@ -134,6 +134,9 @@ languages, plus **Original language** for audio — TMDB's original language of 
 else the stream's main track) selects the matching track on both engines. **Subtitle size** sets both engines at once; it is
 stored per engine, with a row for each, because the two render the same multiplier at visibly different sizes.
 
+mpv lists teletext subtitles by language, one entry per language. **SDH** marks subtitles for the
+hard of hearing. ExoPlayer can’t show teletext subtitles.
+
 External subtitles come from **OpenSubtitles** (own account, remote sign-in by QR + PIN) or a
 **local file**, with a timing row in the Subtitles menu (◀ ▶ 0.1 s, OK = back to zero). Downloaded ones are
 removed after 180 days without use, except those of downloaded titles.
@@ -205,6 +208,10 @@ count) / details / favourite — with a pager underneath (◀ ▶ change the tit
 the hero has focus). Moving into the rows folds the hero to a single line; ▲ from the first row
 unfolds it. **Posters only** makes the trending titles the first poster row instead; held OK or Menu on a poster opens its menu.
 
+**Popular**, **Top rated** and **New in cinemas and on TV** show only films and series from the user’s
+playlists. They default to off in **Settings → Layout → Home screen** and update only when OwnTV
+can reach TMDB directly.
+
 **Keep watching** follows: partly-watched films, episodes and recent channels as 16:9 stills (TMDB
 backdrop → provider backdrop → poster → channel logo on a plate) with progress and time left; resting
 on a card for 3 s plays a muted preview inside it. Then **Favourite channels** (cards or an On-now
@@ -263,6 +270,8 @@ score, venue, timeline, stats, line-ups, table, form and Broadcasts, and **Find 
 channels in the user's own guide that show it (from 30 minutes before kick-off), then the channels
 named after the competition by any of its names, with a filter by language, country, picture and
 playlist and a switch for those usual channels. Matching runs on the device; no playlist data leaves it.
+On a match page, **Watch on &lt;channel&gt;** comes before **Find channels** and takes first focus
+when the last channel used for that competition is available. Otherwise **Find channels** takes focus.
 The page has three tabs sharing one set of sport and league buttons: **Scores** (the above),
 **Calendar** (a month grid of the followed leagues with the chosen day's matches; months saved on the
 device and fetched again per the Calendar refresh setting) and **Leagues** (league cards, then one
@@ -420,6 +429,10 @@ can be stopped; a showing the guide moves takes its timer along. A catch-up prog
 the provider's archive. Recordings
 appear in **Downloads → Recordings** with duration, size and full path. Padding (start early, keep
 going after the end) and keeping one stream free are set in Watching & recording → Recording.
+
+The card beside the list shows the programme’s description, category, episode,
+year, rating and length for the focused recording. Without programme details it shows
+the next scheduled recording.
 
 A recording costs one of the playlist's connections and says so before it starts. A timer booked
 across a reboot is repaired on the next launch.
@@ -655,13 +668,12 @@ falls back to per-category fetching.
 ### 12.3 Metadata & Trending
 
 `MetadataRepository` is the shared lazy TMDB cache; Trending populates it from an already-confirmed
-id rather than a second fuzzy search. A self-hostable **Cloudflare Worker** gateway canonicalises
-cache keys, gives Trending a 15-minute fresh / 24-hour stale policy and ordinary metadata 30-day /
-90-day, retries a transient failure once, and exposes diagnostics without exposing the TMDB key. The
-default gateway is access-controlled with a build-time shared key plus a per-install client id,
-checked inside the Worker. Each install holds its own allowance (40/minute, 150/hour, 400/day),
-metered at a single choke point so no endpoint can bypass it. Detail cache keys carry the metadata
-language, so switching language does not wipe the cache.
+id rather than a second fuzzy search. OwnTV asks TMDB directly. If the network cannot reach TMDB,
+OwnTV uses its **Cloudflare Worker** relay. Only relay requests count towards the daily allowance.
+The Worker caches Trending for 15 minutes and other metadata for two days. If TMDB is unavailable,
+it can serve Trending up to 24 hours old and other metadata up to three days old. Users can still
+supply their own key or server. Detail cache keys carry the metadata language, so switching language
+does not wipe the cache.
 
 A personal TMDB key, and OpenSubtitles credentials, can be handed over from another device by QR +
 PIN rather than typed with a remote. The same companion server can receive an uploaded `.m3u` file,
