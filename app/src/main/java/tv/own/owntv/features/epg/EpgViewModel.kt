@@ -2,6 +2,9 @@
 
 package tv.own.owntv.features.epg
 
+import tv.own.owntv.core.content.allItemIds
+import tv.own.owntv.core.content.listChannels
+import tv.own.owntv.core.content.providerOrder
 import tv.own.owntv.core.epg.displayLogoUrl
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -1010,7 +1013,7 @@ class EpgViewModel(
             // The Order menu: Provider (also the old stored LIVE_TV value), A–Z,
             // Catch-up first, Favourites first. The last two only float those channels to the top.
             val byAlpha = compareBy<ChannelEntity> { it.name.lowercase() }
-            val byProvider = compareBy<ChannelEntity>({ it.sourceId }, { it.sortOrder }, { it.name.lowercase() })
+            val byProvider = providerOrder(playlistIds)
             val byLiveTv = liveOrder?.let { order -> compareBy<ChannelEntity> { order[it.id] ?: Int.MAX_VALUE }.then(if (alphaSort) byAlpha else byProvider) }
             when (sortGuideMode) {
                 SettingsRepository.GuideSort.ALPHA -> matched.sortedWith(byLiveTv ?: byAlpha)

@@ -48,6 +48,7 @@ fun StagePlaylistMenu(
     val movieDao = org.koin.compose.koinInject<tv.own.owntv.core.database.dao.MovieDao>()
     val seriesDao = org.koin.compose.koinInject<tv.own.owntv.core.database.dao.SeriesDao>()
     val (servers, lists) = remember(playlists) { playlists.partition { it.type == tv.own.owntv.core.model.SourceType.JELLYFIN } }
+    val marks = remember(playlists) { tv.own.owntv.ui.stage.PlaylistMark.forSources(playlists) }
     val counts by androidx.compose.runtime.produceState(emptyMap<Long, Int>(), lists) {
         value = lists.associate { it.id to runCatching { channelDao.countForSourceOnce(it.id) }.getOrDefault(0) }
     }
@@ -110,7 +111,7 @@ fun StagePlaylistMenu(
                     val current = source.id == activeId
                     tv.own.owntv.ui.stage.StageMenuItem(
                         text = source.name,
-                        leading = { tv.own.owntv.ui.stage.StagePlaylistMark(tv.own.owntv.ui.stage.PlaylistMark.of(source.name, playlists.indexOf(source))) },
+                        leading = { tv.own.owntv.ui.stage.StagePlaylistMark(marks.getValue(source.id)) },
                         value = if (current) null else counts[source.id]?.let(numbers::format),
                         checked = current,
                         onClick = { onSelect(source.id); onDismiss() },

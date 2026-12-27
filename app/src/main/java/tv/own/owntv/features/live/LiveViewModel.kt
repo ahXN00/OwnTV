@@ -361,13 +361,13 @@ class LiveViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     /**
-     * The Stage playlist mark per source, coloured by the playlist's position in the
-     * profile's list — the order the playlist switcher uses. Empty with one playlist, like [providerNames].
+     * The Stage playlist mark per source; a playlist keeps its colour when the list is reordered.
+     * Empty with one playlist, like [providerNames].
      */
     val playlistMarks: StateFlow<Map<Long, tv.own.owntv.ui.stage.PlaylistMark>> = activeProfileSources(settings, sourceDao)
         .map { aps ->
             if (aps.liveSourceIds.size < 2) emptyMap()
-            else aps.sources.withIndex().associate { (i, s) -> s.id to tv.own.owntv.ui.stage.PlaylistMark.of(s.name, i) }
+            else tv.own.owntv.ui.stage.PlaylistMark.forSources(aps.sources)
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 

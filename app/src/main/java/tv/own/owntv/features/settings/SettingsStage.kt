@@ -834,10 +834,11 @@ fun StageSearchResultRow(icon: OwnTVIcon, path: String, title: String, value: St
 /** Playlists' panel: each playlist's mark, its name and when it last synced. */
 @Composable
 fun PlaylistSyncList(sources: List<tv.own.owntv.core.database.entity.SourceEntity>) {
+    val marks = remember(sources) { tv.own.owntv.ui.stage.PlaylistMark.forSources(sources) }
     Column(Modifier.padding(top = 18.mpx), verticalArrangement = Arrangement.spacedBy(10.mpx)) {
-        sources.forEachIndexed { i, src ->
+        sources.forEach { src ->
             Row(horizontalArrangement = Arrangement.spacedBy(14.mpx), verticalAlignment = Alignment.CenterVertically) {
-                tv.own.owntv.ui.stage.StagePlaylistMark(tv.own.owntv.ui.stage.PlaylistMark.of(src.name, i))
+                tv.own.owntv.ui.stage.StagePlaylistMark(marks.getValue(src.id))
                 Text(src.name, style = stageText(18, 700), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 src.lastSyncAt?.let {
                     Text(

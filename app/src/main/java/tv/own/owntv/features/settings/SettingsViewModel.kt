@@ -1475,6 +1475,11 @@ class SettingsViewModel(
 
     fun resetImport() = importer.reset()
 
+    /** Moves a playlist one place in its group; every list that shows or merges playlists follows. */
+    fun movePlaylist(source: SourceEntity, up: Boolean) {
+        viewModelScope.launch { sourceRepository.move(settings.activeProfileId.first(), source.id, up) }
+    }
+
     /** Cancelling the job cancels core's import, which runs the same cleanup an outright failure does. */
     fun cancelImport() {
         importJob?.cancel()
