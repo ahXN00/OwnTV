@@ -98,7 +98,7 @@ private fun tmdbLangName(code: String): String = stringResource(
  * access tiers (own TMDB key / self-host URL), plus a manual "look up title" test that proves the
  * configured tier reaches TMDB end-to-end. Enrichment of actual detail screens arrives in later phases.
  *
- * Precedence: self-host URL > own key > the default caching Worker (zero setup).
+ * Precedence: self-host URL > own key > the built-in service (zero setup).
  */
 private fun metadataModeLabelRes(mode: tv.own.owntv.core.metadata.MetadataMode): Int = when (mode) {
     tv.own.owntv.core.metadata.MetadataMode.PROVIDER -> R.string.settings_metadata_provider_only
@@ -107,7 +107,7 @@ private fun metadataModeLabelRes(mode: tv.own.owntv.core.metadata.MetadataMode):
 }
 
 private fun metadataTierLabelRes(tier: tv.own.owntv.core.metadata.MetadataConfig.Tier): Int = when (tier) {
-    tv.own.owntv.core.metadata.MetadataConfig.Tier.DEFAULT_WORKER -> R.string.settings_tier_default
+    tv.own.owntv.core.metadata.MetadataConfig.Tier.BUILT_IN -> R.string.settings_tier_default
     tv.own.owntv.core.metadata.MetadataConfig.Tier.OWN_KEY -> R.string.settings_tier_key
     tv.own.owntv.core.metadata.MetadataConfig.Tier.SELF_HOST -> R.string.settings_tier_self_host
 }
@@ -122,9 +122,10 @@ fun MetadataSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val testState by vm.metadataTest.collectAsStateWithLifecycle()
     val language by vm.metadataLanguage.collectAsStateWithLifecycle()
     val budget by vm.metadataBudgetStatus.collectAsStateWithLifecycle()
+    val onWorker by vm.metadataOnWorker.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    LaunchedEffect(tier) {
-        if (tier == MetadataConfig.Tier.DEFAULT_WORKER) vm.refreshMetadataBudget()
+    LaunchedEffect(tier, onWorker) {
+        if (tier == MetadataConfig.Tier.BUILT_IN && onWorker) vm.refreshMetadataBudget()
     }
 
     var showLangPicker by remember { mutableStateOf(false) }
@@ -189,14 +190,17 @@ fun MetadataSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.mpx), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(metadataTierLabelRes(tier)), style = stageText(22, 800), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     val detail = when (tier) {
-                        MetadataConfig.Tier.DEFAULT_WORKER -> null
+                        MetadataConfig.Tier.BUILT_IN -> null
                         MetadataConfig.Tier.OWN_KEY -> maskSecret(storedKey)
                         MetadataConfig.Tier.SELF_HOST -> storedUrl
                     }
                     if (detail != null) Text(detail, style = stageText(17, 500), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                if (tier == MetadataConfig.Tier.DEFAULT_WORKER) {
-                    Text(stringResource(R.string.settings_metadata_shared_worker_description), style = stageText(16, 500), color = StageColors.Muted, modifier = Modifier.padding(top = 8.mpx))
+                if (tier == MetadataConfig.Tier.BUILT_IN && !onWorker) {
+                    Text(stringResource(R.string.settings_metadata_direct_description), style = stageText(16, 500), color = StageColors.Muted, modifier = Modifier.padding(top = 8.mpx))
+                }
+                // Only the shared Worker has an allowance, and it is only used while TMDB cannot be reached.
+                if (tier == MetadataConfig.Tier.BUILT_IN && onWorker) {
                     if (b != null) {
                         val refill = android.text.format.DateFormat.getTimeFormat(context).format(java.util.Date(b.resetAtMs))
                         Text(
@@ -241,7 +245,7 @@ fun MetadataSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
             StageSettingsHeading(stringResource(R.string.settings_metadata_connection), null)
             val advTitle = stringResource(R.string.settings_metadata_remote_advanced)
             val advValue = SettingValue.Opens(
-                if (tier == MetadataConfig.Tier.DEFAULT_WORKER) stringResource(R.string.settings_shared) else stringResource(metadataTierLabelRes(tier)),
+                if (tier == MetadataConfig.Tier.BUILT_IN) stringResource(R.string.settings_metadata_built_in) else stringResource(metadataTierLabelRes(tier)),
             )
             StageSettingRow(
                 icon = OwnTVIcon.GEAR,

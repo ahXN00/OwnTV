@@ -169,6 +169,7 @@ val appModule = module {
             metadataProvider = get(),
             metadataRepository = get(),
             metadataBudget = get(),
+            tmdbRoutes = get(),
             stalkerAuth = get(),
             stalkerClient = get(),
             xtreamClient = get(),
