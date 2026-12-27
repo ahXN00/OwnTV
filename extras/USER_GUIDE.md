@@ -128,6 +128,7 @@ and the seek bar run left to right in every language.
 | **Right** / **Info** | Live TV channel list | That channel's Program details page |
 | **Hold Up / Down** | Live TV, Movies, Series lists | Runs through the list to its ends |
 | **Left** | full-screen live | Channel list for the folder you came from |
+| **Right** / **Hold OK** | the channel list over full-screen live | That channel's Program details page; playback goes on |
 | **Left ×2** | full-screen live | The categories (the same sheet as Live TV's) beside the channels of the one you are in. **OK** on a category shows its channels; **Right** goes into them, **Left** back; **OK** on a channel plays it. **Back** closes both. Looking around never changes what CH+/CH− step through — the channel you pick does |
 | **Right** | full-screen live | The last 30 channels you watched, each with when you watched it |
 | **Left / Right** | full-screen live, a channel you can rewind (catch-up, or saved by **Pause and rewind live TV**), **Left and right rewind live TV** on | Rewind / go forward instead of the lists (the timeline comes up; hold to scrub) |
@@ -166,6 +167,12 @@ and media keys to 28 actions — **Previous channel**, **Add or remove favorite*
 First choose **Remote** (below) or **Type it here**, then fill the form — every field is a row; OK
 types into it, and **▶** on the side panel starts the import: **Xtream** (server + user +
 password), **M3U** (URL or a local file), or **Stalker/Ministra** (portal URL + MAC).
+
+### ↕️ Playlist order
+**Where:** Settings → Sources & guide → Playlists → a playlist → **Move up** / **Move down**
+The panel says which place the playlist has. Every list that shows several playlists follows this order,
+the Guide, search and favourites included. A playlist keeps the colour of its mark when you move it.
+Jellyfin servers have an order of their own.
 An M3U link of the form `…/get.php?username=…&password=…` is really an Xtream account: when the
 provider's server confirms it, it is added as **Xtream**, with movies and series in their own tabs.
 A name another playlist already has gets a number, so two unnamed playlists are **My IPTV** and
@@ -346,6 +353,9 @@ Later**, the one under the cursor opened with its times, facts, categories and w
 reaches the days on the left — **Tomorrow**, **Today**, **Yesterday** and, on a catch-up channel, every
 older day its archive keeps; **▲▼** change the day, **Right** or **OK** go into its programmes. **Back** closes. The next and
 later lines under the preview are for reading only.
+You can open this page without leaving the picture: in the channel list over the player, press **Right**
+(towards the picture) or hold **OK** on a channel. **Back** returns to the same row. In the recently watched
+list only held **OK** does it, because **Right** closes that list.
 
 ### 🗓️ List or guide
 **Where:** the **Guide view** button in the Live TV tool row
@@ -1063,6 +1073,7 @@ profile with a PIN asks for it again.
 
 | Control | Where |
 |---|---|
+| **Go live** | control bar, live channels — while you are rewound, or when the picture has fallen behind live (below) |
 | Title | top left — a film's or show's title art when TMDB has it, else its name; a gold **4K** badge on a 4K picture |
 | Clock (and programme time on a replay) | top centre, always |
 | Engine pill **⇄ MPV/EXO** | control bar |
@@ -1076,6 +1087,9 @@ profile with a PIN asks for it again.
 | 🌙 **Sleep timer** | control bar, beside Stream info — 15–90 min, end of programme (live), or end of movie / episode (the next episode then does not start); green while running. **Also turn off the screen** puts the TV to standby when it ends — Android asks for permission once |
 | Exit | **Back** — there is no exit button |
 
+- **Behind live** — without **Pause and rewind live TV**, after a pause or a stall the live badge can read
+  **12s behind live**, and **Go live** brings you back. It works on HLS and DASH channels. A plain TS
+  channel on ExoPlayer shows nothing, because there is no way to know how far behind it is.
 - **Remote transport keys** work — play/pause, next, previous, from the remote, a headset or a voice
   assistant. Pause also works while a channel or film is still loading.
 - **A notification won't pause your film** — the sound dips and comes back.
@@ -1250,6 +1264,11 @@ Hide, rename, reorder, and **unhide**. Highlights:
 - **Custom combined categories** — **＋ New category**, then **Move to category…** from any item.
   **Remove from this category** (long-press a channel inside it, or here) takes it out of that category
   only. Hiding a channel's own provider category no longer hides it from your custom categories.
+- **Linked folders** — a category of your own can follow whole provider folders, and what the provider
+  adds later shows up by itself. Hold a folder → **Add to a category of mine**, or in Customize use
+  **Linked folders** on your category and tick the folders. A followed folder may be hidden; a locked one
+  stays locked. A single item of a followed folder can't be taken out of the category by itself. The
+  links are kept in backups.
 - **Restore to playlist default** — long-press a category → **Restore to playlist default**
   brings back its hidden items, returns items you moved out to another category, and clears your
   custom order. It lists what it will change first, or says the category is already at the default.

@@ -155,6 +155,10 @@ HDR type, interlacing on mpv, bitrate, decoder, audio, buffer, dropped frames, m
 mode, becoming *Programme time* + *Current time* during a replay · auto-hiding controls, with **Back**
 hiding them first and then exiting.
 
+Without a rewind copy, a live HLS or DASH channel that has fallen behind after a pause or a stall says how
+far (**12s behind live**) and offers **Go live**. A plain TS channel on ExoPlayer cannot be measured and
+shows nothing.
+
 ### 2.6 Channel zapping
 
 **CH+/CH−** always switch channels for the whole Live TV or catch-up session, including while the
@@ -169,6 +173,10 @@ last channel, a Multiview tile) keeps the current CH± list when that holds it, 
 category's. **Right** shows the last 30 channels with when each was watched. All three are Stage glass
 sheets at the screen edge, and CH+/CH− page through them. Typing a **channel number** tunes it directly,
 with the numbers shown or hidden.
+
+From the channel list over the player, **Right** (towards the picture) or held **OK** opens that channel's
+Program details page while playback goes on; Back returns to the same row. In the recently watched list
+only held **OK** does it.
 
 ### 2.7 Resume, auto-play and the mini-player
 
@@ -291,6 +299,10 @@ display-only — nothing is deleted or re-imported. When two sources are active 
 **provider labels** identify categories and items throughout. **Test connection** reports account
 status, expiry, trial and connections in use, and writes nothing.
 
+Playlists can be moved up and down in **Settings → Playlists** (Jellyfin servers among themselves). Every
+list across playlists follows that order, the guide, search and favourites included, and a playlist keeps
+the colour of its mark.
+
 ### 3.4 Stalker / Ministra portals
 
 A third source type alongside M3U and Xtream: Portal URL + MAC, with an optional login (username +
@@ -346,7 +358,10 @@ order are listed and undone together) straight from the browse screen by holding
 playlist defaults** in Customize's More menu does the same for the playlists shown in a section. All
 customizations survive re-syncs. Removing a channel from a custom category is recorded so a sync cannot bring it back, and
 hiding a provider category no longer empties custom categories. Custom categories also appear in the
-player's channel list and the Multiview picker. A typed category search is kept while a channel plays;
+player's channel list and the Multiview picker. A custom category can also follow whole provider folders
+(**Add to a category of mine** on a folder, or **Linked folders** in Customize): new items appear by
+themselves, a followed folder may be hidden, a locked one stays locked, a single item of it cannot be
+taken out by itself, and the links are kept in backups. A typed category search is kept while a channel plays;
 Back in the list clears it.
 
 Search covers Live, Movies and Series together (3.2). Where the device has a speech recogniser and a

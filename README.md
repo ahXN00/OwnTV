@@ -66,6 +66,7 @@ Questions, ideas, bug reports — **join the OwnTV Telegram group:**
 - **Subtitles** — text, image and closed captions, plus OpenSubtitles search and local files
 - **Skip intro, recap, end credits and preview** in films and series — a button or automatically, from [TheIntroDB](https://theintrodb.org/)
 - Resume, next-episode auto-play, mini-player/PiP, picture-in-picture when you press Home, audio-only mode, live stream-info overlay
+- **Go live** when a live HLS or DASH channel has fallen behind, and a channel's programmes from the channel list without leaving the picture
 - One **Channel numbers** switch for the Guide, previews, player, Search and channel pickers
 - Reset saved zoom and volume for one profile without changing anyone else’s settings
 - Media-session transport keys and proper audio focus — it behaves like a TV app
@@ -76,8 +77,8 @@ Questions, ideas, bug reports — **join the OwnTV Telegram group:**
 - Live TV · Movies · Series · Downloads · Guide, with per-profile row order, Favorites, History and search
   (voice search in the search boxes where the TV has a speech recogniser and a microphone; Android asks for
   the microphone the first time you press it, and OwnTV listens only then and keeps no recording)
-- **Multiple playlists** at once, with provider labels everywhere they could be confused
-- Rename, hide, reorder and combine categories; bulk rename rules
+- **Multiple playlists** at once, in your own order, with provider labels everywhere they could be confused
+- Rename, hide, reorder and combine categories, or let one of your own follow whole provider folders; bulk rename rules
 - **TMDB** posters, plots, cast and trailers in 40 languages — scales to ~50k channels / ~168k movies
 - **Two layouts for Movies & Series** — the classic three panels, or **Cinematic**: the focused title's artwork full-bleed behind the whole screen, with its details and cast above a wide poster grid
 - Adjustable panel widths per section, including hiding the preview pane entirely
