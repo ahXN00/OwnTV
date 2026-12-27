@@ -68,7 +68,7 @@ sealed interface ChannelSearch {
     /** The match is being fetched afresh to judge Find channels' window. */
     data object Checking : ChannelSearch
     data class Closed(val window: WatchWindow) : ChannelSearch
-    data object NotSearched : ChannelSearch
+    data class NotSearched(val remembered: ChannelEntity? = null) : ChannelSearch
     data object Searching : ChannelSearch
     data class Found(val options: List<WatchOption>) : ChannelSearch
 }
@@ -345,7 +345,11 @@ class SportsViewModel(
     private val findAsked = MutableStateFlow(false)
 
     /** Find channels: search this match's channels (only this match, only now). */
-    fun findChannels() { findAsked.value = true }
+    fun findChannels() {
+        // A fresh search starts at the first result, even after playing the remembered channel.
+        playback.lastPlayedChannelId = null
+        findAsked.value = true
+    }
 
     /**
      * The open match, kept fresh while shown: its details and table come from the stored board
@@ -373,13 +377,13 @@ class SportsViewModel(
             val c = cv as SportsConfig
             val has = hv as Boolean
             val asked = av as Boolean
-            if (!has) return@transformLatest emit(ChannelSearch.NotSearched)
+            if (!has) return@transformLatest emit(ChannelSearch.NotSearched())
             if (w == null) return@transformLatest emit(ChannelSearch.Checking)
             if (w != WatchWindow.Open) return@transformLatest emit(ChannelSearch.Closed(w as WatchWindow))
             val found = watchReader.found(m) { SportsMemory.rememberedFor(c, it) }
             when {
                 found != null -> emit(ChannelSearch.Found(found))
-                !asked -> emit(ChannelSearch.NotSearched)
+                !asked -> emit(ChannelSearch.NotSearched(watchReader.remembered(m) { SportsMemory.rememberedFor(c, it) }))
                 else -> {
                     emit(ChannelSearch.Searching)
                     emit(ChannelSearch.Found(watchReader.watchFor(listOf(m)) { SportsMemory.rememberedFor(c, it) }[m.key].orEmpty()))

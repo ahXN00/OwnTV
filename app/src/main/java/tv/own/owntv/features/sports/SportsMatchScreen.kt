@@ -78,6 +78,14 @@ import tv.own.owntv.ui.theme.stageAccent
 import tv.own.owntv.ui.theme.stageText
 import java.util.Locale
 
+internal enum class MatchFocus { WATCH, FIND, TIMELINE }
+
+internal fun initialMatchFocus(canFind: Boolean, remembered: Boolean): MatchFocus = when {
+    !canFind -> MatchFocus.TIMELINE
+    remembered -> MatchFocus.WATCH
+    else -> MatchFocus.FIND
+}
+
 /**
  * The match page's tabs. ESPN's summary carries no meetings, so in Head to head's place is
  * Form: each side's last five games.
@@ -91,7 +99,7 @@ internal val TierPick = Color(0xFFE7C56A)
 
 /**
  * A match. Left: the crumb, the score header, the tabs and their content, all
- * from the stored board. Right: *Watch live* — Find channels first (a search of this one match, only
+ * from the stored board. Right: *Watch live* — the remembered pick and Find channels (a search of this one match, only
  * when asked); then the preview (Live TV's own engine), the filter chips, every channel showing it with
  * the reason, and how many the filters hide. ▲ ▼ in the list preview each channel, OK plays it full
  * screen, Hold OK remembers it for the competition, ◀ opens the filter panel.
@@ -139,21 +147,47 @@ fun SportsMatchScreen(
         kotlinx.coroutines.delay(700)
         liveVm.playPreview(ch)
     }
-    // Focus follows the search: the tabs while there is no list (Find channels' button goes away while it
-    // runs, and must not take focus with it), the first channel once there is one.
-    LaunchedEffect(state.search::class, state.list.shown.isNotEmpty()) {
-        kotlinx.coroutines.delay(60)
-        runCatching { if (state.list.shown.isNotEmpty()) firstRow.requestFocus() else tabFocus.requestFocus() }
+    val watchFocus = remember { FocusRequester() }
+    val findFocus = remember { FocusRequester() }
+    val detailsFocus = remember { FocusRequester() }
+    // The tabs can scroll out of the lazy list. A visible match detail can still hold focus.
+    fun focusDetails() {
+        if (!runCatching { tabFocus.requestFocus() }.getOrDefault(false)) detailsFocus.requestFocus()
+    }
+    var interacted by remember(m.key, active) { mutableStateOf(false) }
+    var timelineFocused by remember(m.key, active) { mutableStateOf(false) }
+    val ready = state.search as? ChannelSearch.NotSearched
+    val target = initialMatchFocus(state.hasPlaylist && ready != null, ready?.remembered != null)
+    val hasRows = state.list.shown.isNotEmpty()
+    // Timeline holds focus during the window check. Only hand it on if the user stayed there.
+    LaunchedEffect(m.key, active, target, hasRows) {
+        if (!active) return@LaunchedEffect
+        if (hasRows) {
+            kotlinx.coroutines.delay(60)
+            if (runCatching { firstRow.requestFocus() }.getOrDefault(false)) return@LaunchedEffect
+        }
+        when {
+            target == MatchFocus.TIMELINE || hasRows -> focusDetails()
+            interacted -> return@LaunchedEffect
+            target == MatchFocus.WATCH -> runCatching { watchFocus.requestFocus() }
+            else -> runCatching { findFocus.requestFocus() }
+        }
     }
 
     val sep = stringResource(R.string.content_epg_bits_separator)
     val shown = state.list.shown
-    val zap = shown.map { it.channel }
-    val play: (WatchOption) -> Unit = { o -> vm.playedFrom(m, shown, o.channel); onPlayChannel(o.channel, zap) }
+    val play: (WatchOption) -> Unit = { o ->
+        val options = shown.ifEmpty { listOf(o) }
+        vm.playedFrom(m, options, o.channel)
+        onPlayChannel(o.channel, options.map { it.channel })
+    }
     // Back from the player: focus the channel that was playing, not the first.
     val focusTarget = shown.firstOrNull { it.channel.id == vm.lastPlayedChannelId } ?: shown.firstOrNull()
 
-    Box(modifier.fillMaxSize()) {
+    Box(modifier.fillMaxSize().onPreviewKeyEvent {
+        if (it.type == KeyEventType.KeyDown) interacted = true
+        false
+    }) {
         // Up and Down stay on this page: a held ▲ must never run out of the page.
         Row(Modifier.fillMaxSize().padding(start = contentStart, end = 60.mpx, top = 39.mpx).trapVerticalFocusExit(), horizontalArrangement = Arrangement.spacedBy(39.mpx)) {
             // --- Left: the match ------------------------------------------------------------------
@@ -179,7 +213,7 @@ fun SportsMatchScreen(
                         }
                     }
                 }
-            LazyColumn(Modifier.fillMaxWidth().weight(1f).padding(bottom = 84.mpx).focusGroup(), contentPadding = PaddingValues(bottom = 24.mpx)) {
+            LazyColumn(Modifier.fillMaxWidth().weight(1f).padding(bottom = 84.mpx).focusRequester(detailsFocus).focusGroup(), contentPadding = PaddingValues(bottom = 24.mpx)) {
                 item {
                     ScoreHeader(
                         m, state.summary, hidden = state.config.spoilerFree && !revealed, onReveal = { revealed = true },
@@ -200,7 +234,10 @@ fun SportsMatchScreen(
                         tabs.forEach { t ->
                             StageTab(
                                 label = stringResource(t.label(m.sport)), count = "", selected = tab == t, onClick = { tab = t },
-                                modifier = if (t == MatchTab.TIMELINE) Modifier.focusRequester(tabFocus) else Modifier,
+                                modifier = if (t == MatchTab.TIMELINE) Modifier.focusRequester(tabFocus).onFocusChanged {
+                                    if (timelineFocused && !it.isFocused) interacted = true
+                                    timelineFocused = it.isFocused
+                                } else Modifier,
                             )
                         }
                         Spacer(Modifier.weight(1f))
@@ -233,7 +270,11 @@ fun SportsMatchScreen(
                     is ChannelSearch.Found -> Unit
                     is ChannelSearch.Closed -> { ClosedNote(s.window); return@Column }
                     else -> {
-                        FindChannels(busy = s == ChannelSearch.Searching || s == ChannelSearch.Checking, searching = s == ChannelSearch.Searching, onFind = vm::findChannels)
+                        FindChannels(s, play, watchFocus, findFocus) {
+                            // Keep focus on the page when the search replaces its button with a spinner.
+                            focusDetails()
+                            vm.findChannels()
+                        }
                         return@Column
                     }
                 }
@@ -654,19 +695,33 @@ internal fun ChannelRow(o: WatchOption, m: Match, onClick: () -> Unit, onHold: (
 
 /** *Watch live* before a search: what Find channels does, and the button — or, while it runs, "Searching your channels…". */
 @Composable
-private fun FindChannels(busy: Boolean, searching: Boolean, onFind: () -> Unit) {
+private fun FindChannels(
+    search: ChannelSearch,
+    play: (WatchOption) -> Unit,
+    watchFocus: FocusRequester,
+    findFocus: FocusRequester,
+    onFind: () -> Unit,
+) {
+    val pick = (search as? ChannelSearch.NotSearched)?.remembered
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.mpx)) {
         Text(stringResource(R.string.sports_watch_live), style = stageText(24, 800), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (busy && !searching) {
+        if (search == ChannelSearch.Checking) {
             tv.own.owntv.ui.components.OwnTVSpinner(sizeDp = 18)
-        } else if (searching) {
+        } else if (search == ChannelSearch.Searching) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.mpx), verticalAlignment = Alignment.CenterVertically) {
                 tv.own.owntv.ui.components.OwnTVSpinner(sizeDp = 18)
                 Text(stringResource(R.string.sports_finding_channels), style = stageText(19, 600), color = StageColors.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         } else {
+            if (pick != null) {
+                StageButton(
+                    stringResource(R.string.sports_watch_on, pick.name),
+                    onClick = { play(WatchOption(pick, WatchTier.REMEMBERED)) },
+                    modifier = Modifier.focusRequester(watchFocus), icon = OwnTVIcon.PLAY, tinted = true,
+                )
+            }
             Text(stringResource(R.string.sports_find_channels_description), style = stageText(18, 400), color = StageColors.Muted, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            StageButton(stringResource(R.string.sports_find_channels), onClick = onFind, icon = OwnTVIcon.SEARCH, height = 56.mpx, textSize = 19)
+            StageButton(stringResource(R.string.sports_find_channels), onClick = onFind, modifier = Modifier.focusRequester(findFocus), icon = OwnTVIcon.SEARCH, height = 56.mpx, textSize = 19)
         }
     }
 }
