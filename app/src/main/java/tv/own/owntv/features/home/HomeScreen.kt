@@ -660,6 +660,23 @@ fun HomeScreen(
                                 track = track,
                                 modifier = rowModifier,
                             )
+
+                            HomeRow.TMDB_POPULAR, HomeRow.TMDB_TOP_RATED, HomeRow.TMDB_NEW -> TrendingPosterRow(
+                                title = row.displayTitle(),
+                                items = state.tmdbRows[row].orEmpty(),
+                                start = contentStart,
+                                onItemClick = { item ->
+                                    onActivateTrending(item) {
+                                        trendingToast.show(trendingUnavailableMessage)
+                                        vm.refresh()
+                                    }
+                                },
+                                onLongClick = { item -> contextTrendingItem = item },
+                                onFocus = onNonHeroFocused,
+                                firstItemFocusRequester = firstItemFocusRequester,
+                                track = track,
+                                modifier = rowModifier,
+                            )
                         }
                     }
                     }
@@ -816,6 +833,7 @@ private fun rowHasData(row: HomeRow, state: HomeUiState, sportsCards: Int): Bool
     HomeRow.FAVORITE_SERIES -> state.favoriteSeries.isNotEmpty()
     HomeRow.CONTINUE_MOVIES -> state.continueMovies.isNotEmpty()
     HomeRow.CONTINUE_SERIES -> state.continueSeries.isNotEmpty()
+    HomeRow.TMDB_POPULAR, HomeRow.TMDB_TOP_RATED, HomeRow.TMDB_NEW -> row in state.tmdbRows
 }
 
 private fun rowCanRender(row: HomeRow, state: HomeUiState, showHeroFallback: Boolean, sportsCards: Int): Boolean =
@@ -1422,8 +1440,9 @@ private fun TrendingPosterRow(
     headerGap: Dp = 0.dp,
     bottomGap: Dp = 0.dp,
     onItemFocused: (Int) -> Unit = {},
+    modifier: Modifier = Modifier,
 ) {
-    Column {
+    Column(modifier) {
         HomeRowHeader(title, small = null, start = start)
         Spacer(Modifier.height(headerGap))
         LazyRow(

@@ -45,6 +45,7 @@ import tv.own.owntv.core.home.HomeFeedReader
 import tv.own.owntv.core.home.TrendingHomeItem
 import tv.own.owntv.core.home.homeKey
 import tv.own.owntv.core.launcher.LauncherContinuationItem
+import tv.own.owntv.core.model.HomeRow
 import tv.own.owntv.core.model.HomeConfig
 import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.metadata.MetadataImages
@@ -86,6 +87,7 @@ data class HomeUiState(
     val activeTrendingIndex: Int = 0,
     val trendingPreferredLanguage: String = "EN",
     val trendingSeasonCounts: Map<Long, Int> = emptyMap(),
+    val tmdbRows: Map<HomeRow, List<TrendingHomeItem>> = emptyMap(),
     /** Keyed by [TrendingHomeItem.stableKey]; filled for the title on screen. */
     val trendingExtras: Map<String, TrendingExtras> = emptyMap(),
     val heroItems: List<HeroItem> = emptyList(),
@@ -440,6 +442,7 @@ class HomeViewModel(
                 .coerceIn(0, (data.trendingItems.size - 1).coerceAtLeast(0)),
             trendingPreferredLanguage = data.trendingPreferredLanguage,
             trendingSeasonCounts = data.trendingSeasonCounts,
+            tmdbRows = data.tmdbRows,
             trendingExtras = previous.trendingExtras.filterKeys { key -> data.trendingItems.any { it.stableKey == key } },
             heroItems = data.heroItems,
             activeHeroIndex = 0,
