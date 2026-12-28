@@ -782,13 +782,13 @@ class MovieViewModel(
             )
             _playingMovie.value = movie
             playingRef = pid?.let { PlayingRef(movie, it, pinKey) }
+            // Before any lookup: the film's downloaded subtitles are restored as soon as it has loaded.
+            val subtitleItem = pid?.let { subtitleController.setMovie(it, movie, null); subtitleController.current.value }
             // The film's TMDB details, looked up after playback has started: its title art for the
             // player bar, and its tmdbId as a stronger match for the OpenSubtitles search.
             val details = runCatching { metadata.resolveMovie(movie) }.getOrNull()
             player.setTitleLogo(pinKey, tv.own.owntv.core.metadata.MetadataImages.logo(details?.logoPath))
-            if (pid != null) {
-                subtitleController.setMovie(pid, movie, details?.tmdbId?.toLong())
-            }
+            subtitleController.addTmdbId(subtitleItem, details?.tmdbId?.toLong())
             if (pid != null && settings.savesHistory(pid, MediaType.MOVIE)) {
                 runCatching {
                     historyDao.record(WatchHistoryEntity(profileId = pid, mediaType = MediaType.MOVIE, itemId = movie.id))

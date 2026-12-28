@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import tv.own.owntv.core.subtitles.NoCurrentItemException
 import tv.own.owntv.core.subtitles.OpenSubtitlesClient
 import tv.own.owntv.core.subtitles.SubtitleController
 
@@ -121,7 +122,8 @@ class SubtitleSearchViewModel(
                 _applied.tryEmit(Unit)
             }.onFailure { e ->
                 _applying.value = null
-                _state.value = errorState(e)
+                // Something else is playing by now: its own search stays as it is.
+                if (e !is NoCurrentItemException) _state.value = errorState(e)
             }
         }
     }

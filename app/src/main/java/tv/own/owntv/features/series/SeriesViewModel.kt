@@ -12,6 +12,7 @@ import androidx.paging.PagingSource
 import androidx.paging.cachedIn
 import androidx.paging.filter
 import androidx.paging.map
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
@@ -301,6 +302,7 @@ class SeriesViewModel(
             ctx.filter { it.profileId >= 0L }.map { it.sourceIds }.distinctUntilChanged().drop(1).collect { ids ->
                 // The hero shows the focused title until another takes focus: not one the rail no longer has.
                 if (_selectedSeries.value?.sourceId?.let { it !in ids } == true) _selectedSeries.value = null
+                if (_openedSeries.value?.sourceId?.let { it !in ids } == true) closeSeries()
                 val key = _selected.value as? LiveKey.Folder ?: return@collect
                 val sourceId = categoryDao.getById(key.id)?.sourceId
                 if (sourceId == null || sourceId !in ids) _selected.value = LiveKey.All
@@ -911,15 +913,26 @@ class SeriesViewModel(
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
+    private var episodesJob: kotlinx.coroutines.Job? = null
+
+    /** A load still under way belongs to the show before: it must not report its end on another one. */
+    private fun dropEpisodeLoad() {
+        episodesJob?.cancel()
+        _episodesLoading.value = false
+        _episodesFailure.value = null
+    }
+
     fun openSeries(s: SeriesEntity) {
+        dropEpisodeLoad()
         _openedSeries.value = s
         _selectedSeason.value = 1 // reset season when opening a different show
         _lastPlayedEpisodeId.value = null
         Log.d(TAG, "openSeries seriesId=${s.id} profile=${ctx.value.profileId}")
-        viewModelScope.launch {
+        episodesJob = viewModelScope.launch {
             _episodesLoading.value = true
-            _episodesFailure.value = null
-            _episodesFailure.value = (seriesRepository.loadEpisodes(s) as? EpisodeLoad.Failed)?.reason
+            val load = seriesRepository.loadEpisodes(s)
+            ensureActive()
+            _episodesFailure.value = (load as? EpisodeLoad.Failed)?.reason
             // Jump to where you left off: seed the last-watched episode (and its season) from saved progress
             // BEFORE clearing loading, so the screen's focus effect lands on it instead of episode 1.
             val eps = seriesDao.episodesBySeries(s.id).first()
@@ -957,6 +970,7 @@ class SeriesViewModel(
     }
 
     fun closeSeries() {
+        dropEpisodeLoad()
         _openedSeries.value = null
     }
 
@@ -1041,6 +1055,7 @@ class SeriesViewModel(
 
     fun playEpisodeQueue(show: SeriesEntity, queue: List<EpisodeEntity>, episode: EpisodeEntity, startPositionMs: Long = 0) {
         val jellyfin = tv.own.owntv.core.jellyfin.isJellyfinCatalogItem(episode.streamUrl)
+        if (_openedSeries.value?.id != show.id) dropEpisodeLoad()
         _openedSeries.value = show
         _playingSeries.value = show
         _lastPlayedEpisodeId.value = episode.id
@@ -1120,6 +1135,8 @@ class SeriesViewModel(
                 userAgent = sourceUa,
                 vodEngineOverride = tv.own.owntv.core.settings.SourceOverrides.vodEngineOf(source),
             )
+            // Before any lookup: the episode's downloaded subtitles are restored as soon as it has loaded.
+            if (pid != null) subtitleController.setEpisode(pid, show, episode, null)
             // Before the lookup: the next episode may already be playing when it returns.
             if (pid != null) recordHistory(pid, episode)
             // The show's TMDB details, looked up after playback has started: its title art for the
@@ -1132,7 +1149,8 @@ class SeriesViewModel(
             playingQueue?.takeIf { it.episodes === queue }?.let { q ->
                 val parentTmdbId = showDetails?.tmdbId?.toLong()
                 playingQueue = q.copy(parentTmdbId = parentTmdbId)
-                subtitleController.setEpisode(q.profileId, show, playingEpisodeRef?.episode ?: episode, parentTmdbId)
+                subtitleController.current.value?.takeIf { it.isEpisode && it.title == show.name }
+                    ?.let { subtitleController.addTmdbId(it, parentTmdbId) }
             }
         }
     }

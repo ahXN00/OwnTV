@@ -2,9 +2,12 @@ package tv.own.owntv.features.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import tv.own.owntv.core.subtitles.OpenSubtitlesAccountManager
@@ -42,19 +45,25 @@ class OpenSubtitlesViewModel(
     val error: StateFlow<Error?> = _error.asStateFlow()
 
     init {
-        // Show the stored session immediately, then refresh the allowance from the provider.
+        // Again on every profile change: this view model outlives a switch.
         viewModelScope.launch {
-            val pid = activeProfile() ?: return@launch
-            val stored = accounts.session(pid)
-            _state.value = stored?.let { UiState.SignedIn(it) } ?: UiState.SignedOut
-            if (stored != null) {
-                runCatching { accounts.refreshUserInfo(pid) }
-                    .onSuccess { updated ->
+            settings.activeProfileId.distinctUntilChanged().collectLatest { pid ->
+                val stored = pid.takeIf { it >= 0 }?.let { accounts.session(it) }
+                _state.value = stored?.let { UiState.SignedIn(it) } ?: UiState.SignedOut
+                _error.value = null
+                // Show the stored session immediately, then refresh the allowance from the provider.
+                if (stored != null) {
+                    try {
+                        val updated = accounts.refreshUserInfo(pid)
                         _state.value = updated?.let { UiState.SignedIn(it) } ?: UiState.SignedOut
+                    } catch (c: CancellationException) {
+                        throw c
+                    } catch (e: Exception) {
+                        // Network failure: keep showing the stored snapshot — but say why in the log,
+                        // since a silent failure here just looks like a missing Downloads row.
+                        android.util.Log.w("OpenSubtitles", "user-info refresh failed: ${e.message}")
                     }
-                    // Network failure: keep showing the stored snapshot — but say why in the log,
-                    // since a silent failure here just looks like a missing Downloads row.
-                    .onFailure { android.util.Log.w("OpenSubtitles", "user-info refresh failed: ${it.message}") }
+                }
             }
         }
     }
@@ -68,8 +77,9 @@ class OpenSubtitlesViewModel(
             val pid = activeProfile() ?: return@launch
             _state.value = UiState.Busy
             runCatching { accounts.signIn(pid, username, password, staySignedIn) }
-                .onSuccess { _state.value = UiState.SignedIn(it) }
+                .onSuccess { if (activeProfile() == pid) _state.value = UiState.SignedIn(it) }
                 .onFailure { e ->
+                    if (activeProfile() != pid) return@onFailure
                     _state.value = UiState.SignedOut
                     // Cause only — never the credentials that were submitted.
                     android.util.Log.w("OpenSubtitles", "sign-in failed: ${e.javaClass.simpleName}: ${e.message}")
@@ -91,7 +101,10 @@ class OpenSubtitlesViewModel(
             if (state.value !is UiState.SignedIn) return@launch
             runCatching { accounts.refreshUserInfo(pid) }
                 .onSuccess { updated ->
-                    _state.value = updated?.let { UiState.SignedIn(it) } ?: UiState.SignedOut
+                    // Signed out, or another profile, while the answer was on its way.
+                    if (activeProfile() == pid && state.value is UiState.SignedIn) {
+                        _state.value = updated?.let { UiState.SignedIn(it) } ?: UiState.SignedOut
+                    }
                 }
                 .onFailure {
                     android.util.Log.w("OpenSubtitles", "manual refresh failed: ${it.javaClass.simpleName}: ${it.message}")

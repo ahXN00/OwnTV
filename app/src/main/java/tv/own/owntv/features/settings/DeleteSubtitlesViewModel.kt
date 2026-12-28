@@ -2,16 +2,20 @@ package tv.own.owntv.features.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import tv.own.owntv.core.database.dao.LinkedSubtitle
+import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.core.subtitles.SubtitleController
 
 /** Backs the "Delete subtitles" screen: downloaded subs per Movies/Series, with delete. */
 class DeleteSubtitlesViewModel(
     private val controller: SubtitleController,
+    settings: SettingsRepository,
 ) : ViewModel() {
 
     enum class Section(val mediaType: String) {
@@ -30,11 +34,23 @@ class DeleteSubtitlesViewModel(
     private val _seriesCount = MutableStateFlow(0)
     val seriesCount: StateFlow<Int> = _seriesCount.asStateFlow()
 
-    init { refresh() }
+    private var loadJob: Job? = null
+
+    init {
+        // Again on every profile change: this view model outlives a switch, and the list is per profile.
+        viewModelScope.launch {
+            settings.activeProfileId.distinctUntilChanged().collect {
+                _items.value = emptyList()
+                _movieCount.value = 0
+                _seriesCount.value = 0
+                refresh()
+            }
+        }
+    }
 
     fun selectSection(section: Section) {
         _section.value = section
-        reloadItems()
+        refresh()
     }
 
     fun deleteOne(item: LinkedSubtitle) {
@@ -57,14 +73,11 @@ class DeleteSubtitlesViewModel(
     }
 
     private fun refresh() {
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             _movieCount.value = controller.downloadsForType(Section.MOVIES.mediaType).size
             _seriesCount.value = controller.downloadsForType(Section.SERIES.mediaType).size
-            reloadItems()
+            _items.value = controller.downloadsForType(_section.value.mediaType)
         }
-    }
-
-    private fun reloadItems() {
-        viewModelScope.launch { _items.value = controller.downloadsForType(_section.value.mediaType) }
     }
 }
