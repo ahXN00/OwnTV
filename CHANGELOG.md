@@ -8,7 +8,7 @@
 > issues and pull requests) and **Thanks:** (community contributors), each left out when empty. The
 > detail is in the commit itself. Sections before v5.2.2 keep their old form.
 
-## v5.2.4 — unreleased
+## v5.3.0 — unreleased
 
 ### ✨ New features
 - **Voice search works from the search boxes and can listen without leaving OwnTV** `76fd8133`
@@ -24,6 +24,8 @@
 - **A channel's programmes open from the channel list in the player** `1438bf95`
 - **Playlists can be moved up and down** `87bd1866` `ahXN00/OwnTV_Core@31f86fe9`
 - **A category of your own can follow whole provider folders** `3af69ee0` `ahXN00/OwnTV_Core@31f86fe9`
+- **Go back to the previous version, and a way out when OwnTV does not start** `21a593a3` `ahXN00/OwnTV_Core@b743a4d8`
+- **Popular, top rated and new titles are on Home by default** `ahXN00/OwnTV_Core@27d23f8e`
 
 ### 🐛 Fixes
 - **In right-to-left languages the remote arrows follow the menus and their hints** `034df1c9`
@@ -75,6 +77,17 @@
 - **mpv, films and engine switches: surface, speed, pause and place stay right; playlist links, RTSP and Dolby Vision 7 play** `ahXN00/OwnTV_Core@fba2f47d`
 - **A rewind after a break in the stream shows how far behind live it really is** `ahXN00/OwnTV_Core@09f657b5`
 - **A recording to a Windows share survives a short loss of the network** `ahXN00/OwnTV_Core@da282dd9`
+- **A recording opens in the external player when Live TV uses one** `079c16e4` `ahXN00/OwnTV_Core@f31b19c6`
+- **In right-to-left languages the guide's time line and subtitle corners are on the right side** `78aba145`
+- **Subtitles and the OpenSubtitles account follow the film and the profile** `58bc91a2` `ahXN00/OwnTV_Core@257b930f`
+- **A playlist test that was dismissed no longer answers the next one** `8c8ca967`
+- **Two recordings of one name keep their files in order on every system** `ahXN00/OwnTV_Core@4c65155d`
+- **A guide that never writes its closing tag is loaded once, not twice** `ahXN00/OwnTV_Core@44792322`
+- **A restore never gives data to the wrong profile, guide or subtitle** `ahXN00/OwnTV_Core@5063ded9`
+- **Leaving a screen stops its download at once** `ahXN00/OwnTV_Core@fa2b46dc`
+- **A manual recording keeps its times when the clocks change** `ahXN00/OwnTV_Core@9303c560`
+- **Pausing a download that has just finished no longer marks it as paused** `ahXN00/OwnTV_Core@5a736c62`
+- **"New in cinemas and on TV" no longer repeats the titles of Popular** `ahXN00/OwnTV_Core@d2980079`
 
 **Closed:** issues #395, #396, #405, #428, #429, #433, #434, #435, #436 · PRs #430, #431, #437
 
