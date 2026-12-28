@@ -1794,6 +1794,8 @@ internal fun VideoPlayerGroupRows(
                 val commit: () -> Unit = {
                     src?.let {
                         vm.setSourceLiveLatency(it.id, tv.own.owntv.core.settings.LiveLatency.CUSTOM.name, secs)
+                        // The stepper counts from this copy: the next press must start at the new value.
+                        latencySource = it.copy(liveLatencyMode = tv.own.owntv.core.settings.LiveLatency.CUSTOM.name, liveLatencyCustomSecs = secs)
                     }
                 }
                 // A below-Balanced number gets the same acknowledgement the global setting asks for.
@@ -1804,7 +1806,10 @@ internal fun VideoPlayerGroupRows(
                 }
             },
             onReset = {
-                latencySource?.let { vm.setSourceLiveLatency(it.id, null, FOLLOW_GLOBAL_LATENCY_SECS) }
+                latencySource?.let {
+                    vm.setSourceLiveLatency(it.id, null, FOLLOW_GLOBAL_LATENCY_SECS)
+                    latencySource = it.copy(liveLatencyMode = null, liveLatencyCustomSecs = FOLLOW_GLOBAL_LATENCY_SECS)
+                }
             },
             onDismiss = { dialog = Dialog.LIVE_LATENCY_SOURCE }, // back one level, to the mode picker
         )

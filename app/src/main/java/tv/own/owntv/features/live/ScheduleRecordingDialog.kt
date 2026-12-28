@@ -58,15 +58,7 @@ internal fun ScheduleRecordingDialog(
     var startMin by remember { mutableIntStateOf(firstStart.get(Calendar.HOUR_OF_DAY) * 60 + firstStart.get(Calendar.MINUTE)) }
     var endMin by remember { mutableIntStateOf((startMin + 60) % MINUTES_PER_DAY) }
 
-    fun instantOf(dayOffset: Int, minuteOfDay: Int): Long = Calendar.getInstance().apply {
-        timeInMillis = nowMs
-        set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-        add(Calendar.DAY_OF_YEAR, dayOffset)
-        add(Calendar.MINUTE, minuteOfDay)
-    }.timeInMillis
-
-    val startMs = instantOf(day, startMin)
-    val stopMs = instantOf(day, endMin)
+    val (startMs, stopMs) = RecordingSchedule.manualTimes(nowMs, day, startMin, endMin)
     val window = RecordingSchedule.manualWindow(startMs, stopMs, nowMs)
     val clashes by produceState(emptyList<RecordingEntity>(), startMs, stopMs) { value = clashesFor(startMs, stopMs) }
 
@@ -97,7 +89,7 @@ internal fun ScheduleRecordingDialog(
             verticalAlignment = Alignment.Bottom,
         ) {
             TimeWheel(
-                value = formatDay(instantOf(day, 0)),
+                value = formatDay(RecordingSchedule.clockTime(nowMs, day, 0)),
                 onUp = { day = (day - 1).coerceAtLeast(0) },
                 onDown = { day = (day + 1).coerceAtMost(DAYS_AHEAD) },
                 modifier = Modifier.weight(1.6f).focusRequester(dayFocus),
