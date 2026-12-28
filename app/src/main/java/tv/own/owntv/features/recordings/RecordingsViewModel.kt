@@ -111,7 +111,7 @@ class RecordingsViewModel(
      * while it is being written, and offering that from this screen would mean two readers on one
      * growing file and a picture that stops at whatever byte it started from.
      */
-    fun play(recording: RecordingEntity) {
+    fun play(recording: RecordingEntity, onInternal: () -> Unit, onExternal: () -> Unit) {
         if (recording.status != RecordingStatus.COMPLETED) return
         val path = recording.filePath ?: return
         _lastPlayedId.value = recording.id
@@ -121,16 +121,14 @@ class RecordingsViewModel(
             val categoryId = (category as? ItemCategory.Found)?.id
             if (!tv.own.owntv.core.download.RemoteFileRelay.isRemote(path) && settings.externalPlayerFor(MediaType.LIVE).first()) {
                 externalPlayerLauncher.launch(path, recording.title)
+                onExternal()
                 return@launch
             }
             playingFiles.started(path, categoryId)
+            onInternal()
             player.play(path, title = recording.title, isLive = false)
         }
     }
-
-    /** True when playback should be handed to another app, so the shell does not mount its player. */
-    val externalPlayerOn: StateFlow<Boolean> = settings.externalPlayerFor(MediaType.LIVE)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     /** Ends a running recording and keeps what it captured — a short recording, not a failure. */
     fun stop(recording: RecordingEntity) = recordings.stop(recording)

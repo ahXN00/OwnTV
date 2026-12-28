@@ -130,13 +130,10 @@ fun DownloadsScreen(
     val details by vm.details.collectAsStateWithLifecycle()
     val active by vm.active.collectAsStateWithLifecycle()
     val lastPlayedId by vm.lastPlayedId.collectAsStateWithLifecycle()
-    // Never mount the in-app player (it spins up mpv) when playback is handed to an external app.
-    val externalPlayerOn by vm.externalPlayerOn.collectAsStateWithLifecycle()
     val localStorage by vm.storage.collectAsStateWithLifecycle()
     val downloadRoot by vm.downloadRoot.collectAsStateWithLifecycle()
     val recordings by recVm.rows.collectAsStateWithLifecycle()
     val seriesRules by recVm.seriesRules.collectAsStateWithLifecycle()
-    val recExternal by recVm.externalPlayerOn.collectAsStateWithLifecycle()
     val recMissing by recVm.missingFiles.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -188,7 +185,7 @@ fun DownloadsScreen(
     // Returning from the player: back on the download that was played.
     LaunchedEffect(restoreFocus, listIds.size) {
         if (!restoreFocus || listIds.isEmpty()) return@LaunchedEffect
-        val id = lastPlayedId ?: recVm.lastPlayedId.value
+        val id = if (tab == DownloadsTab.RECORDINGS) recVm.lastPlayedId.value else lastPlayedId
         withFrameNanos { }
         if (id != null && id in listIds) focusRow(id) else entry()
         onRestored()
@@ -369,7 +366,7 @@ fun DownloadsScreen(
                                 seriesRules = seriesRules,
                                 focusOf = ::focusOf,
                                 onFocused = rowFocused,
-                                onPlay = { r -> recVm.play(r); if (!recExternal) onFullscreen() else wentExternal() },
+                                onPlay = { r -> recVm.play(r, onFullscreen, wentExternal) },
                                 onStop = { r -> recVm.stop(r) },
                                 onCancel = { r -> acted(r.id); recVm.cancel(r) },
                                 onRetry = { r -> recVm.retry(r) },
@@ -388,13 +385,13 @@ fun DownloadsScreen(
                                     remote = serverFile && !finished, server = serverFile && finished) { vm.delete(d) }
                             }
                             downloadGroup(R.string.content_downloads_group_downloading, downloading, first = true) { d ->
-                                DownloadItem(d, details[d.id], active?.takeIf { it.id == d.id }, downloading, vm, onFullscreen, externalPlayerOn, focusOf(d.id), askDelete, rowFocused, wentExternal, gone = d.filePath in missing)
+                                DownloadItem(d, details[d.id], active?.takeIf { it.id == d.id }, downloading, vm, onFullscreen, focusOf(d.id), askDelete, rowFocused, wentExternal, gone = d.filePath in missing)
                             }
                             downloadGroup(R.string.content_downloads_group_on_tv, onTv, first = downloading.isEmpty()) { d ->
-                                DownloadItem(d, details[d.id], null, downloading, vm, onFullscreen, externalPlayerOn, focusOf(d.id), askDelete, rowFocused, wentExternal, gone = d.filePath in missing)
+                                DownloadItem(d, details[d.id], null, downloading, vm, onFullscreen, focusOf(d.id), askDelete, rowFocused, wentExternal, gone = d.filePath in missing)
                             }
                             downloadGroup(R.string.download_servers, onServer, first = downloading.isEmpty() && onTv.isEmpty()) { d ->
-                                DownloadItem(d, details[d.id], null, downloading, vm, onFullscreen, externalPlayerOn, focusOf(d.id), askDelete, rowFocused, wentExternal, gone = d.filePath in missing)
+                                DownloadItem(d, details[d.id], null, downloading, vm, onFullscreen, focusOf(d.id), askDelete, rowFocused, wentExternal, gone = d.filePath in missing)
                             }
                         }
                     }
@@ -490,7 +487,6 @@ private fun DownloadItem(
     queue: List<DownloadEntity>,
     vm: DownloadsViewModel,
     onFullscreen: () -> Unit,
-    externalPlayerOn: Boolean,
     focus: FocusRequester,
     onDelete: (DownloadEntity) -> Unit,
     onFocused: (Long) -> Unit,
@@ -515,10 +511,7 @@ private fun DownloadItem(
         focus = focus,
         actions = actions,
         // OK plays a finished download; on any other row it steps to the row's first action.
-        onClick = if (d.status == DownloadStatus.COMPLETED && !gone && !server) ({
-            vm.play(d)
-            if (!externalPlayerOn || tv.own.owntv.core.jellyfin.isJellyfinCatalogItem(d.streamUrl)) onFullscreen() else wentExternal()
-        }) else null,
+        onClick = if (d.status == DownloadStatus.COMPLETED && !gone && !server) ({ vm.play(d, onFullscreen, wentExternal) }) else null,
         art = {
             if (!info?.artUrl.isNullOrBlank() || !d.posterUrl.isNullOrBlank()) {
                 AsyncImage(model = info?.artUrl ?: d.posterUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())

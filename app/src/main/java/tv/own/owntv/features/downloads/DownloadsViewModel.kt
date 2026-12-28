@@ -193,14 +193,6 @@ class DownloadsViewModel(
     private val _lastPlayedId = MutableStateFlow<Long?>(null)
     val lastPlayedId: StateFlow<Long?> = _lastPlayedId.asStateFlow()
 
-    /** "External player" for downloadable content — the screen must NOT open the fullscreen in-app player
-     *  when on (mounting it spins up an mpv instance even though play() branched to the external app).
-     *  The list mixes movies and episodes, so this is true when EITHER section is set to play externally;
-     *  [play] then re-checks the individual download's own section before branching. */
-    val externalPlayerOn: StateFlow<Boolean> =
-        kotlinx.coroutines.flow.combine(settings.externalPlayerMovies, settings.externalPlayerSeries) { m, s -> m || s }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, false)
-
     /** Always play this download in an external player, regardless of the global toggle. */
     fun playExternal(download: DownloadEntity) {
         val path = download.filePath ?: return
@@ -212,8 +204,11 @@ class DownloadsViewModel(
         }
     }
 
-    /** Play a completed download from its local file. */
-    fun play(download: DownloadEntity) {
+    /**
+     * Play a completed download from its local file. [onInternal] is called when it plays in the app,
+     * [onExternal] when it was handed to another app: the screen opens the player only for the first.
+     */
+    fun play(download: DownloadEntity, onInternal: () -> Unit, onExternal: () -> Unit) {
         val path = download.filePath?.takeUnless { tv.own.owntv.core.download.isServerDownload(it) } ?: return
         _lastPlayedId.value = download.id
         viewModelScope.launch {
@@ -225,12 +220,18 @@ class DownloadsViewModel(
             // A Jellyfin download plays here, where its watched state can be reported back to the server.
             if (start.jellyfinSourceId == null && settings.externalPlayerFor(download.mediaType).first()) {
                 externalPlayerLauncher.launch(path, download.title)
+                onExternal()
                 return@launch
             }
             playingFiles.started(path, categoryOf(download))
+            // Read before the player starts, so the subtitle context can be set right behind it.
+            val movie = if (download.mediaType == MediaType.MOVIE) runCatching { movieDao.getById(download.itemId) }.getOrNull() else null
+            val episode = if (download.mediaType == MediaType.EPISODE) runCatching { seriesDao.getEpisodeById(download.itemId) }.getOrNull() else null
+            val show = episode?.let { runCatching { seriesDao.getSeriesById(it.seriesId) }.getOrNull() }
+            onInternal()
             player.play(path, title = download.title, isLive = false, startPositionMs = start.startPositionMs,
                 jellyfinSourceId = start.jellyfinSourceId, jellyfinOfflineUri = start.jellyfinUri)
-            setSubtitleContext(download, path)
+            setSubtitleContext(pid, path, movie, show, episode)
         }
     }
 
@@ -262,25 +263,25 @@ class DownloadsViewModel(
         else -> null
     }
 
-    private suspend fun setSubtitleContext(download: DownloadEntity, localPath: String) {
-        val pid = settings.activeProfileId.first()
-        runCatching {
-            when (download.mediaType) {
-                MediaType.MOVIE -> movieDao.getById(download.itemId)?.let { movie ->
-                    val tmdbId = runCatching { metadata.resolveMovie(movie)?.tmdbId?.toLong() }.getOrNull()
-                    subtitleController.setMovie(pid, movie, tmdbId, localFilePath = localPath)
-                } ?: subtitleController.clear()
-                MediaType.EPISODE -> {
-                    val ep = seriesDao.getEpisodeById(download.itemId)
-                    val show = ep?.let { seriesDao.getSeriesById(it.seriesId) }
-                    if (ep != null && show != null) {
-                        val parentTmdbId = runCatching { metadata.resolveSeries(show)?.tmdbId?.toLong() }.getOrNull()
-                        subtitleController.setEpisode(pid, show, ep, parentTmdbId, localFilePath = localPath)
-                    } else subtitleController.clear()
-                }
-                else -> subtitleController.clear()
-            }
+    /** Set before the first suspension: the file's subtitles are restored as soon as it has loaded. */
+    private suspend fun setSubtitleContext(
+        profileId: Long,
+        localPath: String,
+        movie: tv.own.owntv.core.database.entity.MovieEntity?,
+        show: tv.own.owntv.core.database.entity.SeriesEntity?,
+        episode: tv.own.owntv.core.database.entity.EpisodeEntity?,
+    ) {
+        when {
+            movie != null -> subtitleController.setMovie(profileId, movie, null, localFilePath = localPath)
+            show != null && episode != null -> subtitleController.setEpisode(profileId, show, episode, null, localFilePath = localPath)
+            else -> return subtitleController.clear()
         }
+        val item = subtitleController.current.value
+        val tmdbId = runCatching {
+            if (movie != null) metadata.resolveMovie(movie)?.tmdbId?.toLong()
+            else show?.let { metadata.resolveSeries(it)?.tmdbId?.toLong() }
+        }.getOrNull()
+        subtitleController.addTmdbId(item, tmdbId)
     }
 
     fun retry(download: DownloadEntity) = downloadManager.retry(download)
