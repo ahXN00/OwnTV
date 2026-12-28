@@ -217,7 +217,7 @@ the hero has focus). Moving into the rows folds the hero to a single line; ▲ f
 unfolds it. **Posters only** makes the trending titles the first poster row instead; held OK or Menu on a poster opens its menu.
 
 **Popular**, **Top rated** and **New in cinemas and on TV** show only films and series from the user’s
-playlists. They default to off in **Settings → Layout → Home screen** and update only when OwnTV
+playlists. They are on by default (**Settings → Layout → Home screen**) and update only when OwnTV
 can reach TMDB directly.
 
 **Keep watching** follows: partly-watched films, episodes and recent channels as 16:9 stills (TMDB
