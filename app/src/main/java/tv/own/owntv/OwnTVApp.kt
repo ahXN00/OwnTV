@@ -21,6 +21,7 @@ import org.koin.android.ext.koin.androidLogger
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.core.logger.Level
+import tv.own.owntv.core.goback.StartGuard
 import tv.own.owntv.core.util.Perf
 import tv.own.owntv.core.di.coreModule
 import tv.own.owntv.core.di.databaseModule
@@ -64,6 +65,7 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
      * every Locale.getDefault() reader still depend on it.
      */
     override fun attachBaseContext(base: Context) {
+        tv.own.owntv.core.goback.GoBack.beforeStart(base)
         val tag = tv.own.owntv.core.i18n.LocaleStore.from(base).readBlocking()
         tv.own.owntv.core.i18n.AppLocale.applyGlobally(tag)
         super.attachBaseContext(tv.own.owntv.core.i18n.AppLocale.wrap(base, tag))
@@ -114,12 +116,14 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
         // repository instead of relying on core to guess it, the same as the phone app does. A
         // default that happens to be right for one app is a trap for every other one.
         tv.own.owntv.core.CoreBuildInfo.releaseRepo = "ahXN00/OwnTV"
-        // Fixed for this process before any player exists: the setting applies only after a restart.
-        tv.own.owntv.core.player.FfmpegAudioSetting.load(this)
         // First thing after the context exists: a crash from here on leaves a trace on disk that the
         // user can export from Settings, instead of being lost with the process.
         tv.own.owntv.core.util.CrashRecorder.diagnostics = { tv.own.owntv.player.LiveDiagnosticsLog.snapshot() }
         tv.own.owntv.core.util.CrashRecorder.install(this)
+        if (StartGuard.isRescueProcess(this)) return
+        if (StartGuard.begin(this)) return
+        // Fixed for this process before any player exists: the setting applies only after a restart.
+        tv.own.owntv.core.player.FfmpegAudioSetting.load(this)
         // Core learns a panel's session limit while syncing; the engine is what acts on it. Registered
         // before Koin so the very first source flow already reaches the player (see LiveSessionLimit).
         tv.own.owntv.core.player.LiveSessionLimit.report = tv.own.owntv.player.LiveStreamQuirks::rememberSessionLimit

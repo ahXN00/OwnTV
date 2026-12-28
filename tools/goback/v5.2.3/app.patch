@@ -1,0 +1,13 @@
+diff --git a/app/src/main/java/tv/own/owntv/OwnTVApp.kt b/app/src/main/java/tv/own/owntv/OwnTVApp.kt
+index 6f7dc192..ae7289c5 100644
+--- a/app/src/main/java/tv/own/owntv/OwnTVApp.kt
++++ b/app/src/main/java/tv/own/owntv/OwnTVApp.kt
+@@ -64,6 +64,8 @@ class OwnTVApp : Application(), SingletonImageLoader.Factory, androidx.work.Conf
+      * every Locale.getDefault() reader still depend on it.
+      */
+     override fun attachBaseContext(base: Context) {
++        // Before anything reads a setting: after going back one version the older settings return here.
++        tv.own.owntv.core.goback.GoBack.beforeStart(base)
+         val tag = tv.own.owntv.core.i18n.LocaleStore.from(base).readBlocking()
+         tv.own.owntv.core.i18n.AppLocale.applyGlobally(tag)
+         super.attachBaseContext(tv.own.owntv.core.i18n.AppLocale.wrap(base, tag))

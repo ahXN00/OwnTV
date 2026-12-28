@@ -1458,6 +1458,8 @@ title. Markers: `S01E05` (also `s1e5`, `S01 E05`, `S01.E05`, `S01-E05`, `S2019E0
 | A series says "Could not load the episodes" | The provider refused the episode list; the code in brackets (e.g. HTTP 407) says why. Stop any other stream on the account and open the series again |
 | Audio out of sync | Player → Audio → **A/V sync**, then **Remember this delay** |
 | Update says there isn't enough space | In-app updates need room for the whole APK — free some and retry |
+| A new version causes trouble | **⋯ More → About → Go back to the previous version**. Playlists, favorites, history and settings stay, also what you changed since the update. One version back, not further |
+| "OwnTV does not start" | OwnTV closed three times in a row while starting. **Go back** installs the version before, with your data; **Try again** starts this one once more |
 
 **Still stuck?** **⋯ More → Error log** holds the last crash and recent playback failures, and
 exports to `Download/owntv-playback-report.txt`. Bring it to

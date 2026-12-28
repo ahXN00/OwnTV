@@ -9,6 +9,7 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -63,6 +64,7 @@ import tv.own.owntv.BuildConfig
 import tv.own.owntv.R
 import tv.own.owntv.core.i18n.SupportedLocales
 import tv.own.owntv.core.model.MediaType
+import tv.own.owntv.core.goback.GoBackManager
 import tv.own.owntv.core.update.UpdateManager
 import tv.own.owntv.features.downloads.recordingWhen
 import tv.own.owntv.features.home.ChannelPlate
@@ -72,6 +74,7 @@ import tv.own.owntv.features.shell.components.ClearHistoryDialog
 import tv.own.owntv.features.shell.components.GITHUB_REPO
 import tv.own.owntv.features.shell.components.TELEGRAM_LINK
 import tv.own.owntv.features.shell.components.playbackDisplayName
+import tv.own.owntv.features.update.GoBackDialog
 import tv.own.owntv.features.update.UpdateDialog
 import tv.own.owntv.player.PlaybackErrorLog
 import tv.own.owntv.player.displayText
@@ -634,13 +637,27 @@ internal fun ErrorLogPage(setEntry: (() -> Boolean) -> Unit, onCountChanged: () 
 @Composable
 internal fun AboutPage(vm: MoreCountsViewModel, entry: FocusRequester, onOpenLanguage: () -> Unit) {
     val context = LocalContext.current
+    val goBack: GoBackManager = koinInject()
+    val offer = remember(goBack) { goBack.offer }
+    var showGoBack by remember { mutableStateOf(false) }
+    val goBackFocus = remember { FocusRequester() }
     val manager: UpdateManager = koinInject()
     val updateState by manager.state.collectAsStateWithLifecycle()
     val checkedAt by vm.lastUpdateCheckAt.collectAsStateWithLifecycle()
     var showUpdate by remember { mutableStateOf(false) }
     val updateFocus = remember { FocusRequester() }
-    var updateWasOpen by remember { mutableStateOf(false) }
-    LaunchedEffect(showUpdate) { if (showUpdate) updateWasOpen = true else if (updateWasOpen) { updateWasOpen = false; withFrameNanos { }; runCatching { updateFocus.requestFocus() } } }
+    var returnFocus by remember { mutableStateOf<FocusRequester?>(null) }
+    LaunchedEffect(showUpdate, showGoBack) {
+        when {
+            showUpdate -> returnFocus = updateFocus
+            showGoBack -> returnFocus = goBackFocus
+            else -> returnFocus?.let {
+                returnFocus = null
+                withFrameNanos { }
+                runCatching { it.requestFocus() }
+            }
+        }
+    }
     val sep = stringResource(R.string.content_epg_bits_separator)
     val accent = stageAccent.accent
 
@@ -693,7 +710,8 @@ internal fun AboutPage(vm: MoreCountsViewModel, entry: FocusRequester, onOpenLan
                 }
             }
         }
-        Row(Modifier.padding(top = 22.mpx), horizontalArrangement = Arrangement.spacedBy(10.mpx)) {
+        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+        FlowRow(Modifier.padding(top = 22.mpx), horizontalArrangement = Arrangement.spacedBy(10.mpx), verticalArrangement = Arrangement.spacedBy(10.mpx)) {
             // The link is for reading: a TV has no browser to open it in.
             Row(
                 Modifier.height(44.mpx).background(StageColors.ControlFill, RoundedCornerShape(15.mpx)).padding(horizontal = 16.mpx),
@@ -705,8 +723,12 @@ internal fun AboutPage(vm: MoreCountsViewModel, entry: FocusRequester, onOpenLan
             val languages = SupportedLocales.all.count { it.packaged }
             StageTool(pluralStringResource(R.plurals.more_about_languages, languages, languages), onClick = onOpenLanguage, icon = OwnTVIcon.LIST, boxed = true, modifier = Modifier.focusRequester(entry))
             StageTool(stringResource(R.string.settings_check_updates), onClick = { showUpdate = true }, icon = OwnTVIcon.REFRESH, boxed = true, modifier = Modifier.focusRequester(updateFocus))
+            if (offer != GoBackManager.Offer.NONE) {
+                StageTool(stringResource(R.string.goback_title), onClick = { showGoBack = true }, icon = OwnTVIcon.HISTORY, boxed = true, modifier = Modifier.focusRequester(goBackFocus))
+            }
         }
     }
+    if (showGoBack) GoBackDialog(goBack, offer) { showGoBack = false }
     if (showUpdate) {
         UpdateDialog(onDismiss = { showUpdate = false }, checkOnOpen = true)
     }

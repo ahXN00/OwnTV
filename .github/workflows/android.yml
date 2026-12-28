@@ -20,7 +20,8 @@ permissions:
 # Core (tv.own.owntv:core, :player-core) and the mpv engine (tv.own.owntv:libmpv) resolve from OwnTV's
 # public Maven repository, https://ahxn00.github.io/OwnTV_Core/maven — no token, so fork pull requests
 # build exactly like the maintainer's. There is no owntv.corePath here: CI deliberately builds against
-# the PINNED artifact, which is what a release actually ships. Local builds use the composite.
+# the PINNED artifact, which is what a release actually ships. Local builds use the composite. The one
+# exception is a go-back build that needs a patched core (tools/goback/build.sh).
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -145,6 +146,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 0  # Previous release tags can be on another branch.
 
       - name: Set up JDK 25
         uses: actions/setup-java@v6
@@ -167,15 +170,16 @@ jobs:
         run: |
           if [ "$IS_TAG" = "true" ]; then
             NAME="${GITHUB_REF_NAME#v}"                 # tag v1.2.0 -> 1.2.0
+            [[ $NAME =~ ^[0-9]+\.[0-9]{1,2}\.[0-9]{1,2}$ ]] || { echo "::error::Tag v$NAME is not vX.Y.Z."; exit 1; }
             IFS='.' read -r MA MI PA <<< "$NAME"
-            CODE=$(( ${MA:-0} * 10000 + ${MI:-0} * 100 + ${PA:-0} ))   # 1.2.0 -> 10200
-            [ "$CODE" -gt 0 ] || CODE=1
+            # 5.3.0 -> 503000. The last digit is for the go-back build of the release before, code + 5.
+            CODE=$(( (10#$MA * 10000 + 10#$MI * 100 + 10#$PA) * 10 ))
           else
             # Dev (non-tag) builds mirror the local-build fallback in app/build.gradle.kts:
             # pinned HIGH so a dev APK always installs over any published release
             # (no INSTALL_FAILED_VERSION_DOWNGRADE) and the in-app updater stays quiet.
             NAME="99.99.99"
-            CODE=99999
+            CODE=9999999
           fi
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
@@ -188,7 +192,7 @@ jobs:
           # Runs on every push (not just tags) so dev builds are also signed RELEASE builds —
           # required since R8 was enabled: only assembleRelease exercises shrinking/keep rules,
           # and a release-signed dev APK installs straight over a published release for testing.
-          # Fork PRs have no secrets, so they fall back to a debug build below.
+          # Forks may have no secrets, so they fall back to a debug build below.
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
             echo "KEYSTORE_FILE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
@@ -250,6 +254,8 @@ jobs:
             ./gradlew assembleDebug
             # Debug also builds both flavors; standard (arm) is the one most likely to be tested on a
             # real device. Surface it as the primary artifact; x86_64 debug is still in its folder.
+            X86_SRC=(app/build/outputs/apk/x86_64/debug/*.apk)
+            echo "X86_SRC=$X86_SRC" >> "$GITHUB_ENV"
             SRC=$(ls app/build/outputs/apk/standard/debug/*.apk | head -n1)
             echo "Built: $SRC"
             echo "ARM_SRC=$SRC" >> "$GITHUB_ENV"
@@ -278,6 +284,43 @@ jobs:
               echo "Packaged dist/OwnTV-x86_64-v${{ steps.ver.outputs.name }}.apk"
             fi
           fi
+
+      - name: Build and verify go-back APKs
+        id: goback
+        if: env.IS_TAG == 'true'
+        env:
+          VERSION_CODE: ${{ steps.ver.outputs.code }}
+          OWNTV_EDGE_MASTER: ${{ secrets.OWNTV_EDGE_MASTER }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: bash tools/goback/build.sh
+
+      - name: Enable KVM
+        if: github.event_name == 'push' || env.IS_TAG == 'true'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Check x86_64 startup
+        id: startup
+        if: github.event_name == 'push' || env.IS_TAG == 'true'
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          profile: pixel_2
+          disable-animations: true
+          script: bash tools/ci/start_check.sh
+
+      - name: Upload startup logcat
+        if: failure() && steps.startup.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          name: startup-logcat
+          path: ${{ runner.temp }}/start.log
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
@@ -333,6 +376,9 @@ jobs:
             dist/${{ env.APK_OUT }}
             dist/OwnTV.apk
             dist/OwnTV-x86_64-v${{ steps.ver.outputs.name }}.apk
+            ${{ steps.goback.outputs.previous && format('dist/OwnTV-goback-{0}.bin', steps.goback.outputs.previous) || '' }}
+            ${{ steps.goback.outputs.previous && format('dist/OwnTV-goback-x86_64-{0}.bin', steps.goback.outputs.previous) || '' }}
+          fail_on_unmatched_files: true
           body_path: dist/RELEASE_NOTES.md
           # Must stay false: it appends GitHub's auto commit/PR list under the body, which buries the
           # short in-app notes the updater dialog shows.

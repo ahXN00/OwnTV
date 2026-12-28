@@ -631,20 +631,26 @@ nothing yet only receives and never hosts, so only the established device enters
 **Updates** — in-app, from GitHub Releases, with an optional startup check, the full changelog on a
 manual check, and installation on the TV itself.
 
+**Go back one version** — About, the database recovery screen and the "OwnTV does not start" screen
+(shown after three failed starts in a row) install the version before this one over it. Every release
+carries that version again as a file of its own with a higher internal number, so Android accepts it.
+An update that changes the database keeps a copy of the old one for 30 days; going back puts it in
+place and then adds what changed since. Nothing is uninstalled and no user data is lost.
+
 ---
 
 ## 11. Tech stack
 
 | Area | Choice |
 |---|---|
-| Language | Kotlin 2.4.20 (no `kotlin-android` plugin; the Compose compiler plugin pulls the Kotlin Gradle plugin to this version) |
-| Build | AGP 9.4.0 / Gradle 9.8.2, KSP2 2.3.11, JDK 25 |
-| UI | Jetpack Compose for TV (`androidx.tv:tv-material` 1.1.0), Compose BOM 2026.08.00 |
+| Language | Kotlin 2.5.0 (no `kotlin-android` plugin; the Compose compiler plugin pulls the Kotlin Gradle plugin to this version) |
+| Build | AGP 9.5.3 / Gradle 9.9.4, KSP2 2.3.16, JDK 25 |
+| UI | Jetpack Compose for TV (`androidx.tv:tv-material` 1.1.0), Compose BOM 2026.12.00 |
 | Media | libmpv (FFmpeg) — `tv.own.owntv:libmpv`, OwnTV's own build (newest mpv + FFmpeg 9, monthly) · ExoPlayer/Media3 1.11.1 |
 | Database | Room 2.8.5 + Paging 3.5.1 + FTS4 (WAL) |
 | DI | Koin 4.2.2 |
 | Networking | OkHttp 5 — the panel-facing client is pinned to HTTP/1.1 for flaky IPTV panels, while the image client keeps h2 so poster grids multiplex on one connection |
-| Images | Coil 3.6.0 |
+| Images | Coil 3.6.2 |
 | Preferences | DataStore |
 | SDK | `minSdk 26`, `targetSdk 36`, `compileSdk 37`, `applicationId tv.own.owntv` |
 

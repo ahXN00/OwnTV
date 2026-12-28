@@ -32,6 +32,8 @@ import org.koin.android.ext.android.get
 import org.koin.android.ext.android.inject
 import org.koin.androidx.compose.koinViewModel
 import org.koin.androidx.viewmodel.ext.android.viewModel
+import tv.own.owntv.core.goback.GoBackManager
+import tv.own.owntv.core.goback.StartGuard
 import tv.own.owntv.core.database.DatabaseUpgrade
 import tv.own.owntv.core.util.Perf
 import tv.own.owntv.core.launcher.LauncherDeepLink
@@ -93,6 +95,7 @@ open class MainActivity : ComponentActivity() {
      */
     @Volatile
     private var startupSettled = false
+    private var shellStarted = false
 
     private val player: tv.own.owntv.player.OwnTVPlayer by inject()
     private val engines: tv.own.owntv.player.PlaybackEngines by inject()
@@ -140,6 +143,7 @@ open class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        if (!shellStarted) return
         // A picture-in-picture window only pauses the activity, so playback there never reaches this.
         if (!isChangingConfigurations) visibility.activityStopped()
         handOff.onActivityStopped()
@@ -147,22 +151,25 @@ open class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        visibility.removeListener(onVisibility)
+        if (shellStarted) visibility.removeListener(onVisibility)
         super.onDestroy()
     }
 
     override fun onResume() {
         super.onResume()
+        if (!shellStarted) return
         handOff.onActivityResumed()
     }
 
     /** Every screen this activity opens (a trailer in YouTube, a system settings page) is a hand-off. */
     override fun startActivity(intent: Intent, options: Bundle?) {
+        if (StartGuard.tripped) return super.startActivity(intent, options)
         tv.own.owntv.features.pip.startAsHandOff(intent) { super.startActivity(it, options) }
     }
 
     override fun onStart() {
         super.onStart()
+        if (!shellStarted) return
         // Paired with onStop (see [onVisibility]); notably the TV screensaver, which kicks in during a long pause.
         visibility.activityStarted()
         // Staleness-based auto refresh on resume (interval modes only — STARTUP is cold-start only). The
@@ -203,11 +210,7 @@ open class MainActivity : ComponentActivity() {
         // postSplashScreenTheme (Theme.OwnTV), so the activity ends up in the same theme as before.
         val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
-        tv.own.owntv.features.pip.PictureInPictureWindow.attach(this, get())
-        // The window only pauses the activity, so onStop's relock never runs while it is open: going into
-        // it is leaving the app, and a channel from a category the PIN opened stops there too.
-        addOnPictureInPictureModeChangedListener { if (it.isInPictureInPictureMode) shellViewModel.relockCategories() }
-        visibility.addListener(onVisibility)
+        if (StartGuard.divert(this)) return
         val splashDeadline = SystemClock.uptimeMillis() + SPLASH_TIMEOUT_MS
         var readyAt = 0L
         splash.setKeepOnScreenCondition {
@@ -223,12 +226,17 @@ open class MainActivity : ComponentActivity() {
         Log.d(TAG, "onCreate deepLinkHost=${intent.data?.host} deepLinkType=${pendingDeepLink?.javaClass?.simpleName ?: "none"}")
         val dbError = probeDatabase()
         if (dbError != null) {
+            val canGoBack = get<GoBackManager>().offer == GoBackManager.Offer.POSSIBLE
             contentReady = true // the recovery screen IS the destination — don't hold the splash over it
             startupSettled = true
             setContent {
                 tv.own.owntv.features.recovery.DatabaseRecoveryScreen(
                     message = dbError,
                     onRetry = { recreate() },
+                    onGoBack = if (canGoBack) ({
+                        StartGuard.open(this@MainActivity)
+                        finish()
+                    }) else null,
                     onResetData = {
                         // Explicit, twice-confirmed user choice — the only thing that clears a
                         // database SQLite refuses to open. Never automatic: automatic deletion was a real bug once.
@@ -239,6 +247,12 @@ open class MainActivity : ComponentActivity() {
             }
             return
         }
+        tv.own.owntv.features.pip.PictureInPictureWindow.attach(this, get())
+        // The window only pauses the activity, so onStop's relock never runs while it is open: going into
+        // it is leaving the app, and a channel from a category the PIN opened stops there too.
+        addOnPictureInPictureModeChangedListener { if (it.isInPictureInPictureMode) shellViewModel.relockCategories() }
+        visibility.addListener(onVisibility)
+        shellStarted = true
         Perf.stamp("db-probed") // main thread was blocked here: everything above is pre-composition
         setContent {
             // First composition pass — splits "process start → Compose is running" from

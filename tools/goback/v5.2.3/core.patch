@@ -1,0 +1,652 @@
+diff --git a/core/src/main/java/tv/own/owntv/core/database/Converters.kt b/core/src/main/java/tv/own/owntv/core/database/Converters.kt
+index 6ca9bfb8..3d01923e 100644
+--- a/core/src/main/java/tv/own/owntv/core/database/Converters.kt
++++ b/core/src/main/java/tv/own/owntv/core/database/Converters.kt
+@@ -32,7 +32,8 @@ class Converters {
+     @TypeConverter fun stringToRecordingStatus(v: String): RecordingStatus = RecordingStatus.valueOf(v)
+ 
+     @TypeConverter fun recordingFailureToString(v: RecordingFailure): String = v.name
+-    @TypeConverter fun stringToRecordingFailure(v: String): RecordingFailure = RecordingFailure.valueOf(v)
++    @TypeConverter fun stringToRecordingFailure(v: String): RecordingFailure =
++        RecordingFailure.entries.firstOrNull { it.name == v } ?: RecordingFailure.NONE
+ 
+     @TypeConverter fun tvProviderSurfaceToString(v: TvProviderSurface): String = v.name
+     @TypeConverter fun stringToTvProviderSurface(v: String): TvProviderSurface = TvProviderSurface.valueOf(v)
+diff --git a/core/src/main/java/tv/own/owntv/core/database/DatabaseUpgrade.kt b/core/src/main/java/tv/own/owntv/core/database/DatabaseUpgrade.kt
+index a4772402..8dec3cbd 100644
+--- a/core/src/main/java/tv/own/owntv/core/database/DatabaseUpgrade.kt
++++ b/core/src/main/java/tv/own/owntv/core/database/DatabaseUpgrade.kt
+@@ -32,8 +32,33 @@ object DatabaseUpgrade {
+         }
+     }
+ 
++    /** Something else that takes long runs before the database opens: the copy for going back. */
++    internal fun working() {
++        _running.value = true
++    }
++
+     /** The database is open: whatever ran before it has finished. */
+     internal fun opened() {
++        everOpened = true
++        _running.value = held
++    }
++
++    /** Whether the database has been opened in this process. */
++    @Volatile
++    internal var everOpened = false
++        private set
++
++    @Volatile
++    private var held = false
++
++    /** Keeps the screen up beyond the open, until [release]: the data the app would show is not complete yet. */
++    internal fun hold() {
++        held = true
++        _running.value = true
++    }
++
++    internal fun release() {
++        held = false
+         _running.value = false
+     }
+ }
+diff --git a/core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt b/core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt
+index 883d41f2..6d619422 100644
+--- a/core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt
++++ b/core/src/main/java/tv/own/owntv/core/database/OwnTVDatabase.kt
+@@ -121,7 +121,7 @@ import tv.own.owntv.core.database.dao.SubtitleDao
+         SeriesFtsEntity::class,
+         EpisodeFtsEntity::class,
+     ],
+-    version = 58, // v7: content_order (Move). v8: contentHash + browse/unique indexes. v9: EPG contentHash + natural key. v10: TMDB metadata cache. v11: movies/series rating-sort indexes. v12: metadata_cache trailerKey. v13: metadata_cache logoPath. v14: sources.mac (Stalker portal). v15: external-subtitle cache/selection/timing tables. v16: subtitle_link (downloaded-sub ↔ content). v17: sources.syncLive/Movies/Series (skip-sync enabledScope). v18: series.episodesSyncedAt (episode-cache freshness). v19: epg_channels.iconUrl (XMLTV channel logos). v20: channels (sourceId, number) index for direct tune. v21: series.addedAt + date-added sort indexes. v22: series_sort_order (per-series season/episode order). v23: sources.hlsSupported and sources.preferHls. v24: custom_category_members (user custom categories). v25: sources.livePrerollSecs (per-playlist "Pre-buffer"). v26: channels.catchupType + channels.httpHeaders (M3U catch-up styles + per-channel HTTP headers). v27: sources.maxConnections (Xtream session limit read at sync). v28: movies.httpHeaders + episodes.httpHeaders (per-item M3U HTTP headers). v29: optional Stalker serial/device IDs/signature. v30: source-scoped Now Trending snapshots. v31: indexed provider-title metadata and persistent Trending attempt state. v32: playback_prefs (per-item zoom + volume, keyed by the stable content key). v33: channels/movies/episodes drmConfig (M3U Widevine/ClearKey licence details). v34: sources.liveEnginePreference + sources.liveLatencyMode/liveLatencyCustomSecs (per-playlist Live TV engine and Live latency). v35: playback_prefs.audioDelayMs (per-item A/V-sync memory). v36: user_data_tombstones (deleted favorites/history/resume/memberships, so local sync propagates a deletion instead of undoing it). v37: episodes.airDateMs + metadata_cache.airDate (when an episode first aired — the provider's date, with TMDB's as the fallback) profiles.avatarPath (a picture of the user's own instead of a drawn tile). v38: sources.importPortalEpg (whether a Stalker portal's own guide may be imported). v39: recordings + recording_rules (live recording and its standing "record every showing" rules; never synced, never backed up). v40: sources.maxConnectionsProbedAt (when the app measured how many streams the provider really allows, for the providers that never say). v41: epg_channels.normName/normId (the matcher's normalized forms, stored at sync instead of recomputed per keystroke) and an epg_programmes (startMs, stopMs) index for time-bounded guide reads. v42: catalog_backfill (the Stalker VOD pages setup deliberately did not fetch, drained in the background). v43: channels/movies/episodes manifestType (the container an M3U entry declares via #KODIPROP:…manifest_type) and channels.directSource (the Xtream panel’s own URL, kept as a last-resort retry only). v44: playback_quirks (what a stream needs, shared by all profiles), playback_prefs.sourceId/audioLang/subtitleLang, and five per-playlist overrides on sources (catch-up zone/offset, VOD engine, tune timeout, Referer). v45: metadata_cache.originalLanguage (TMDB's original language, for the "Original language" audio choice). v46: playback_quirks.softwareDecode dropped (never written). v47: epg_programmes details (categories, year, rating, lengthMin, episode — the XMLTV details line) and programme_reminders. v48: downloads.reason/httpCode (why a download failed, waits or was paused). v49: sources.serverTimeZone (the Xtream panel's own zone, catch-up Automatic) and channels.catchupCorrectionMin (M3U catchup-correction). v50: epg_programmes (sourceId) and (sourceId, epgChannelId) indexes dropped (the natural key covers both; each slowed every guide write). v51: sources.cleanChannelNames/channelNameStrip (per-playlist "Clean channel names") and channels.providerName (the raw name, for guide matching). v52: the single-column channels/movies/series (sourceId) and (categoryId) indexes and channels (name) dropped (composites starting with the same column serve every query; each slowed every catalogue write). v53: sources.ignoreConnectionLimit (per-playlist "Ignore connection limit": Multiview and recordings stop counting the provider's stream limit). v54: playback_prefs.audioDelayMs dropped (the per-item delay lives in playback_quirks since v44; any value left is moved there first). v55: sources.catchupPreferHls (per-playlist "Prefer HLS for catch-up"). v56: channels/movies/series nameKey (the Unicode lowercase name: A–Z and search in every alphabet), their A–Z indexes on it, and their FTS tables on unicode61. v57: episodes.imageUrl (the provider's own picture of an episode).
++    version = OwnTVDatabase.VERSION, // v7: content_order (Move). v8: contentHash + browse/unique indexes. v9: EPG contentHash + natural key. v10: TMDB metadata cache. v11: movies/series rating-sort indexes. v12: metadata_cache trailerKey. v13: metadata_cache logoPath. v14: sources.mac (Stalker portal). v15: external-subtitle cache/selection/timing tables. v16: subtitle_link (downloaded-sub ↔ content). v17: sources.syncLive/Movies/Series (skip-sync enabledScope). v18: series.episodesSyncedAt (episode-cache freshness). v19: epg_channels.iconUrl (XMLTV channel logos). v20: channels (sourceId, number) index for direct tune. v21: series.addedAt + date-added sort indexes. v22: series_sort_order (per-series season/episode order). v23: sources.hlsSupported and sources.preferHls. v24: custom_category_members (user custom categories). v25: sources.livePrerollSecs (per-playlist "Pre-buffer"). v26: channels.catchupType + channels.httpHeaders (M3U catch-up styles + per-channel HTTP headers). v27: sources.maxConnections (Xtream session limit read at sync). v28: movies.httpHeaders + episodes.httpHeaders (per-item M3U HTTP headers). v29: optional Stalker serial/device IDs/signature. v30: source-scoped Now Trending snapshots. v31: indexed provider-title metadata and persistent Trending attempt state. v32: playback_prefs (per-item zoom + volume, keyed by the stable content key). v33: channels/movies/episodes drmConfig (M3U Widevine/ClearKey licence details). v34: sources.liveEnginePreference + sources.liveLatencyMode/liveLatencyCustomSecs (per-playlist Live TV engine and Live latency). v35: playback_prefs.audioDelayMs (per-item A/V-sync memory). v36: user_data_tombstones (deleted favorites/history/resume/memberships, so local sync propagates a deletion instead of undoing it). v37: episodes.airDateMs + metadata_cache.airDate (when an episode first aired — the provider's date, with TMDB's as the fallback) profiles.avatarPath (a picture of the user's own instead of a drawn tile). v38: sources.importPortalEpg (whether a Stalker portal's own guide may be imported). v39: recordings + recording_rules (live recording and its standing "record every showing" rules; never synced, never backed up). v40: sources.maxConnectionsProbedAt (when the app measured how many streams the provider really allows, for the providers that never say). v41: epg_channels.normName/normId (the matcher's normalized forms, stored at sync instead of recomputed per keystroke) and an epg_programmes (startMs, stopMs) index for time-bounded guide reads. v42: catalog_backfill (the Stalker VOD pages setup deliberately did not fetch, drained in the background). v43: channels/movies/episodes manifestType (the container an M3U entry declares via #KODIPROP:…manifest_type) and channels.directSource (the Xtream panel’s own URL, kept as a last-resort retry only). v44: playback_quirks (what a stream needs, shared by all profiles), playback_prefs.sourceId/audioLang/subtitleLang, and five per-playlist overrides on sources (catch-up zone/offset, VOD engine, tune timeout, Referer). v45: metadata_cache.originalLanguage (TMDB's original language, for the "Original language" audio choice). v46: playback_quirks.softwareDecode dropped (never written). v47: epg_programmes details (categories, year, rating, lengthMin, episode — the XMLTV details line) and programme_reminders. v48: downloads.reason/httpCode (why a download failed, waits or was paused). v49: sources.serverTimeZone (the Xtream panel's own zone, catch-up Automatic) and channels.catchupCorrectionMin (M3U catchup-correction). v50: epg_programmes (sourceId) and (sourceId, epgChannelId) indexes dropped (the natural key covers both; each slowed every guide write). v51: sources.cleanChannelNames/channelNameStrip (per-playlist "Clean channel names") and channels.providerName (the raw name, for guide matching). v52: the single-column channels/movies/series (sourceId) and (categoryId) indexes and channels (name) dropped (composites starting with the same column serve every query; each slowed every catalogue write). v53: sources.ignoreConnectionLimit (per-playlist "Ignore connection limit": Multiview and recordings stop counting the provider's stream limit). v54: playback_prefs.audioDelayMs dropped (the per-item delay lives in playback_quirks since v44; any value left is moved there first). v55: sources.catchupPreferHls (per-playlist "Prefer HLS for catch-up"). v56: channels/movies/series nameKey (the Unicode lowercase name: A–Z and search in every alphabet), their A–Z indexes on it, and their FTS tables on unicode61. v57: episodes.imageUrl (the provider's own picture of an episode).
+ 
+     exportSchema = true,
+ )
+@@ -157,6 +157,9 @@ abstract class OwnTVDatabase : RoomDatabase() {
+     companion object {
+         const val NAME = "owntv.db"
+ 
++        /** The format of this version; [tv.own.owntv.core.goback.GoBack] compares a file with it before Room does. */
++        const val VERSION = 58
++
+         /**
+          * v1 → v2: drop the foreign key on the EPG tables (standalone EPG sources use ids that
+          * aren't in `sources`). EPG data is transient and re-synced, so the tables are recreated
+diff --git a/core/src/main/java/tv/own/owntv/core/di/DatabaseModule.kt b/core/src/main/java/tv/own/owntv/core/di/DatabaseModule.kt
+index a1799338..93820d4f 100644
+--- a/core/src/main/java/tv/own/owntv/core/di/DatabaseModule.kt
++++ b/core/src/main/java/tv/own/owntv/core/di/DatabaseModule.kt
+@@ -32,7 +32,7 @@ val databaseModule = module {
+             //
+             // Revert path, if 3.x ever misbehaves on a specific device: change this to
+             // AndroidSQLiteDriver(). Nothing else in the codebase knows the difference.
+-            .setDriver(BundledSQLiteDriver())
++            .setDriver(tv.own.owntv.core.goback.GoBack.driver(androidContext(), BundledSQLiteDriver()))
+             .addMigrations(*OwnTVDatabase.ALL_MIGRATIONS.map(tv.own.owntv.core.database.DatabaseUpgrade::watch).toTypedArray())
+             .addCallback(object : RoomDatabase.Callback() {
+                 // Self-heal index/FTS drift on every open (no-op when healthy): an interrupted bulk
+diff --git a/core/src/main/java/tv/own/owntv/core/goback/GoBack.kt b/core/src/main/java/tv/own/owntv/core/goback/GoBack.kt
+new file mode 100644
+index 00000000..081c81a7
+--- /dev/null
++++ b/core/src/main/java/tv/own/owntv/core/goback/GoBack.kt
+@@ -0,0 +1,164 @@
++package tv.own.owntv.core.goback
++
++import android.app.Application
++import android.content.Context
++import android.os.Build
++import android.util.Log
++import androidx.room.useWriterConnection
++import androidx.sqlite.SQLiteConnection
++import androidx.sqlite.SQLiteDriver
++import tv.own.owntv.core.backup.BackupManager
++import tv.own.owntv.core.database.DatabaseUpgrade
++import tv.own.owntv.core.database.OwnTVDatabase
++import tv.own.owntv.core.goback.GoBackDatabase.Companion.deleteWithLog
++import java.io.File
++
++/**
++ * Going back one version without losing data. Android installs only a higher version number, so the older
++ * version is built once more with one ([isGoBackBuild]), and it cannot read a newer database, so the
++ * database and the settings are copied before an update changes them.
++ *
++ * Every version carries both ends: it copies when it finds itself after an update ([beforeStart], [driver]),
++ * and it puts the copy back and merges what the user did since when it finds a way back that was asked for
++ * ([beforeStart], [driver], [merge]). [GoBackManager] is the button.
++ */
++object GoBack {
++    private const val TAG = GoBackDatabase.TAG
++
++    /** A database copy can be hundreds of megabytes; after this long nobody goes back any more. */
++    private const val KEEP_MS = 30L * 24 * 60 * 60 * 1000
++
++    /** An installer prompt still open after this long was forgotten. */
++    private const val PENDING_MS = 24L * 60 * 60 * 1000
++    private const val MERGE_TRIES = 3
++
++    /** Before this, the clock of a box without a battery was not set yet. */
++    private const val CLOCK_SET_MS = 1_700_000_000_000L
++
++    internal fun files(context: Context) =
++        GoBackFiles(File(context.noBackupFilesDir, "goback"), File(context.filesDir, "datastore/owntv_settings.preferences_pb"))
++
++    /** Release numbers end in 0; the older version built again for going back ends in 5. */
++    fun isGoBackBuild(versionCode: Int): Boolean = versionCode % 10 == 5
++
++    /** The version this one was reached from by going back; an update to it cannot be installed. */
++    fun leftVersion(context: Context): String? = files(context).left
++
++    /**
++     * First line of each app's `Application.attachBaseContext`: before anything reads a setting. Only small
++     * files are touched here; the database follows when it is first opened ([driver]).
++     */
++    fun beforeStart(context: Context) {
++        if (processName(context) != context.packageName) return
++        // Never the reason the app does not start.
++        runCatching {
++            val info = context.packageManager.getPackageInfo(context.packageName, 0)
++            @Suppress("DEPRECATION")
++            val code = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
++            beforeStart(files(context), GoBackFiles.Version(code, info.versionName.orEmpty()), context.getDatabasePath(OwnTVDatabase.NAME).exists(), System.currentTimeMillis())
++        }.onFailure { Log.w(TAG, "start check failed", it) }
++        if (files(context).pending?.phase.let { it == GoBackFiles.Phase.SWAP || it == GoBackFiles.Phase.MERGE }) DatabaseUpgrade.hold()
++    }
++
++    internal fun beforeStart(files: GoBackFiles, now: GoBackFiles.Version, hasDatabase: Boolean, time: Long) {
++        val pending = files.pending
++        if (files.installed?.code == now.code) {
++            if (pending?.phase == GoBackFiles.Phase.READY && time - pending.at !in 0..PENDING_MS) files.deletePending()
++            files.previous?.let { previous ->
++                when {
++                    previous.at < CLOCK_SET_MS && time >= CLOCK_SET_MS -> files.previous = previous.copy(at = time)
++                    time - previous.at > KEEP_MS -> {
++                        files.previous = null
++                        files.deleteSettingsCopy()
++                        deleteWithLog(files.databaseCopy)
++                        deleteWithLog(files.newerDatabase)
++                    }
++                }
++            }
++            return
++        }
++        files.starts = 0
++        if (pending != null && pending.target == now.code && pending.phase != GoBackFiles.Phase.MERGE) {
++            files.pending = pending.copy(phase = GoBackFiles.Phase.SWAP)
++            files.left = pending.left
++            // Without a copy the older version reads the database as it is, and the settings with it.
++            if (files.databaseCopy.exists()) files.restoreSettings()
++        } else {
++            // A merge that is not done yet goes on in this version, also one given up in the last.
++            if (pending?.phase == GoBackFiles.Phase.MERGE) {
++                files.pending = pending.copy(tries = 0)
++            } else {
++                files.deletePending()
++                deleteWithLog(files.newerDatabase)
++            }
++            files.left = null
++            files.previous = null
++            if (hasDatabase) {
++                files.copySettings()
++                files.previous = GoBackFiles.Previous(at = time)
++            } else {
++                files.deleteSettingsCopy()
++                deleteWithLog(files.databaseCopy)
++            }
++        }
++        files.installed = now
++    }
++
++    /** [real], with the copy or the swap done before the app's database is opened for the first time. */
++    fun driver(context: Context, real: SQLiteDriver): SQLiteDriver = object : SQLiteDriver by real {
++        private var done = false
++
++        override fun open(fileName: String): SQLiteConnection {
++            synchronized(this) {
++                if (!done && File(fileName).name == OwnTVDatabase.NAME && processName(context) == context.packageName) {
++                    try {
++                        GoBackDatabase(files(context), real, OwnTVDatabase.VERSION, onWork = DatabaseUpgrade::working).beforeOpen(File(fileName))
++                    } catch (e: Exception) {
++                        DatabaseUpgrade.release()
++                        throw e
++                    }
++                    done = true
++                }
++            }
++            return real.open(fileName)
++        }
++    }
++
++    /**
++     * After Koin has started: brings what the user did since the update into the older database, behind the
++     * migration screen. The newer database is deleted only when that has worked; a merge that keeps failing
++     * is given up, so the app does not stay behind that screen.
++     */
++    suspend fun merge(context: Context, database: () -> OwnTVDatabase, backup: () -> BackupManager) {
++        val files = files(context)
++        if (files.pending?.phase.let { it == null || it == GoBackFiles.Phase.READY }) return
++        try {
++            database().useWriterConnection { } // the swap happens on the way
++            val pending = files.pending ?: return
++            if (files.changes.exists() && pending.tries < MERGE_TRIES) {
++                val tries = pending.tries + 1
++                files.pending = pending.copy(tries = tries)
++                val result = backup().import(files.changes, backupPassword = pending.password, mode = BackupManager.ImportMode.MERGE)
++                result.exceptionOrNull()?.let {
++                    Log.w(TAG, "merge failed, try $tries", it)
++                    return
++                }
++                Log.i(TAG, "merged ${result.getOrNull()?.items} items")
++            }
++            // Given up: what the user did since stays on the drive, and the next update tries again.
++            if (files.changes.exists() && pending.tries >= MERGE_TRIES) return
++            files.deletePending()
++            deleteWithLog(files.newerDatabase)
++        } catch (e: kotlinx.coroutines.CancellationException) {
++            throw e
++        } catch (e: Exception) {
++            Log.w(TAG, "merge not possible yet", e)
++        } finally {
++            DatabaseUpgrade.release()
++        }
++    }
++
++    internal fun processName(context: Context): String =
++        if (Build.VERSION.SDK_INT >= 28) Application.getProcessName()
++        else runCatching { File("/proc/self/cmdline").readText().substringBefore('\u0000') }.getOrDefault(context.packageName)
++}
+diff --git a/core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt b/core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt
+new file mode 100644
+index 00000000..1ecea6ef
+--- /dev/null
++++ b/core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt
+@@ -0,0 +1,147 @@
++package tv.own.owntv.core.goback
++
++import android.util.Log
++import androidx.sqlite.SQLiteConnection
++import androidx.sqlite.SQLiteDriver
++import androidx.sqlite.execSQL
++import java.io.File
++import java.io.FileOutputStream
++import java.io.IOException
++
++/**
++ * The two moments the database file itself is touched, both before Room opens it: the copy before an update
++ * changes its format, and the swap after going back. Every step can be cut off by a power failure and is
++ * then done again, or found done, at the next start.
++ */
++internal class GoBackDatabase(
++    private val files: GoBackFiles,
++    private val driver: SQLiteDriver,
++    /** The format this version works with. */
++    private val schema: Int,
++    private val freeSpace: (File) -> Long = File::getUsableSpace,
++    /** Told before anything that takes long. */
++    private val onWork: () -> Unit = {},
++) {
++
++    fun beforeOpen(database: File) {
++        val pending = files.pending
++        if (pending?.phase == GoBackFiles.Phase.SWAP) {
++            onWork()
++            if (files.databaseCopy.exists()) swap(database)
++            files.pending = pending.copy(phase = GoBackFiles.Phase.MERGE)
++            files.previous = null
++            files.deleteSettingsCopy()
++            return
++        }
++        val previous = files.previous ?: return
++        if (previous.schema != null || !database.exists()) return
++        val found = driver.open(database.path).use(::schemaOf)
++        // An older version installed by hand over a newer one: without the copy it could not start at all.
++        if (found > schema && files.databaseCopy.exists()) {
++            onWork()
++            swap(database)
++            files.previous = null
++            return
++        }
++        files.databaseCopy.delete()
++        files.previous = previous.copy(schema = found, noRoom = found < schema && !copy(database))
++    }
++
++    /** False when there is no room for it, or it failed: the update goes on, only the way back is gone. */
++    private fun copy(database: File): Boolean {
++        onWork()
++        val part = File(files.folder, "owntv.db.part")
++        return try {
++            driver.open(database.path).use(::checkpoint)
++            if (File(database.path + "-wal").length() > 0) throw IOException("the log was not written back")
++            val size = database.length()
++            // The migration that follows rewrites most of the file and needs about as much again.
++            if (freeSpace(files.folder) < size * 2 + SPARE_BYTES) {
++                Log.i(TAG, "no room for a copy of ${size / 1_048_576} MB")
++                return false
++            }
++            val started = System.nanoTime()
++            files.folder.mkdirs()
++            database.inputStream().channel.use { from ->
++                FileOutputStream(part).use { out ->
++                    var at = 0L
++                    while (at < size) {
++                        val moved = from.transferTo(at, size - at, out.channel)
++                        if (moved <= 0) throw IOException("copy stopped at $at of $size")
++                        at += moved
++                    }
++                    out.fd.sync()
++                }
++            }
++            part.moveTo(files.databaseCopy)
++            Log.i(TAG, "copied ${size / 1_048_576} MB in ${(System.nanoTime() - started) / 1_000_000} ms")
++            true
++        } catch (e: Exception) {
++            Log.w(TAG, "no copy of the database: ${e.javaClass.simpleName} ${e.message}")
++            part.delete()
++            false
++        }
++    }
++
++    private fun swap(database: File) {
++        if (database.exists()) {
++            // A newer database that cannot be read must not keep the older version from starting.
++            runCatching { carryOver(database) }.onFailure { Log.w(TAG, "nothing taken over: ${it.message}") }
++            runCatching { driver.open(database.path).use(::checkpoint) }.onFailure { Log.w(TAG, "the log was not written back: ${it.message}") }
++            deleteWithLog(files.newerDatabase)
++            database.moveTo(files.newerDatabase)
++        }
++        File(database.path + "-wal").delete()
++        File(database.path + "-shm").delete()
++        files.databaseCopy.moveTo(database)
++        File(files.databaseCopy.path + "-wal").delete()
++        File(files.databaseCopy.path + "-shm").delete()
++        Log.i(TAG, "the older database is back")
++    }
++
++    /**
++     * Takes the lists that only exist on this device, and in no backup, from the newer database into the
++     * copy: the files they stand for are on the drive as they are now, not as they were at the update.
++     * Columns only one of the two versions has are left out.
++     */
++    private fun carryOver(newer: File) = driver.open(files.databaseCopy.path).use { db ->
++        db.prepare("ATTACH DATABASE ? AS newer").use { it.bindText(1, newer.path); it.step() }
++        // Profiles and playlists deleted since: a merge only ever adds. Their rows go with them.
++        db.execSQL("PRAGMA foreign_keys = ON")
++        for (table in listOf("sources", "profiles")) db.execSQL("DELETE FROM main.`$table` WHERE id NOT IN (SELECT id FROM newer.`$table`)")
++        // A profile made since the update comes with the merge, after its recordings.
++        db.execSQL("PRAGMA foreign_keys = OFF")
++        for (table in DEVICE_TABLES) {
++            val columns = columnsOf(db, "main", table).intersect(columnsOf(db, "newer", table)).joinToString(", ") { "`$it`" }
++            if (columns.isEmpty()) continue
++            db.execSQL("BEGIN IMMEDIATE")
++            try {
++                db.execSQL("DELETE FROM main.`$table`")
++                db.execSQL("INSERT INTO main.`$table` ($columns) SELECT $columns FROM newer.`$table`")
++                db.execSQL("COMMIT")
++            } catch (e: Exception) {
++                runCatching { db.execSQL("ROLLBACK") }
++                Log.w(TAG, "$table stays as it was at the update: ${e.message}")
++            }
++        }
++        db.execSQL("DETACH DATABASE newer")
++        checkpoint(db)
++    }
++
++    private fun columnsOf(db: SQLiteConnection, schemaName: String, table: String): Set<String> =
++        db.prepare("PRAGMA $schemaName.table_info(`$table`)").use { s -> buildSet { while (s.step()) add(s.getText(1)) } }
++
++    private fun schemaOf(db: SQLiteConnection): Int = db.prepare("PRAGMA user_version").use { it.step(); it.getLong(0).toInt() }
++
++    private fun checkpoint(db: SQLiteConnection) { db.prepare("PRAGMA wal_checkpoint(TRUNCATE)").use { it.step() } }
++
++    internal companion object {
++        const val TAG = "OwnTVGoBack"
++        const val SPARE_BYTES = 200L * 1024 * 1024
++        val DEVICE_TABLES = listOf("downloads", "recording_rules", "recordings", "programme_reminders", "local_file_progress")
++
++        fun deleteWithLog(database: File) {
++            for (suffix in listOf("", "-wal", "-shm")) File(database.path + suffix).delete()
++        }
++    }
++}
+diff --git a/core/src/main/java/tv/own/owntv/core/goback/GoBackFiles.kt b/core/src/main/java/tv/own/owntv/core/goback/GoBackFiles.kt
+new file mode 100644
+index 00000000..273237fd
+--- /dev/null
++++ b/core/src/main/java/tv/own/owntv/core/goback/GoBackFiles.kt
+@@ -0,0 +1,131 @@
++package tv.own.owntv.core.goback
++
++import org.json.JSONObject
++import java.io.File
++import java.io.FileOutputStream
++import java.nio.file.Files
++import java.nio.file.StandardCopyOption
++
++/**
++ * What "go back one version" keeps on the drive, and nothing else: plain files in the app's private,
++ * never backed up folder, readable before Koin, the settings or the database exist.
++ *
++ * - `installed.json`: the version that ran last, which is how an update is noticed;
++ * - `previous.json`: the update to this version, and what became of the copy;
++ * - `owntv.db` and `settings.copy`: the database and the settings as the version before left them. The other
++ *   stores (customizations, guides, paired devices, unsent positions) belong to the ids of both databases and
++ *   to no version, so they simply stay;
++ * - `pending.json` and `changes.own`: a way back that was asked for, and what the user did since the update;
++ * - `newer.db`: the database that was swapped out, kept until the merge has worked;
++ * - `left.json`: the version that was left, which the updater must not offer again.
++ */
++internal class GoBackFiles(val folder: File, private val settings: File) {
++
++    val databaseCopy = File(folder, "owntv.db")
++    val newerDatabase = File(folder, "newer.db")
++    val changes = File(folder, "changes.own")
++    private val settingsCopy = File(folder, "settings.copy")
++    private val installedFile = File(folder, "installed.json")
++    private val previousFile = File(folder, "previous.json")
++    private val pendingFile = File(folder, "pending.json")
++    private val leftFile = File(folder, "left.json")
++    private val startsFile = File(folder, "starts")
++
++    data class Version(val code: Long, val name: String)
++
++    /** [schema] is null until the database was looked at; [noRoom] says the copy did not fit. */
++    data class Previous(val at: Long, val schema: Int? = null, val noRoom: Boolean = false)
++
++    enum class Phase {
++        /** Asked for: the installer has the older version, nothing has changed yet. */
++        READY,
++
++        /** The older version has started; its database is not in place yet. */
++        SWAP,
++
++        /** The older database is in place; what the user did since is not in it yet. */
++        MERGE,
++    }
++
++    data class Pending(val target: Long, val left: String, val phase: Phase, val password: String?, val at: Long, val tries: Int = 0)
++
++    var installed: Version?
++        get() = read(installedFile) { Version(it.getLong("code"), it.optString("name")) }
++        set(value) = write(installedFile, value?.let { JSONObject().put("code", it.code).put("name", it.name) })
++
++    var previous: Previous?
++        get() = read(previousFile) {
++            Previous(it.getLong("at"), if (it.has("schema")) it.getInt("schema") else null, it.optBoolean("noRoom"))
++        }
++        set(value) = write(
++            previousFile,
++            value?.let { JSONObject().put("at", it.at).put("noRoom", it.noRoom).apply { it.schema?.let { s -> put("schema", s) } } },
++        )
++
++    var pending: Pending?
++        get() = read(pendingFile) {
++            Pending(
++                it.getLong("target"), it.getString("left"), Phase.valueOf(it.getString("phase")),
++                it.optString("password").ifEmpty { null }, it.getLong("at"), it.optInt("tries"),
++            )
++        }
++        set(value) = write(
++            pendingFile,
++            value?.let {
++                JSONObject().put("target", it.target).put("left", it.left).put("phase", it.phase.name)
++                    .put("password", it.password.orEmpty()).put("at", it.at).put("tries", it.tries)
++            },
++        )
++
++    /** The version this one came back from, null for any other. */
++    var left: String?
++        get() = read(leftFile) { it.getString("name") }
++        set(value) = write(leftFile, value?.let { JSONObject().put("name", it) })
++
++    /** Starts in a row that have not got as far as a working app. */
++    var starts: Int
++        get() = runCatching { startsFile.readText().trim().toInt() }.getOrDefault(0)
++        set(value) {
++            if (value == 0) startsFile.delete() else runCatching { folder.mkdirs(); startsFile.writeText(value.toString()) }
++        }
++
++    /** The settings, copied before this version has written to them. */
++    fun copySettings() {
++        folder.mkdirs()
++        settingsCopy.delete()
++        val part = File(folder, "settings.part")
++        if (!settings.exists()) return
++        settings.copyTo(part, overwrite = true)
++        part.moveTo(settingsCopy)
++    }
++
++    /** Puts the copied settings back, whole or not at all. */
++    fun restoreSettings() {
++        if (!settingsCopy.exists()) return
++        val part = File(settings.path + ".part")
++        settingsCopy.copyTo(part, overwrite = true)
++        part.moveTo(settings)
++    }
++
++    fun deleteSettingsCopy() { settingsCopy.delete() }
++
++    fun deletePending() {
++        pendingFile.delete()
++        changes.delete()
++    }
++
++    /** Whole or not at all: a file cut off by a power failure would lose the way back. */
++    private fun write(file: File, content: JSONObject?) {
++        if (content == null) { file.delete(); return }
++        folder.mkdirs()
++        val part = File(folder, file.name + ".part")
++        FileOutputStream(part).use { it.write(content.toString().toByteArray()); it.fd.sync() }
++        part.moveTo(file)
++    }
++
++    private fun <T> read(file: File, parse: (JSONObject) -> T): T? =
++        if (!file.isFile) null else runCatching { parse(JSONObject(file.readText())) }.getOrNull()
++}
++
++/** A rename that takes the place of [target], and says why when it fails. */
++internal fun File.moveTo(target: File) { Files.move(toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING) }
+diff --git a/core/src/main/java/tv/own/owntv/core/update/UpdateManager.kt b/core/src/main/java/tv/own/owntv/core/update/UpdateManager.kt
+index e1b1a826..868e12b5 100644
+--- a/core/src/main/java/tv/own/owntv/core/update/UpdateManager.kt
++++ b/core/src/main/java/tv/own/owntv/core/update/UpdateManager.kt
+@@ -130,7 +130,7 @@ class UpdateManager(
+                         ?: throw NoCompatibleApkException()
+                     val info = UpdateInfo(version, notes, apkUrl)
+                     settings.recordUpdateCheck(System.currentTimeMillis())
+-                    if (isNewer(version, currentVersion)) _state.value = State.Available(info)
++                    if (isNewer(version, currentVersion) && version != tv.own.owntv.core.goback.GoBack.leftVersion(context)) _state.value = State.Available(info)
+                     else _state.value = State.UpToDate
+                 }
+             }.onFailure { error ->
+diff --git a/player-core/src/main/java/tv/own/owntv/player/PlaybackStartup.kt b/player-core/src/main/java/tv/own/owntv/player/PlaybackStartup.kt
+index 97051a8a..7c90a2c0 100644
+--- a/player-core/src/main/java/tv/own/owntv/player/PlaybackStartup.kt
++++ b/player-core/src/main/java/tv/own/owntv/player/PlaybackStartup.kt
+@@ -42,6 +42,8 @@ object PlaybackStartup {
+             }
+         }
+         scope.launch { settings.runOneTimeMigrations() }
++        // The first start after going back one version: what the user did since the update comes in.
++        scope.launch { tv.own.owntv.core.goback.GoBack.merge(context, { GlobalContext.get().get() }, { GlobalContext.get().get() }) }
+         // Once: list orders saved by older versions held every item of the list, so the sort chip could not
+         // sort it. They are dropped (Favorites kept); the lists start again from the playlist's order.
+         scope.launch {
+diff --git a/tools/i18n/safe_literals.txt b/tools/i18n/safe_literals.txt
+index 1795d16e..a39c9b12 100644
+--- a/tools/i18n/safe_literals.txt
++++ b/tools/i18n/safe_literals.txt
+@@ -2513,6 +2513,73 @@
+ 1	log	core/src/main/java/tv/own/owntv/core/files/RemoteFiles.kt	RemoteFiles
+ 1	protocol	core/src/main/java/tv/own/owntv/core/files/RemoteFiles.kt	Video
+ 1	log	core/src/main/java/tv/own/owntv/core/files/RemoteFiles.kt	libraries
++1	file-path	core/src/main/java/tv/own/owntv/core/goback/GoBack.kt	/proc/self/cmdline
++1	compiler	core/src/main/java/tv/own/owntv/core/goback/GoBack.kt	DEPRECATION
++1	file-path	core/src/main/java/tv/own/owntv/core/goback/GoBack.kt	datastore/owntv_settings.preferences_pb
++1	file-path	core/src/main/java/tv/own/owntv/core/goback/GoBack.kt	goback
++1	log	core/src/main/java/tv/own/owntv/core/goback/GoBack.kt	merge failed, try $tries
++1	log	core/src/main/java/tv/own/owntv/core/goback/GoBack.kt	merge not possible yet
++1	log	core/src/main/java/tv/own/owntv/core/goback/GoBack.kt	merged ${result.getOrNull()?.items} items
++1	log	core/src/main/java/tv/own/owntv/core/goback/GoBack.kt	start check failed
++1	empty	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	\0
++1	log	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	$table stays as it was at the update: ${e.message}
++1	sql	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	,
++3	file-path	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	-shm
++4	file-path	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	-wal
++1	sql	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	ATTACH DATABASE ? AS newer
++1	sql	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	BEGIN IMMEDIATE
++1	sql	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	COMMIT
++1	sql	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	DELETE FROM main.`$table`
++1	sql	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	DELETE FROM main.`$table` WHERE id NOT IN (SELECT id FROM newer.`$table`)
++1	sql	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	DETACH DATABASE newer
++1	sql	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	INSERT INTO main.`$table` ($columns) SELECT $columns FROM newer.`$table`
++1	log	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	OwnTVGoBack
++1	sql	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	PRAGMA $schemaName.table_info(`$table`)
++1	sql	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	PRAGMA foreign_keys = OFF
++1	sql	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	PRAGMA foreign_keys = ON
++1	sql	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	PRAGMA user_version
++1	sql	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	PRAGMA wal_checkpoint(TRUNCATE)
++1	sql	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	ROLLBACK
++1	sql	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	`$it`
++1	log	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	copied ${size / 1_048_576} MB in ${(System.nanoTime() - started) / 1_000_000} ms
++1	log	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	copy stopped at $at of $size
++1	room-schema	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	downloads
++1	room-schema	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	local_file_progress
++1	room-schema	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	main
++1	room-schema	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	newer
++1	log	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	no copy of the database: ${e.javaClass.simpleName} ${e.message}
++1	log	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	no room for a copy of ${size / 1_048_576} MB
++1	log	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	nothing taken over: ${it.message}
++1	file-path	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	owntv.db.part
++1	room-schema	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	profiles
++1	room-schema	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	programme_reminders
++1	room-schema	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	recording_rules
++1	room-schema	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	recordings
++1	room-schema	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	sources
++1	log	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	the log was not written back
++1	log	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	the log was not written back: ${it.message}
++1	log	core/src/main/java/tv/own/owntv/core/goback/GoBackDatabase.kt	the older database is back
++2	file-path	core/src/main/java/tv/own/owntv/core/goback/GoBackFiles.kt	.part
++4	json	core/src/main/java/tv/own/owntv/core/goback/GoBackFiles.kt	at
++1	file-path	core/src/main/java/tv/own/owntv/core/goback/GoBackFiles.kt	changes.own
++2	json	core/src/main/java/tv/own/owntv/core/goback/GoBackFiles.kt	code
++1	file-path	core/src/main/java/tv/own/owntv/core/goback/GoBackFiles.kt	installed.json
++2	json	core/src/main/java/tv/own/owntv/core/goback/GoBackFiles.kt	left
++1	file-path	core/src/main/java/tv/own/owntv/core/goback/GoBackFiles.kt	left.json
++4	json	core/src/main/java/tv/own/owntv/core/goback/GoBackFiles.kt	name
++1	file-path	core/src/main/java/tv/own/owntv/core/goback/GoBackFiles.kt	newer.db
++2	json	core/src/main/java/tv/own/owntv/core/goback/GoBackFiles.kt	noRoom
++1	file-path	core/src/main/java/tv/own/owntv/core/goback/GoBackFiles.kt	owntv.db
++2	json	core/src/main/java/tv/own/owntv/core/goback/GoBackFiles.kt	password
++1	file-path	core/src/main/java/tv/own/owntv/core/goback/GoBackFiles.kt	pending.json
++2	json	core/src/main/java/tv/own/owntv/core/goback/GoBackFiles.kt	phase
++1	file-path	core/src/main/java/tv/own/owntv/core/goback/GoBackFiles.kt	previous.json
++3	json	core/src/main/java/tv/own/owntv/core/goback/GoBackFiles.kt	schema
++1	file-path	core/src/main/java/tv/own/owntv/core/goback/GoBackFiles.kt	settings.copy
++1	file-path	core/src/main/java/tv/own/owntv/core/goback/GoBackFiles.kt	settings.part
++1	file-path	core/src/main/java/tv/own/owntv/core/goback/GoBackFiles.kt	starts
++2	json	core/src/main/java/tv/own/owntv/core/goback/GoBackFiles.kt	target
++2	json	core/src/main/java/tv/own/owntv/core/goback/GoBackFiles.kt	tries
+ 1	protocol	core/src/main/java/tv/own/owntv/core/home/HomeFeed.kt	${snapshot.mediaType.name}:${snapshot.tmdbId}
+ 1	protocol	core/src/main/java/tv/own/owntv/core/home/HomeFeed.kt	1080p FHD
+ 1	protocol	core/src/main/java/tv/own/owntv/core/home/HomeFeed.kt	4K
