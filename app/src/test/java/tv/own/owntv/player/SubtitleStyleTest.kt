@@ -1,5 +1,8 @@
 package tv.own.owntv.player
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -131,5 +134,19 @@ class SubtitleStyleTest {
     fun `mpv gets its colors in the AARRGGBB form it expects`() {
         assertEquals("#FFFFEE00", SubtitleStyle.mpvColor("#FFEE00"))
         assertEquals("#7F000000", SubtitleStyle.mpvBackColor(50))
+    }
+
+    @Test
+    fun `a left corner stays on the left in a right to left language`() {
+        val block = IntSize(10, 10)
+        val space = IntSize(100, 100)
+        for (position in listOf(Position.TOP_LEFT, Position.BOTTOM_LEFT)) {
+            assertEquals(0, position.alignment().align(block, space, LayoutDirection.Rtl).x)
+            assertEquals(TextAlign.Left, position.textAlign())
+        }
+        for (position in listOf(Position.TOP_RIGHT, Position.BOTTOM_RIGHT)) {
+            assertEquals(90, position.alignment().align(block, space, LayoutDirection.Rtl).x)
+            assertEquals(TextAlign.Right, position.textAlign())
+        }
     }
 }

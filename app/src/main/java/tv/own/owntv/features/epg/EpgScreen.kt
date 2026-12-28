@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Modifier
@@ -717,18 +718,22 @@ fun EpgScreen(
                     // The now-line, 3 px with its glow, over every row.
                     if (liveNow in state.windowStart..state.windowEnd) {
                         val timelinePxWidth = with(density) { timelineW.toPx() }
-                        Box(
-                            Modifier
-                                .padding(start = gx - 1.5.mpx, top = 38.mpx)
-                                .offset { IntOffset((pxAt(liveNow) - scrollPx).roundToInt(), 0) }
-                                .graphicsLayer {
-                                    val x = pxAt(liveNow) - scrollPx
-                                    alpha = if (x >= 0f && x <= timelinePxWidth) 1f else 0f
-                                }
-                                .width(3.mpx)
-                                .fillMaxHeight()
-                                .guideNowLine(stageAccent.accent),
-                        )
+                        // Placed like the ruler, then from its physical left edge: time runs left to
+                        // right in every language.
+                        Box(Modifier.padding(start = gx).width(timelineW), contentAlignment = AbsoluteAlignment.TopLeft) {
+                            Box(
+                                Modifier
+                                    .padding(top = 38.mpx)
+                                    .absoluteOffset { IntOffset((pxAt(liveNow) - scrollPx - 1.5.mpx.toPx()).roundToInt(), 0) }
+                                    .graphicsLayer {
+                                        val x = pxAt(liveNow) - scrollPx
+                                        alpha = if (x >= 0f && x <= timelinePxWidth) 1f else 0f
+                                    }
+                                    .width(3.mpx)
+                                    .fillMaxHeight()
+                                    .guideNowLine(stageAccent.accent),
+                            )
+                        }
                     }
                 }
             }
