@@ -29,10 +29,15 @@ plugins {
     alias(libs.plugins.baselineprofile)
 }
 
+// Kotlin 2.5 reports every unused runCatching result; here dropping it is always meant.
+kotlin {
+    compilerOptions { freeCompilerArgs.add("-Xreturn-value-checker=disable") }
+}
+
 android {
     namespace = "tv.own.owntv"
     compileSdk {
-        version = release(37)
+        version = release(37) { minorApiLevel = 1 }
     }
 
     // Signing credentials AND local-only build switches, kept in a standalone properties file OUTSIDE

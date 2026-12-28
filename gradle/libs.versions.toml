@@ -2,28 +2,28 @@
 # --- Build toolchain ---
 # AGP brings its own Kotlin, but the Compose compiler plugin below pulls the Kotlin Gradle plugin up
 # to the version pinned here — so `kotlin` is what actually compiles the app. Keep the Compose
-# compiler plugin on this exact version. Verified 2026-09-14 on 9.4.0 / 2.4.20, in all three repos
+# compiler plugin on this exact version. Verified 2026-12-28 on 9.5.3 / 2.5.0, in all three repos
 # together: they share one composite build and Gradle cannot mix two AGP or Kotlin versions across it.
-agp = "9.4.0"
-kotlin = "2.4.20"
+agp = "9.5.3"
+kotlin = "2.5.0"
 
 # --- AndroidX / Jetpack ---
 coreKtx = "1.19.0"
 activityCompose = "1.13.0"
-composeBom = "2026.08.00"
+composeBom = "2026.12.00"
 tvMaterial = "1.1.0"
 tvProvider = "1.1.0"
 lifecycle = "2.11.0"
-navigationCompose = "2.10.0"
-datastore = "1.2.1"
+navigationCompose = "2.10.2"
+datastore = "1.3.0"
 work = "2.11.2"
 
 # --- Build tooling ---
-# KSP2 (decoupled versioning). Used by Room. Verified 2026-08-27.
+# KSP2 (decoupled versioning). Used by Room. Verified 2026-12-28.
 # 2.3.10 fixed R-class resolution when AGP 9's built-in Kotlin is active (KSP #2857).
-# There is no 2.4.x line yet; 2.3.11 compiles fine against the Kotlin pinned above — KSP2's
+# Its number stays 2.3.x; 2.3.16 compiles fine against the Kotlin pinned above — KSP2's
 # versioning is decoupled from the compiler's, so the mismatch in the number is expected.
-ksp = "2.3.11"
+ksp = "2.3.16"
 
 # --- Database / paging ---
 room = "2.8.5"
@@ -47,25 +47,25 @@ splashscreen = "1.2.0"
 # Macrobenchmark + the baseline-profile Gradle plugin. The plugin and the runtime
 # library are versioned together — bump both or neither. Must be 1.5.0-alpha+: the 1.4.x plugin
 # rejects an AGP 9 app module outright ("Module `:app` is not a supported android module").
-benchmark = "1.5.0-rc02"
+benchmark = "1.5.0"
 uiautomator = "2.4.0"
 
 # --- Kotlin libs ---
 coroutines = "1.11.0"
 
 # --- Third party ---
-coil = "3.6.0"
+coil = "3.6.2"
 koin = "4.2.2"
 # OkHttp 5 is a KMP module: Android consumers resolve to `okhttp-android`, which carries the
 # Android platform support (TLS socket adapter, cert chain cleaner) and consumer R8 rules.
 # Brings Happy Eyeballs (fastFallback) on by default — parallel IPv4/IPv6 connect.
-okhttp = "5.5.0"
+okhttp = "5.5.1"
 youtubePlayer = "13.0.0"
 # QR generation for the Remote (companion) add-source flow — pure-Java, offline, no Android deps.
 zxing = "3.5.4"
 # Charset detection for local subtitle files — tiny, pure-Java
 # Mozilla universalchardet port; local .srt files are frequently Windows-125x, not UTF-8.
-juniversalchardet = "2.5.0"
+juniversalchardet = "2.5.2"
 
 # --- Test ---
 junit = "4.13.2"

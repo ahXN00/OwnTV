@@ -12,7 +12,7 @@
 
 <p align="center">
   <img alt="Platform" src="https://img.shields.io/badge/platform-Android%20TV-3DDC84?logo=android&logoColor=white">
-  <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.4.20-7F52FF?logo=kotlin&logoColor=white">
+  <img alt="Kotlin" src="https://img.shields.io/badge/Kotlin-2.5.0-7F52FF?logo=kotlin&logoColor=white">
   <img alt="Compose for TV" src="https://img.shields.io/badge/Jetpack%20Compose-for%20TV-4285F4?logo=jetpackcompose&logoColor=white">
   <img alt="Player" src="https://img.shields.io/badge/engines-libmpv%20%2B%20ExoPlayer-FB8C00">
   <img alt="License" src="https://img.shields.io/badge/license-GPLv3-blue">
@@ -140,12 +140,12 @@ More in **[extras/screenshots/](extras/screenshots/)**.
 
 | Area | Choice |
 |------|--------|
-| Language | Kotlin 2.4.20 (no `kotlin-android` plugin) |
-| Build | AGP 9.4.0 / Gradle 9.8.2, KSP2 2.3.11, JDK 25 |
-| UI | Jetpack Compose for TV (`androidx.tv:tv-material` 1.1.0), Compose BOM 2026.08.00 |
+| Language | Kotlin 2.5.0 (no `kotlin-android` plugin) |
+| Build | AGP 9.5.3 / Gradle 9.9.4, KSP2 2.3.16, JDK 25 |
+| UI | Jetpack Compose for TV (`androidx.tv:tv-material` 1.1.0), Compose BOM 2026.12.00 |
 | Media | **libmpv** (FFmpeg) · **ExoPlayer/Media3** 1.11.1 |
 | Database | Room 2.8.5 + Paging 3.5.1 + FTS4 |
-| DI · Network · Images | Koin 4.2.2 · OkHttp 5 · Coil 3.6.0 |
+| DI · Network · Images | Koin 4.2.2 · OkHttp 5 · Coil 3.6.2 |
 
 `minSdk 26`, `targetSdk 36`, `compileSdk 37`, `applicationId tv.own.owntv`.
 
