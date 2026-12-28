@@ -879,7 +879,8 @@ Movies; on a show, its episodes. A row with no favourites isn't shown.
 
 ### 🎬 More TMDB rows
 **Popular**, **Top rated** and **New in cinemas and on TV** show only films and series from your
-playlists. Switch any of them off in **Settings → Layout → Home screen**. They update only when OwnTV
+playlists. What **Popular** shows is not repeated under
+**New in cinemas and on TV**. Switch any of them off in **Settings → Layout → Home screen**. They update only when OwnTV
 can reach TMDB directly.
 
 ### 🧩 Rearrange Home
