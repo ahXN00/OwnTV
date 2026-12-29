@@ -643,8 +643,8 @@ fun EpgScreen(
                     val gx = fx(48) + labelW
                     // The number column fits the longest channel number (38 = three digits). With numbers off
                     // the label leaves it out and the name takes the room, so there is nothing to measure.
-                    val numberWidth = if (!showChannelNumbers) 0.mpx
-                        else maxOf(38f, (state.channels.maxOfOrNull { it.number?.toString()?.length ?: 0 } ?: 0) * 11f).mpx
+                    val numberDigits = remember(state.channels) { state.channels.maxOfOrNull { it.number?.toString()?.length ?: 0 } ?: 0 }
+                    val numberWidth = if (!showChannelNumbers) 0.mpx else maxOf(38f, numberDigits * 11f).mpx
                     GuideRuler(
                         windowStart = state.windowStart, windowEnd = state.windowEnd, now = liveNow, scrollPx = readScrollPx,
                         modifier = Modifier.padding(start = gx).width(timelineW).height(40.mpx),

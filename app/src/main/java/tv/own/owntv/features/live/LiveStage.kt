@@ -423,8 +423,23 @@ internal data class LiveCategoryEntry(
 @Composable
 internal fun liveCategoryEntries(railItems: List<LiveRailItem>, railCounts: Map<tv.own.owntv.core.live.LiveKey, Int>): Pair<List<LiveCategoryEntry>, String> {
     val recentLabel = stringResource(R.string.content_category_recently_watched)
-    val entries = railItems.map { item ->
-        val label = if (item.key == tv.own.owntv.core.live.LiveKey.History) recentLabel else item.displayLabel()
+    val labels = railItems.map { item -> if (item.key == tv.own.owntv.core.live.LiveKey.History) recentLabel else item.displayLabel() }
+    // Parsing runs regexes over every category, and the screens calling this recompose on every D-pad
+    // step: build the list again only when the categories, their labels or their counts change.
+    val (labelled, groupCountry) = remember(railItems, labels, railCounts) { buildLiveCategoryEntries(railItems, labels, railCounts) }
+    val heading = (if (groupCountry != null) stringResource(R.string.content_live_groups_country, groupCountry) else stringResource(R.string.content_live_groups))
+        .uppercase(androidx.compose.ui.text.intl.Locale.current.platformLocale)
+    return labelled to heading
+}
+
+/** The entries of [liveCategoryEntries], and the one country all the groups share (null when they differ). */
+internal fun buildLiveCategoryEntries(
+    railItems: List<LiveRailItem>,
+    labels: List<String>,
+    railCounts: Map<tv.own.owntv.core.live.LiveKey, Int>,
+): Pair<List<LiveCategoryEntry>, String?> {
+    val entries = railItems.mapIndexed { i, item ->
+        val label = labels[i]
         val parsed = if (item.key is tv.own.owntv.core.live.LiveKey.Folder || item.key is tv.own.owntv.core.live.LiveKey.Custom) ProviderTags.parse(label) else null
         LiveCategoryEntry(
             item = item,
@@ -444,9 +459,7 @@ internal fun liveCategoryEntries(railItems: List<LiveRailItem>, railCounts: Map<
     val groupCountry = ProviderTags.sharedCountry(entries.mapNotNull { it.name })
     // A group keeps its "UK|" unless the heading below says it for every group.
     val labelled = entries.map { e -> e.name?.let { e.copy(label = ProviderTags.groupLabel(it, groupCountry)) } ?: e }
-    val heading = (if (groupCountry != null) stringResource(R.string.content_live_groups_country, groupCountry) else stringResource(R.string.content_live_groups))
-        .uppercase(androidx.compose.ui.text.intl.Locale.current.platformLocale)
-    return labelled to heading
+    return labelled to groupCountry
 }
 
 /**
