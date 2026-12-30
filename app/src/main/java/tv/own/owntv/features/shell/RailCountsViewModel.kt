@@ -2,6 +2,7 @@ package tv.own.owntv.features.shell
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -9,6 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import tv.own.owntv.core.content.AdultCategoryClassifier
@@ -86,7 +88,7 @@ class RailCountsViewModel(
                         rows.filter { it.categoryId == null || it.categoryId !in sealed },
                         ids(MediaType.LIVE),
                     ).size
-                }
+                }.flowOn(Dispatchers.Default)
             } else {
                 count(MediaType.LIVE, channelDao::countAll, channelDao::countAllExcluding)
             }

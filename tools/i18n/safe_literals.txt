@@ -923,6 +923,7 @@
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsMatchScreen.kt	8K
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsMatchScreen.kt	FHD
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsMatchScreen.kt	HD
+1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsMatchScreen.kt	SD
 1	json	app/src/main/java/tv/own/owntv/features/sports/SportsMatchScreen.kt	L
 1	json	app/src/main/java/tv/own/owntv/features/sports/SportsMatchScreen.kt	W
 1	technical	app/src/main/java/tv/own/owntv/features/sports/SportsMatchScreen.kt	·

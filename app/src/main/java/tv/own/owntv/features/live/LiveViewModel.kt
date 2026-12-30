@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
@@ -971,6 +972,7 @@ class LiveViewModel(
                             else LiveKey.Folder(categoryId) to visibleGrouped(list, LiveKey.Folder(categoryId), env).size
                         }.toMap()
                     }
+                    .flowOn(Dispatchers.Default)
                 combine(single + folders) { parts -> parts.fold(emptyMap<LiveKey, Int>()) { acc, m -> acc + m } }
             }
         }.flatMapLatest { it }.throttleLatest()
@@ -2593,15 +2595,17 @@ class LiveViewModel(
         return when (key) {
             LiveKey.All -> channelDao.observeAllForSources(env.ids())
                 .map { rows -> visibleGrouped(rows, key, env).size }
+                .flowOn(Dispatchers.Default)
             is LiveKey.Folder -> channelDao.observeAllForSources(env.ids())
                 .map { rows -> visibleGrouped(rows.filter { it.categoryId == key.id }, key, env).size }
+                .flowOn(Dispatchers.Default)
             is LiveKey.Custom -> countFlow(key, env).mapLatest {
                 val rows = customCategoryDao.listChannels(
                     env.c.profileId, key.id, env.ids(), env.cust.foldersOf(key.id),
                     SettingsRepository.SortMode.PLAYLIST, Int.MAX_VALUE,
                 )
                 visibleGrouped(rows, key, env).size
-            }
+            }.flowOn(Dispatchers.Default)
             else -> countFlow(key, env)
         }
     }

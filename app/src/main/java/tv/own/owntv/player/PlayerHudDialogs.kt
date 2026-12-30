@@ -33,6 +33,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
 import kotlinx.coroutines.delay
 import org.koin.compose.koinInject
+import tv.own.owntv.features.sports.qualityTag
+import tv.own.owntv.ui.stage.StageTag
 import tv.own.owntv.ui.components.longPressMenuGuard
 import tv.own.owntv.R
 import tv.own.owntv.ui.theme.mpx
@@ -345,11 +347,27 @@ internal fun ZoomDialog(current: ZoomMode, onSelect: (ZoomMode) -> Unit, onDismi
     }
 }
 
-/** Auto (Settings → Maximum video quality), then every height this stream offers, highest first. */
+/**
+ * A stable label for one variant that does not change when the playing version is moved to the top:
+ * provider channel number / remote id when present, else the stream URL's host or last path segment.
+ */
+@Composable
+private fun stableSourceLabel(channel: tv.own.owntv.core.database.entity.ChannelEntity): String {
+    val number = channel.remoteId?.trim()?.takeIf { it.isNotEmpty() }
+        ?: channel.number?.toString()
+    if (number != null) return stringResource(R.string.player_channel_number, number)
+    val hint = runCatching {
+        val uri = android.net.Uri.parse(channel.streamUrl)
+        uri.host ?: uri.lastPathSegment
+    }.getOrNull()
+    return hint?.takeIf { it.isNotBlank() }?.take(48)
+        ?: stringResource(R.string.player_channel_number, channel.id.toString())
+}
+
 /**
  * "Sources": the playing channel and its other versions, best picture first, the one on screen ringed.
- * Each row names the version, then its category and playlist, with the provider's quality marks at the
- * end. Opens once the list is read (a quick indexed lookup, then cached for the channel).
+ * Each row names the version, then its category and playlist, with a quality badge always at the
+ * trailing end. Opens once the list is read (a quick indexed lookup, then cached for the channel).
  */
 @Composable
 internal fun SourcesDialog(sources: HudSources, onDismiss: () -> Unit) {
@@ -360,16 +378,22 @@ internal fun SourcesDialog(sources: HudSources, onDismiss: () -> Unit) {
     BackHandler { onDismiss() }
     val separator = stringResource(R.string.content_epg_bits_separator)
     val focusIndex = list.indexOfFirst { it.channel.id == sources.playingId }.coerceAtLeast(0)
+    val duplicateNames = remember(list) {
+        list.groupingBy { it.name }.eachCount().filterValues { it > 1 }.keys
+    }
+    val autoQuality = stringResource(R.string.settings_auto)
     DialogScaffold(title = stringResource(R.string.player_tool_sources), onDismiss = onDismiss) {
         items(list.size) { index ->
             val v = list[index]
             val playing = v.channel.id == sources.playingId
-            val version = if (sources.grouped) stringResource(R.string.player_source_version, index + 1) else null
+            val sourceLabel = if (sources.grouped || v.name in duplicateNames) stableSourceLabel(v.channel) else null
+            val providerTag = v.tags.map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ").ifEmpty { null }
+            val qualityBadge = qualityTag(v.qualityRank) ?: providerTag ?: autoQuality
             tv.own.owntv.ui.stage.StagePopupOption(
                 title = v.name,
-                subtitle = listOfNotNull(v.categoryName, v.playlistName, version).filter { it.isNotBlank() }.distinct().joinToString(separator).ifEmpty { null },
-                value = v.tags.joinToString(" ").ifEmpty { null },
+                subtitle = listOfNotNull(v.categoryName, v.playlistName, sourceLabel).filter { it.isNotBlank() }.distinct().joinToString(separator).ifEmpty { null },
                 chosen = playing,
+                trailing = { StageTag(qualityBadge) },
                 modifier = if (index == focusIndex) Modifier.focusRequester(focus) else Modifier,
                 leading = { f -> tv.own.owntv.ui.stage.StagePopupRadio(playing, f) },
                 onClick = { onDismiss(); if (!playing) sources.onPick(v.channel) },

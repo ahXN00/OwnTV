@@ -652,6 +652,7 @@ internal fun qualityLabel(q: tv.own.owntv.core.sports.MinQuality): String = stri
 
 /** A quality rank as its usual tag. */
 internal fun qualityTag(rank: Int): String? = when (rank) {
+    1 -> "SD"
     2 -> "HD"
     3 -> "FHD"
     4 -> "4K"
