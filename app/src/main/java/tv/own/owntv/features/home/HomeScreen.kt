@@ -146,6 +146,29 @@ private val CompactHeroHeight = 228.mpx - RowGap
 /** Where the rows start when there is no hero: just below the top-right cluster. */
 private val NoHeroTop = 110.mpx
 
+/**
+ * Room kept below a focused row in Home's LazyColumn, so the 1.08 lift of a focused poster (around
+ * 50% 40%) does not push the title under it past the bottom of the screen. A 196×294 poster card
+ * with its title is ~329 design px tall, so the lift adds ~16 px below its layout bounds; 24 also
+ * covers StageStill's slightly shorter card. The outer list still only scrolls as far as needed.
+ */
+private val FocusedPosterBottomReserve = 24.mpx
+
+/**
+ * How far Home's outer LazyColumn should scroll to bring a row on screen. Unlike the TV default it
+ * does not pin the row a third of the way down: it scrolls only the minimum needed, leaving
+ * [bottomReserve] clear below the row for the focused poster's lift. A row whose top is cut off
+ * (or one that cannot fit with the reserve) aligns its top to the viewport instead.
+ */
+internal fun homeScrollDistance(offset: Float, size: Float, containerSize: Float, bottomReserve: Float): Float {
+    val trailing = offset + size + bottomReserve - containerSize
+    return when {
+        offset >= 0f && trailing <= 0f -> 0f
+        offset < 0f || size + bottomReserve > containerSize -> offset
+        else -> trailing
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(
@@ -349,24 +372,20 @@ fun HomeScreen(
     // Scroll only as far as the focused row needs to be fully on screen (focus on Favourite
     // channels leaves Keep watching and the folded title where they are). The TV default instead pins
     // the focused item a third of the way down, which slid the whole page up on every ▼. The hero
-    // itself never scrolls.
-    val homeBringIntoViewSpec = remember {
+    // itself never scrolls. Keep a little bottom room for the poster lift so its title is not clipped.
+    val density = LocalDensity.current
+    val homeBringIntoViewSpec = remember(density) {
+        val bottomReserve = with(density) { FocusedPosterBottomReserve.toPx() }
         object : BringIntoViewSpec {
             override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
                 if (heroFocused.value) return 0f
-                val trailing = offset + size - containerSize
-                return when {
-                    offset >= 0f && trailing <= 0f -> 0f
-                    offset < 0f || size > containerSize -> offset
-                    else -> trailing
-                }
+                return homeScrollDistance(offset, size, containerSize, bottomReserve)
             }
         }
     }
     // The rows inside read the spec above too, and flush to the row's own edge the last card (scaled up,
     // with its ring) ran off the screen. Across a row, keep the card inside the row's padding instead:
     // [contentStart] before it, the 64 every row ends with after it.
-    val density = LocalDensity.current
     val rowBringIntoViewSpec = remember(contentStart, density) {
         val before = with(density) { contentStart.toPx() }
         val after = with(density) { 64.mpx.toPx() }
