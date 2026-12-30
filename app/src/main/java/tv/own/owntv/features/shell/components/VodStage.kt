@@ -595,8 +595,22 @@ internal fun vodCategoryEntries(
     series: Boolean,
 ): Pair<List<LiveCategoryEntry>, String> {
     val allLabel = if (series) R.string.content_category_all_series else R.string.content_category_all_movies
-    val entries = railItems.map { item ->
-        val label = item.displayLabel(allLabel)
+    val labels = railItems.map { it.displayLabel(allLabel) }
+    // As in liveCategoryEntries: the parsing must not run again on every D-pad step.
+    val entries = remember(railItems, labels, counts, marks, series) { buildVodCategoryEntries(railItems, labels, counts, marks, series) }
+    return entries to stringResource(R.string.content_vod_providers).uppercase(androidx.compose.ui.text.intl.Locale.current.platformLocale)
+}
+
+/** The entries of [vodCategoryEntries]. */
+internal fun buildVodCategoryEntries(
+    railItems: List<LiveRailItem>,
+    labels: List<String>,
+    counts: Map<LiveKey, Int>,
+    marks: Map<Long, PlaylistMark>,
+    series: Boolean,
+): List<LiveCategoryEntry> =
+    railItems.mapIndexed { i, item ->
+        val label = labels[i]
         val parsed = if (item.key is LiveKey.Folder || item.key is LiveKey.Custom) ProviderTags.parse(label) else null
         LiveCategoryEntry(
             item = item,
@@ -613,8 +627,6 @@ internal fun vodCategoryEntries(
             mark = item.sourceId?.let(marks::get),
         )
     }
-    return entries to stringResource(R.string.content_vod_providers).uppercase(androidx.compose.ui.text.intl.Locale.current.platformLocale)
-}
 
 /**
  * Moves the List view (▲▼) and the Cinematic poster row (◀▶) by item number, as Live TV's channel list

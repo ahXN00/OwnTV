@@ -1,0 +1,23 @@
+# Hand-kept rules, merged with the recorded profile in src/main/generated/baselineProfiles.
+# The recording predates the Stage screens, so it names none of their classes and ART ran them
+# interpreted until its own background compile. These wildcards cover the screens the D-pad walks through,
+# whatever is renamed inside them; the recording still decides everything else.
+Ltv/own/owntv/ui/stage/**;
+HSPLtv/own/owntv/ui/stage/**->**(**)**
+Ltv/own/owntv/ui/theme/**;
+HSPLtv/own/owntv/ui/theme/**->**(**)**
+Ltv/own/owntv/ui/components/**;
+HSPLtv/own/owntv/ui/components/**->**(**)**
+Ltv/own/owntv/features/live/**;
+HSPLtv/own/owntv/features/live/**->**(**)**
+Ltv/own/owntv/features/epg/**;
+HSPLtv/own/owntv/features/epg/**->**(**)**
+Ltv/own/owntv/features/home/**;
+HSPLtv/own/owntv/features/home/**->**(**)**
+Ltv/own/owntv/features/movies/**;
+HSPLtv/own/owntv/features/movies/**->**(**)**
+Ltv/own/owntv/features/series/**;
+HSPLtv/own/owntv/features/series/**->**(**)**
+Ltv/own/owntv/features/shell/**;
+HSPLtv/own/owntv/features/shell/**->**(**)**
+HSPLtv/own/owntv/player/PlayerHud**->**(**)**
