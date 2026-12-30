@@ -3,6 +3,7 @@ package tv.own.owntv.features.sports
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -79,32 +80,7 @@ class SportsSettingsViewModel(
         settings.setNavMenuHidden(if (on) hidden - MainSection.SPORTS.name else hidden + MainSection.SPORTS.name)
     }
 
-    inner class LeagueSearchPage {
-        private val finder = SportsLeagueFinder(source, gate)
-        // A pending check has a key but no result yet.
-        val checks = mutableStateMapOf<String, LeagueCheck?>()
-
-        suspend fun search(term: String): LeagueSearch {
-            delay(400)
-            return finder.search(term)
-        }
-
-        fun add(league: League) {
-            val key = league.key
-            if (key in checks && checks[key] == null) return
-            checks[key] = null
-            viewModelScope.launch {
-                val profile = settings.activeProfileIdNow()
-                when (val result = finder.check(league)) {
-                    LeagueCheck.OK -> {
-                        settings.updateSportsConfig(profile) { it.withLeague(league) }
-                        checks.remove(key)
-                    }
-                    else -> checks[key] = result
-                }
-            }
-        }
-    }
+    fun leagueSearch() = LeagueSearchPage(source, gate, settings, viewModelScope)
 
     fun toggleLeague(key: String) = update { c ->
         val now = c.leagues
@@ -130,4 +106,40 @@ class SportsSettingsViewModel(
     private val teamSearch = SportsTeamSearch(source)
 
     suspend fun searchTeams(query: String): List<FollowedTeam> = teamSearch.search(config.value, query)
+}
+
+/**
+ * What the "Add league" page has asked for since it was opened. Not nested in the view model: the shrinker then
+ * drops a field Compose reads from it, and the page crashes in a release build.
+ */
+class LeagueSearchPage(
+    source: SportsSource,
+    gate: SportsGate,
+    private val settings: SettingsRepository,
+    private val scope: CoroutineScope,
+) {
+    private val finder = SportsLeagueFinder(source, gate)
+    // A pending check has a key but no result yet.
+    val checks = mutableStateMapOf<String, LeagueCheck?>()
+
+    suspend fun search(term: String): LeagueSearch {
+        delay(400)
+        return finder.search(term)
+    }
+
+    fun add(league: League) {
+        val key = league.key
+        if (key in checks && checks[key] == null) return
+        checks[key] = null
+        scope.launch {
+            val profile = settings.activeProfileIdNow()
+            when (val result = finder.check(league)) {
+                LeagueCheck.OK -> {
+                    settings.updateSportsConfig(profile) { it.withLeague(league) }
+                    checks.remove(key)
+                }
+                else -> checks[key] = result
+            }
+        }
+    }
 }

@@ -445,7 +445,7 @@ private fun PlaylistRows(vm: SportsSettingsViewModel, c: SportsConfig) {
 private fun AddLeagueRows(vm: SportsSettingsViewModel, c: SportsConfig) {
     val search = remember { androidx.compose.ui.focus.FocusRequester() }
     var query by remember { mutableStateOf("") }
-    val page = remember(vm) { vm.LeagueSearchPage() }
+    val page = remember(vm) { vm.leagueSearch() }
     val term = query.trim()
     var found by remember(page, term) { mutableStateOf<LeagueSearch?>(null) }
     LaunchedEffect(page, term) {
@@ -479,7 +479,7 @@ private fun AddLeagueRows(vm: SportsSettingsViewModel, c: SportsConfig) {
 
     val hint = stringResource(R.string.sports_add_league_search)
     StageFieldRow(
-        icon = OwnTVIcon.SEARCH, label = hint, value = query, onValueChange = { query = it },
+        icon = OwnTVIcon.SEARCH, label = stringResource(R.string.sports_add_league), value = query, onValueChange = { query = it },
         modifier = Modifier.focusRequester(search), placeholder = hint,
         help = settingHelp(null, hint, null, null, pinnable = false),
     )
