@@ -363,23 +363,25 @@ class SportsViewModel(
         else combine(repository.observe(Demand.MatchPage(m)), repository.observe(Demand.LeaguePage(leagueKey))) { a, _ -> a }
         // Find channels' window is judged on the match fetched now, not the stored copy: a match can run
         // long, and a kick-off can move. Re-judged each minute while the page is open.
-        val window = flow {
+        val ticks = flow<Match?> {
             emit(null)
             val fresh = repository.refetch(m) ?: m
             while (true) {
-                val b = repository.board.value
-                val now = System.currentTimeMillis()
-                emit(WatchWindow.of(b.match(m.key) ?: fresh, b.endedAt[m.key], now))
+                emit(fresh)
                 delay(60_000L)
             }
+        }
+        val window = combine(ticks, config) { fresh, c ->
+            val b = repository.board.value
+            c to fresh?.let {
+                WatchWindow.of(b.match(m.key) ?: it, b.endedAt[m.key], System.currentTimeMillis(), c.findChannelsMinutes)
+            }
         }.distinctUntilChanged()
-        val search = combine(config, hasPlaylist, findAsked, window) { c, has, asked, w -> listOf(c, has, asked, w) }.transformLatest { (cv, hv, av, w) ->
-            val c = cv as SportsConfig
-            val has = hv as Boolean
-            val asked = av as Boolean
+        val search = combine(window, hasPlaylist, findAsked) { state, has, asked -> Triple(state, has, asked) }.transformLatest { (state, has, asked) ->
+            val (c, w) = state
             if (!has) return@transformLatest emit(ChannelSearch.NotSearched())
             if (w == null) return@transformLatest emit(ChannelSearch.Checking)
-            if (w != WatchWindow.Open) return@transformLatest emit(ChannelSearch.Closed(w as WatchWindow))
+            if (w != WatchWindow.Open) return@transformLatest emit(ChannelSearch.Closed(w))
             val found = watchReader.found(m) { SportsMemory.rememberedFor(c, it) }
             when {
                 found != null -> emit(ChannelSearch.Found(found))
@@ -478,7 +480,7 @@ class SportsViewModel(
         val leagues = c.followedLeagues().mapNotNull(SportsCatalog::league).filter { it.sport == team.sport }
         val league = team.league?.let(SportsCatalog::league)
             ?: leagues.firstOrNull { l -> board.standings[l.key]?.groups?.any { g -> g.rows.any { it.team.id == team.id } } == true }
-            ?: leagues.firstOrNull() ?: SportsCatalog.leaguesOf(team.sport).firstOrNull() ?: return null
+            ?: leagues.firstOrNull() ?: c.leaguesOf(team.sport).firstOrNull() ?: return null
         return teamRefOf(league, Team(team.id, team.name, abbreviation = team.abbreviation))
     }
 
