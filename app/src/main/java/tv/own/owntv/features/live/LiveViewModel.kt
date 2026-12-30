@@ -1219,6 +1219,12 @@ class LiveViewModel(
             // A handover re-opens the channel at its live edge: the rewind is over.
             backToLiveEdge = { clearTimeshift() },
             downloadHolds = downloadWatchGuard::holdsOnlyStream,
+            recordingHolds = { channel ->
+                recordings.recordingBlocksPreview(
+                    channel.sourceId, sourceById[channel.sourceId],
+                    tv.own.owntv.player.LiveStreamQuirks.isSingleSession(channel.streamUrl),
+                )
+            },
         ),
     )
 
@@ -1230,7 +1236,10 @@ class LiveViewModel(
         player.onRewindEnded = rewindEnded
     }
 
+    private val unregisterPreview = recordings.registerPreview(live::yieldPreview)
+
     override fun onCleared() {
+        unregisterPreview()
         if (engines.liveTuner === live) engines.liveTuner = null
         if (player.onRewindEnded === rewindEnded) player.onRewindEnded = null
     }

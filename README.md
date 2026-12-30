@@ -251,7 +251,7 @@ If your language is already available, contribute interface translations across 
 
 <img src="extras/partner-logos/Weblate_logo.svg" alt="Weblate" width="200">
 
-OwnTV speaks 26 languages because people translate it on
+OwnTV speaks 29 languages because people translate it on
 [**Weblate**](https://weblate.org/), which hosts the project free of charge for libre software.
 Thank you to Weblate and to every translator who has given the app their language.
 

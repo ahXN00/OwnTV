@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -412,8 +413,17 @@ fun OwnTVShell(
     val peekKey by liveVm.peekKey.collectAsStateWithLifecycle()
     val peekTitle = browserRailItems.firstOrNull { it.key == peekKey }?.title?.takeIf { it.isNotBlank() }
         ?: if (peekChannels == zapChannels) zapOverlayTitle else builtInListTitle(peekKey)
-    val browserRailCounts by liveVm.railCounts.collectAsStateWithLifecycle()
-    val previewChannel by liveVm.previewChannel.collectAsStateWithLifecycle()
+    // One count query per category: collected only while the browser that shows them is open.
+    val browserRailCounts by remember(liveVm, showCategoryBrowser) {
+        if (showCategoryBrowser) liveVm.railCounts else flowOf(emptyMap())
+    }.collectAsStateWithLifecycle(emptyMap())
+    // Follows the highlight in the Live list, so with no player open it changes on every D-pad step and
+    // would invalidate the whole shell each time. Null then: only the player and its docked forms use it.
+    // The remote shortcuts, which act on the highlighted row, read the view model instead.
+    val previewChannelState = liveVm.previewChannel.collectAsStateWithLifecycle()
+    val previewChannel by remember(previewChannelState) {
+        derivedStateOf { if (playerMode == PlayerMode.NONE) null else previewChannelState.value }
+    }
     val playerRecording by liveVm.playerRecording.collectAsStateWithLifecycle()
     val overlayProgrammes by liveVm.nowProgrammes.collectAsStateWithLifecycle()
     val overlayFavoriteIds by liveVm.favoriteIds.collectAsStateWithLifecycle()
@@ -488,7 +498,6 @@ fun OwnTVShell(
     }
     val historyChannels = remember(historyEntries) { historyEntries.map { it.channel } }
     val historyWatchedAt = remember(historyEntries) { historyEntries.associate { it.channel.id to it.watchedAt } }
-    val historyNowPlaying = overlayNowPlaying // one shared map; the history rail adds to it below
     LaunchedEffect(historyChannels) { liveVm.ensureNowPlaying(historyChannels) }
     // The single most-recent resumable item, surfaced as a shared top-bar "Continue" chip.
     val continueTarget by homeVm.continueTarget.collectAsStateWithLifecycle()
@@ -903,7 +912,7 @@ fun OwnTVShell(
     val favoriteByShortcut: () -> Unit = {
         val full = playerMode == PlayerMode.FULLSCREEN
         val target: Triple<String, Boolean, () -> Unit>? = when (shortcutSection) {
-            MainSection.LIVE_TV -> previewChannel?.let { ch -> Triple(ch.name, ch.id in liveFavoriteIds) { liveVm.toggleFavorite(ch) } }
+            MainSection.LIVE_TV -> liveVm.previewChannel.value?.let { ch -> Triple(ch.name, ch.id in liveFavoriteIds) { liveVm.toggleFavorite(ch) } }
             MainSection.MOVIES -> (if (full) playingMovie else movieVm.selectedMovie.value)
                 ?.let { m -> Triple(m.name, m.id in movieFavoriteIds) { movieVm.toggleFavorite(m) } }
             MainSection.SERIES -> (if (full) playingSeries else seriesVm.selectedSeries.value)
@@ -919,7 +928,7 @@ fun OwnTVShell(
     val recordOrDownloadByShortcut: () -> Unit = {
         val full = playerMode == PlayerMode.FULLSCREEN
         when (shortcutSection) {
-            MainSection.LIVE_TV -> previewChannel?.let { ch ->
+            MainSection.LIVE_TV -> liveVm.previewChannel.value?.let { ch ->
                 scope.launch {
                     val name = tv.own.owntv.core.live.ProviderTags.parse(ch.name).name
                     when (val r = liveVm.toggleRecordingNow(ch)) {
@@ -2200,7 +2209,7 @@ fun OwnTVShell(
                     tv.own.owntv.features.shell.components.ChannelListOverlay(
                         channels = historyChannels,
                         currentId = previewChannel?.id,
-                        nowPlaying = historyNowPlaying,
+                        nowPlaying = overlayNowPlaying,
                         nowProgrammes = overlayProgrammes,
                         onMinute = liveVm::refreshNowPlaying,
                         favoriteIds = overlayFavoriteIds,

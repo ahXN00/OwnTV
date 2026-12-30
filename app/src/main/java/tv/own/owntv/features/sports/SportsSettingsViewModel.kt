@@ -1,7 +1,10 @@
 package tv.own.owntv.features.sports
 
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -13,7 +16,12 @@ import tv.own.owntv.core.nav.MainSection
 import tv.own.owntv.core.repository.activeProfileSources
 import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.core.sports.FollowedTeam
+import tv.own.owntv.core.sports.LeagueCheck
+import tv.own.owntv.core.sports.LeagueSearch
 import tv.own.owntv.core.sports.RebuildState
+import tv.own.owntv.core.sports.SportsGate
+import tv.own.owntv.core.sports.SportsLeagueFinder
+import tv.own.owntv.core.sports.model.League
 import tv.own.owntv.core.sports.SportsActivityTracker
 import tv.own.owntv.core.sports.SportsConfig
 import tv.own.owntv.core.sports.SportsMemory
@@ -35,6 +43,7 @@ class SportsSettingsViewModel(
     private val calendar: tv.own.owntv.core.sports.SportsCalendar,
     activity: SportsActivityTracker,
     sourceDao: SourceDao,
+    private val gate: SportsGate,
 ) : ViewModel() {
 
     val config: StateFlow<SportsConfig> = settings.activeSportsConfig
@@ -71,6 +80,8 @@ class SportsSettingsViewModel(
         settings.setNavMenuHidden(if (on) hidden - MainSection.SPORTS.name else hidden + MainSection.SPORTS.name)
     }
 
+    fun leagueSearch() = LeagueSearchPage(source, gate, settings, viewModelScope)
+
     fun toggleLeague(key: String) = update { c ->
         val now = c.leagues
         c.copy(leagues = if (key in now) now - key else now + key)
@@ -95,4 +106,40 @@ class SportsSettingsViewModel(
     private val teamSearch = SportsTeamSearch(source)
 
     suspend fun searchTeams(query: String): List<FollowedTeam> = teamSearch.search(config.value, query)
+}
+
+/**
+ * What the "Add league" page has asked for since it was opened. Not nested in the view model: the shrinker then
+ * drops a field Compose reads from it, and the page crashes in a release build.
+ */
+class LeagueSearchPage(
+    source: SportsSource,
+    gate: SportsGate,
+    private val settings: SettingsRepository,
+    private val scope: CoroutineScope,
+) {
+    private val finder = SportsLeagueFinder(source, gate)
+    // A pending check has a key but no result yet.
+    val checks = mutableStateMapOf<String, LeagueCheck?>()
+
+    suspend fun search(term: String): LeagueSearch {
+        delay(400)
+        return finder.search(term)
+    }
+
+    fun add(league: League) {
+        val key = league.key
+        if (key in checks && checks[key] == null) return
+        checks[key] = null
+        scope.launch {
+            val profile = settings.activeProfileIdNow()
+            when (val result = finder.check(league)) {
+                LeagueCheck.OK -> {
+                    settings.updateSportsConfig(profile) { it.withLeague(league) }
+                    checks.remove(key)
+                }
+                else -> checks[key] = result
+            }
+        }
+    }
 }
