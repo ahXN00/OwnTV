@@ -109,6 +109,8 @@ class HudSources(
     val load: suspend () -> List<tv.own.owntv.core.live.ChannelVersion>,
     val playingId: Long,
     val onPick: (tv.own.owntv.core.database.entity.ChannelEntity) -> Unit,
+    /** When grouping is on, number the variants so identical names stay distinguishable. */
+    val grouped: Boolean = false,
 )
 
 /** The guide's answer for "Go back to…"'s first row; held in a box so "answered: no row" differs from "not answered yet". */

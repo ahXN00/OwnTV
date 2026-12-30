@@ -23,6 +23,7 @@ import tv.own.owntv.core.database.dao.ProgressDao
 import tv.own.owntv.core.database.dao.SeriesDao
 import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.model.DownloadStatus
+import tv.own.owntv.core.live.ChannelGrouping
 import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.nav.MainSection
 import tv.own.owntv.core.repository.activeProfileSources
@@ -66,21 +67,37 @@ class RailCountsViewModel(
     customize: CustomizationStore,
 ) : ViewModel() {
 
-    val counts: StateFlow<Map<MainSection, Int>> = activeProfileSources(settings, sourceDao)
-        .flatMapLatest { c ->
+    val counts: StateFlow<Map<MainSection, Int>> = combine(
+        activeProfileSources(settings, sourceDao),
+        settings.groupDuplicateChannels,
+    ) { c, grouped -> c to grouped }
+        .flatMapLatest { (c, grouped) ->
             if (c.profileId < 0) return@flatMapLatest flowOf(emptyMap())
             // An empty id list would make the IN clause meaningless; -1 matches nothing.
             fun ids(type: MediaType) = c.sourceIdsFor(type).ifEmpty { listOf(-1L) }
             fun count(type: MediaType, all: (List<Long>) -> Flow<Int>, excluding: (List<Long>, List<Long>) -> Flow<Int>) =
                 lockAwareCount(customize.sealedCategoryIds(c.profileId, type), { all(ids(type)) }) { excluding(ids(type), it) }
+            val live = if (grouped) {
+                combine(
+                    channelDao.observeAllForSources(ids(MediaType.LIVE)),
+                    customize.sealedCategoryIds(c.profileId, MediaType.LIVE),
+                ) { rows, sealed ->
+                    ChannelGrouping.collapse(
+                        rows.filter { it.categoryId == null || it.categoryId !in sealed },
+                        ids(MediaType.LIVE),
+                    ).size
+                }
+            } else {
+                count(MediaType.LIVE, channelDao::countAll, channelDao::countAllExcluding)
+            }
             combine(
-                count(MediaType.LIVE, channelDao::countAll, channelDao::countAllExcluding),
+                live,
                 count(MediaType.MOVIE, movieDao::countAll, movieDao::countAllExcluding),
                 count(MediaType.SERIES, seriesDao::countAll, seriesDao::countAllExcluding),
                 downloadDao.count(c.profileId),
-            ) { live, movies, series, downloads ->
+            ) { liveCount, movies, series, downloads ->
                 mapOf(
-                    MainSection.LIVE_TV to live,
+                    MainSection.LIVE_TV to liveCount,
                     MainSection.MOVIES to movies,
                     MainSection.SERIES to series,
                     MainSection.DOWNLOADS to downloads,

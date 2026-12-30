@@ -1037,10 +1037,16 @@ class EpgViewModel(
                     else -> sorted.filter { it.id in memberIds.orEmpty() }
                 }
             }.let { ordered ->
-                if (!groupDuplicates) ordered
-                else ChannelGrouping.collapse(ordered, playlistIds, prefer = { ch ->
-                    ch.id in favoriteIds || !(cust.epgMatchResolver.epgIdFor(ch) ?: ch.epgChannelId).isNullOrBlank()
-                })
+                val groupable = filter == null ||
+                    filter == tv.own.owntv.core.live.LiveKey.All ||
+                    filter is tv.own.owntv.core.live.LiveKey.Folder ||
+                    filter is tv.own.owntv.core.live.LiveKey.Custom
+                if (!groupDuplicates || !groupable) ordered
+                else ChannelGrouping.numberSequentially(
+                    ChannelGrouping.collapse(ordered, playlistIds, prefer = { ch ->
+                        ch.id in favoriteIds || !(cust.epgMatchResolver.epgIdFor(ch) ?: ch.epgChannelId).isNullOrBlank()
+                    }),
+                )
             }
         }
         val stored = epgDao.countForSources(ids)

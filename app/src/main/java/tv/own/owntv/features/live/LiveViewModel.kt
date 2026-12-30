@@ -97,6 +97,7 @@ import tv.own.owntv.core.live.LiveBuiltIns
 import tv.own.owntv.core.live.liveLandingKey
 import tv.own.owntv.core.live.shownLiveBuiltIns
 import tv.own.owntv.features.search.positionOf
+import tv.own.owntv.core.live.ChannelGrouping
 import tv.own.owntv.core.live.GroupingPagingSource
 import tv.own.owntv.core.live.isChannelVisible
 import tv.own.owntv.core.live.liveCountFlow
@@ -939,20 +940,50 @@ class LiveViewModel(
      * category by the same query as the header's count, and every provider folder from one grouped
      * query. Only collected while the categories are on screen.
      */
-    val railCounts: StateFlow<Map<LiveKey, Int>> = combine(ctx, hiddenCategoryIds, railItems, sealedCategoryIds, linkedFolderIds) { c, hidden, items, sealed, linked ->
+    private val rawRailCounts: Flow<Map<LiveKey, Int>> =
+        combine(ctx, hiddenCategoryIds, railItems, sealedCategoryIds, linkedFolderIds) { c, hidden, items, sealed, linked ->
             val single = items.filter { it.key !is LiveKey.Folder }.map { item ->
-                countFlow(item.key, c, hidden, sealed, linked).map { mapOf(item.key to it) }
+                countFlow(item.key, CountEnv(c, hidden, sealed, linked, SectionCustomizations())).map { mapOf(item.key to it) }
             }
             // A sealed folder shows no count: how many channels it holds is the lock's business.
             val folders = channelDao.observeCountsByCategory(c.sourceIds.ifEmpty { listOf(-1L) })
                 .map { rows -> rows.filter { it.categoryId !in sealed }.associate { LiveKey.Folder(it.categoryId) as LiveKey to it.itemCount } }
             combine(single + folders) { parts -> parts.fold(emptyMap<LiveKey, Int>()) { acc, m -> acc + m } }.throttleLatest()
-        }
-        .flatMapLatest { it }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+        }.flatMapLatest { it }
 
-    val count: StateFlow<Int> = combine(_selected, ctx, hiddenCategoryIds, sealedCategoryIds, linkedFolderIds, ::countFlow)
-        .flatMapLatest { it.throttleLatest() } // Cap live COUNT re-runs during bulk sync
+    private val countEnv: Flow<CountEnv> =
+        combine(ctx, hiddenCategoryIds, sealedCategoryIds, linkedFolderIds) { c, hidden, sealed, linked ->
+            CountEnv(c, hidden, sealed, linked, SectionCustomizations())
+        }.combine(custom) { env, cust -> env.copy(cust = cust) }
+
+    private val groupedRailCounts: Flow<Map<LiveKey, Int>> =
+        combine(railItems, countEnv, groupDuplicates) { items, env, grouped ->
+            if (!grouped) {
+                flowOf(emptyMap())
+            } else {
+                val single = items.filter { it.key !is LiveKey.Folder }.map { item ->
+                    groupedCountFlow(item.key, env).map { mapOf(item.key to it) }
+                }
+                val folders = channelDao.observeAllForSources(env.ids())
+                    .map { rows ->
+                        rows.groupBy { it.categoryId }.mapNotNull { (categoryId, list) ->
+                            if (categoryId == null || categoryId in env.sealed) null
+                            else LiveKey.Folder(categoryId) to visibleGrouped(list, LiveKey.Folder(categoryId), env).size
+                        }.toMap()
+                    }
+                combine(single + folders) { parts -> parts.fold(emptyMap<LiveKey, Int>()) { acc, m -> acc + m } }
+            }
+        }.flatMapLatest { it }.throttleLatest()
+
+    val railCounts: StateFlow<Map<LiveKey, Int>> =
+        combine(rawRailCounts, groupedRailCounts, groupDuplicates) { raw, grouped, on -> if (on) grouped else raw }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    val count: StateFlow<Int> = combine(_selected, countEnv, groupDuplicates) { key, env, grouped -> Triple(key, env, grouped) }
+        .flatMapLatest { (key, env, grouped) ->
+            if (grouped) groupedCountFlow(key, env) else countFlow(key, env)
+        }
+        .throttleLatest() // Cap live COUNT re-runs during bulk sync
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     val favoriteIds: StateFlow<Set<Long>> = ctx
@@ -2529,8 +2560,51 @@ class LiveViewModel(
         }
     }
 
-    private fun countFlow(key: LiveKey, c: Ctx, hiddenCats: Set<Long>, sealedCats: Set<Long>, linked: Map<String, List<Long>>): Flow<Int> =
-        liveCountFlow(key, c.profileId, c.sourceIds, hiddenCats, channelDao, customCategoryDao, { linked[it].orEmpty() }, sealedCats)
+    private data class CountEnv(
+        val c: Ctx,
+        val hidden: Set<Long>,
+        val sealed: Set<Long>,
+        val linked: Map<String, List<Long>>,
+        val cust: SectionCustomizations,
+    ) {
+        fun ids(): List<Long> = c.sourceIds.ifEmpty { listOf(-1L) }
+    }
+
+    private fun countFlow(key: LiveKey, env: CountEnv): Flow<Int> =
+        liveCountFlow(key, env.c.profileId, env.c.sourceIds, env.hidden, channelDao, customCategoryDao, { env.linked[it].orEmpty() }, env.sealed)
+
+    private fun groupableKey(key: LiveKey): Boolean = key == LiveKey.All || key is LiveKey.Folder || key is LiveKey.Custom
+
+    private fun visibleGrouped(rows: List<ChannelEntity>, key: LiveKey, env: CountEnv): List<ChannelEntity> {
+        val movedFrom = env.cust.movedFromOrigin
+        val folderKey = (key as? LiveKey.Folder)?.let { folderContextKeys.value[it.id] }
+        return ChannelGrouping.collapse(
+            rows.filter { ch ->
+                isChannelVisible(ch, env.cust, env.hidden, key) &&
+                    (key !is LiveKey.Folder || movedFrom[CustomizeKeys.channel(ch)] != folderKey)
+            },
+            env.c.sourceIds,
+            prefer = ::preferredChannel,
+        )
+    }
+
+    private fun groupedCountFlow(key: LiveKey, env: CountEnv): Flow<Int> {
+        if (!groupableKey(key)) return countFlow(key, env)
+        return when (key) {
+            LiveKey.All -> channelDao.observeAllForSources(env.ids())
+                .map { rows -> visibleGrouped(rows, key, env).size }
+            is LiveKey.Folder -> channelDao.observeAllForSources(env.ids())
+                .map { rows -> visibleGrouped(rows.filter { it.categoryId == key.id }, key, env).size }
+            is LiveKey.Custom -> countFlow(key, env).mapLatest {
+                val rows = customCategoryDao.listChannels(
+                    env.c.profileId, key.id, env.ids(), env.cust.foldersOf(key.id),
+                    SettingsRepository.SortMode.PLAYLIST, Int.MAX_VALUE,
+                )
+                visibleGrouped(rows, key, env).size
+            }
+            else -> countFlow(key, env)
+        }
+    }
 
     internal companion object {
         const val ENGINE_TAG = "LiveEngine"

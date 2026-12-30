@@ -318,6 +318,7 @@ fun OwnTVShell(
     val afrPrompted by settingsRepo.autoFrameRatePrompted.collectAsStateWithLifecycle(initialValue = true)
     // Direct tune (type a channel number on the remote). Settings › Live TV › Channel numbers; default on.
     val directTuneEnabled by settingsRepo.directTune.collectAsStateWithLifecycle(initialValue = true)
+    val groupDuplicates by settingsRepo.groupDuplicateChannels.collectAsStateWithLifecycle(initialValue = false)
     val playerRemoteOptions by settingsRepo.playerRemoteOptions.collectAsStateWithLifecycle(initialValue = tv.own.owntv.core.settings.PlayerRemoteOptions())
     // "Prefer EPG logos": start following the setting once, here rather than in Application.onCreate —
     // the store queries nothing at all while the toggle is off, so cold start stays free of EPG reads.
@@ -2060,7 +2061,12 @@ fun OwnTVShell(
                     // The channel's other versions, read when the button is pressed; a pick is an
                     // ordinary tune, the same as picking it in the channel list.
                     sources = previewChannel?.takeIf { isTunedLive }?.let { ch ->
-                        tv.own.owntv.player.HudSources(load = { channelVersions.of(ch) }, playingId = ch.id, onPick = liveVm::tunePicked)
+                        tv.own.owntv.player.HudSources(
+                            load = { channelVersions.of(ch) },
+                            playingId = ch.id,
+                            onPick = liveVm::tunePicked,
+                            grouped = groupDuplicates,
+                        )
                     },
                     modifier = Modifier.fillMaxSize(),
                 )

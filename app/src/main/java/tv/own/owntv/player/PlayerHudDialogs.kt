@@ -364,9 +364,10 @@ internal fun SourcesDialog(sources: HudSources, onDismiss: () -> Unit) {
         items(list.size) { index ->
             val v = list[index]
             val playing = v.channel.id == sources.playingId
+            val version = if (sources.grouped) stringResource(R.string.player_source_version, index + 1) else null
             tv.own.owntv.ui.stage.StagePopupOption(
                 title = v.name,
-                subtitle = listOfNotNull(v.categoryName, v.playlistName).filter { it.isNotBlank() }.distinct().joinToString(separator).ifEmpty { null },
+                subtitle = listOfNotNull(v.categoryName, v.playlistName, version).filter { it.isNotBlank() }.distinct().joinToString(separator).ifEmpty { null },
                 value = v.tags.joinToString(" ").ifEmpty { null },
                 chosen = playing,
                 modifier = if (index == focusIndex) Modifier.focusRequester(focus) else Modifier,
