@@ -378,17 +378,19 @@ internal fun guideProgrammeActions(
             when (status) {
                 tv.own.owntv.core.model.RecordingStatus.RECORDING -> R.string.recording_stop
                 tv.own.owntv.core.model.RecordingStatus.SCHEDULED -> R.string.common_cancel
+                tv.own.owntv.core.model.RecordingStatus.COMPLETED -> R.string.recording_group_completed
                 else -> R.string.recording_record
             },
         ),
         onRecord = when (status) {
             tv.own.owntv.core.model.RecordingStatus.RECORDING -> ({ vm.stopRecording(recording) })
             tv.own.owntv.core.model.RecordingStatus.SCHEDULED -> ({ vm.cancelRecording(recording) })
+            tv.own.owntv.core.model.RecordingStatus.COMPLETED -> null
             else -> if (upcoming) ({ vm.record(ch, p) }) else null
         },
         seriesActive = seriesRule != null,
         onSeries = if (upcoming) ({ seriesRule?.let { vm.stopSeries(it) } ?: vm.recordSeries(ch, p) }) else null,
-        onRecordFromCatchup = if (!upcoming && canCatchup && recording == null) ({ vm.record(ch, p) }) else null,
+        onRecordFromCatchup = if (!upcoming && canCatchup && tv.own.owntv.core.recording.RecordingRules.canSchedule(status)) ({ vm.record(ch, p) }) else null,
         isFavorite = ch.id in favoriteIds,
         onFavorite = { vm.toggleFavoriteChannel(ch) },
         onPickEpg = onPickEpg,
