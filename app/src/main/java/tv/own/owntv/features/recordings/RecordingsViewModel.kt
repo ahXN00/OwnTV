@@ -126,7 +126,7 @@ class RecordingsViewModel(
             }
             playingFiles.started(path, categoryId)
             onInternal()
-            player.play(path, title = recording.title, isLive = false)
+            player.play(path, title = recording.title, isLive = false, recordedLengthMs = recording.ranMs)
         }
     }
 

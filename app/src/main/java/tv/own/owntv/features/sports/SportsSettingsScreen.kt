@@ -452,6 +452,8 @@ private fun AddLeagueRows(vm: SportsSettingsViewModel, c: SportsConfig) {
         if (term.length >= 2) found = page.search(term)
     }
     val result = found
+    // An added league that is among the results is shown there only.
+    val others = c.addedLeagues.filter { own -> result?.leagues?.none { it.key == own.key } != false }
     val message = when {
         term.length < 2 -> null
         result == null -> R.string.settings_loading
@@ -461,7 +463,7 @@ private fun AddLeagueRows(vm: SportsSettingsViewModel, c: SportsConfig) {
     }
     @Composable
     fun LeagueRow(league: League, added: Boolean) {
-        val on = league.key in c.leagues
+        val on = league.key in c.leagues || c.addedLeagues.any { it.key == league.key }
         val sport = sportLabel(league.sport)
         val status = when (page.checks[league.key]) {
             LeagueCheck.EMPTY -> stringResource(R.string.sports_add_league_empty, league.name)
@@ -487,10 +489,10 @@ private fun AddLeagueRows(vm: SportsSettingsViewModel, c: SportsConfig) {
             LeagueRow(league, added = false)
         }
     }
-    if (c.addedLeagues.isNotEmpty()) {
-        StageSettingsHeading(stringResource(R.string.sports_added_leagues), c.addedLeagues.size)
-        c.addedLeagues.forEach { league ->
-            LeagueRow(league, added = true)
+    if (others.isNotEmpty()) {
+        StageSettingsHeading(stringResource(R.string.sports_added_leagues), others.size)
+        others.forEach { league ->
+            androidx.compose.runtime.key(league.key) { LeagueRow(league, added = true) }
         }
     }
 }
