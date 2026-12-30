@@ -26,6 +26,9 @@
 - **A category of your own can follow whole provider folders** `3af69ee0` `ahXN00/OwnTV_Core@31f86fe9`
 - **Go back to the previous version, and a way out when OwnTV does not start** `21a593a3` `ahXN00/OwnTV_Core@b743a4d8`
 - **Popular, top rated and new titles are on Home by default** `ahXN00/OwnTV_Core@27d23f8e`
+- **Settings: add a league from ESPN, and choose how early Find channels works** `0e924df6` `ahXN00/OwnTV_Core@ad839e74`
+- **Hebrew is a shipped language** `ahXN00/OwnTV_Core@e1af7725`
+- **The exported error log says why the app was closed** `ahXN00/OwnTV_Core@a341ba2b`
 
 ### 🐛 Fixes
 - **In right-to-left languages the remote arrows follow the menus and their hints** `034df1c9`
@@ -88,10 +91,18 @@
 - **A manual recording keeps its times when the clocks change** `ahXN00/OwnTV_Core@9303c560`
 - **Pausing a download that has just finished no longer marks it as paused** `ahXN00/OwnTV_Core@5a736c62`
 - **"New in cinemas and on TV" no longer repeats the titles of Popular** `ahXN00/OwnTV_Core@d2980079`
+- **Smoother D-pad in Live TV, Movies and Series** `ef907ee8`
+- **Record from catch-up again after a failed recording, and the preview makes room for a recording** `75bb6685` `ahXN00/OwnTV_Core@0db078df`
+- **Recordings: late DASH pieces, archives cut short, later joins, a file clock that starts at zero** `ahXN00/OwnTV_Core@003a3287`
+- **A lost connection is named as one, and a channel that stands still comes back by itself** `ahXN00/OwnTV_Core@863988c1`
+- **A recording gets the only connection, and waiting for a channel shows the loading ring** `ahXN00/OwnTV_Core@8709fbe0`
+- **A 4K channel that keeps stuttering after full screen gets a new decoder** `ahXN00/OwnTV_Core@f0cce935`
+- **Auto-match asks first when two channel names differ by a word** `ahXN00/OwnTV_Core@e4cbee41`
+- **A Stalker portal whose redirect lacks its last slash connects** `ahXN00/OwnTV_Core@c9fbeb7c`
 
-**Closed:** issues #395, #396, #405, #428, #429, #433, #434, #435, #436 · PRs #430, #431, #437
+**Closed:** issues #395, #396, #405, #428, #429, #433, #434, #435, #436, #440, #443 · PRs #430, #431, #437, #439
 
-**Thanks:** @FarisZR, @LinconEduardo
+**Thanks:** @FarisZR, @LinconEduardo, @Claniel
 
 ## v5.2.3 — 2026-12-18
 

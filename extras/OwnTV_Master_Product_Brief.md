@@ -275,7 +275,8 @@ matches, on now or in the next 12 hours, and OK goes to the channel.
 **Sports** — live scores, today's and tomorrow's matches and match pages from ESPN, for the
 sports and leagues the profile follows (none at first; Settings → App → Sports). A match page has the
 score, venue, timeline, stats, line-ups, table, form and Broadcasts, and **Find channels** ranks the
-channels in the user's own guide that show it (from 30 minutes before kick-off), then the channels
+channels in the user's own guide that show it (from 30 minutes before kick-off, or up to a day before if
+chosen in Settings), then the channels
 named after the competition by any of its names, with a filter by language, country, picture and
 playlist and a switch for those usual channels. Matching runs on the device; no playlist data leaves it.
 On a match page, **Watch on &lt;channel&gt;** comes before **Find channels** and takes first focus
@@ -284,6 +285,7 @@ The page has three tabs sharing one set of sport and league buttons: **Scores** 
 **Calendar** (a month grid of the followed leagues with the chosen day's matches; months saved on the
 device and fetched again per the Calendar refresh setting) and **Leagues** (league cards, then one
 league's table, fixtures and results; Formula 1 drivers, constructors and races; tennis rankings).
+A league missing from the list can be searched at ESPN and added (**Add league**).
 Teams have their own pages: the season's fixtures and results, next match, last five and table place.
 A Home **Sports** row shows followed matches that are live or about to start.
 

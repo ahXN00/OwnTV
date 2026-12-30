@@ -677,7 +677,8 @@ comes before **Find channels** and has focus. Press **OK** to watch. Otherwise *
 has focus.
 
 **Find channels** searches your guide for that match — from **30 minutes before kick-off until 30
-minutes after the end**; earlier, the page says when it opens. The found channels appear on the
+minutes after the end**; earlier, the page says when it opens. **Settings → App → Sports → Find channels
+before kick-off** lets you search earlier, up to a day before; the guide may not list the match yet then. The found channels appear on the
 right, best first, with a preview. **OK** plays one full screen; **Back** returns to the match page.
 Below the guide's own hits come the channels that **usually show** the competition: their name carries
 it by any name it goes by ("Sky Sport F1", "EPL 3", "DAZN LaLiga") — never a different competition
@@ -695,6 +696,12 @@ A channel's country comes from its name: "UK| …" and "UK: …" both count.
 **Where:** Settings → App → Sports → Sports and leagues → **hold OK** on a sport, or on a league you
 switched on. In the Move window, **▲ ▼** choose a row, **OK** picks it up and puts it down, and
 **Save** keeps the new order. The Sports page and the Home row follow it.
+
+### ➕ Add a league
+**Where:** Settings → App → Sports → **Add league**
+Type a name ("EPL", "Eredivisie") and choose a result. OwnTV asks ESPN whether it has matches or a table
+for it, and then the league works like a built-in one. Leagues you added are listed under **Added
+leagues**; the switch there removes one again. A league ESPN does not have cannot be added.
 
 ### ⚙️ Settings → App → Sports
 **Auto rebuild** every 1, 2, 4 or 8 hours, on every app start, or by hand. **Calendar refresh**
