@@ -96,6 +96,7 @@
 - **Recordings: late DASH pieces, archives cut short, later joins, a file clock that starts at zero** `ahXN00/OwnTV_Core@003a3287`
 - **A lost connection is named as one, and a channel that stands still comes back by itself** `ahXN00/OwnTV_Core@863988c1`
 - **A recording gets the only connection, and waiting for a channel shows the loading ring** `ahXN00/OwnTV_Core@8709fbe0`
+- **A channel blocked by a recording says so instead of "Couldn't play this channel"** `ahXN00/OwnTV_Core@e7f845ea`
 - **A 4K channel that keeps stuttering after full screen gets a new decoder** `ahXN00/OwnTV_Core@f0cce935`
 - **Auto-match asks first when two channel names differ by a word** `ahXN00/OwnTV_Core@e4cbee41`
 - **A Stalker portal whose redirect lacks its last slash connects** `ahXN00/OwnTV_Core@c9fbeb7c`
