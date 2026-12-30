@@ -44,6 +44,7 @@ import tv.own.owntv.core.epg.EpgAutoMatcher
 import tv.own.owntv.core.epg.GuideCandidate
 import tv.own.owntv.core.epg.GuideCandidates
 import tv.own.owntv.core.live.CatchupWindow
+import tv.own.owntv.core.live.ChannelGrouping
 import tv.own.owntv.core.live.serialize
 import tv.own.owntv.features.live.LiveCategoryMemory
 import tv.own.owntv.features.live.LiveRailItem
@@ -966,6 +967,7 @@ class EpgViewModel(
             else channelDao.channelsWithGuide(ids, nameKeyOf(q), MAX_CHANNELS)
         val favoriteIds = favoriteDao.observeFavoriteIds(pid, MediaType.LIVE).first().toSet()
         val sortGuideMode = settings.sortGuide.first()
+        val groupDuplicates = settings.groupDuplicateChannels.first()
         // Hidden categories keep their channels out of the guide too (parity with Live TV), and a
         // filter pointing at a now-hidden category falls back to "All" instead of an empty grid.
     val isKidsProfile = profileDao.getById(pid)?.isKids == true
@@ -1034,6 +1036,11 @@ class EpgViewModel(
                     }
                     else -> sorted.filter { it.id in memberIds.orEmpty() }
                 }
+            }.let { ordered ->
+                if (!groupDuplicates) ordered
+                else ChannelGrouping.collapse(ordered, playlistIds, prefer = { ch ->
+                    ch.id in favoriteIds || !(cust.epgMatchResolver.epgIdFor(ch) ?: ch.epgChannelId).isNullOrBlank()
+                })
             }
         }
         val stored = epgDao.countForSources(ids)

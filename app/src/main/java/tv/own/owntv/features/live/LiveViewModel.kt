@@ -97,6 +97,7 @@ import tv.own.owntv.core.live.LiveBuiltIns
 import tv.own.owntv.core.live.liveLandingKey
 import tv.own.owntv.core.live.shownLiveBuiltIns
 import tv.own.owntv.features.search.positionOf
+import tv.own.owntv.core.live.GroupingPagingSource
 import tv.own.owntv.core.live.isChannelVisible
 import tv.own.owntv.core.live.liveCountFlow
 import tv.own.owntv.core.live.livePagingSource
@@ -307,6 +308,10 @@ class LiveViewModel(
     /** List ordering for this section (Playlist order vs A–Z), persisted in DataStore. */
     val sortMode: StateFlow<SettingsRepository.SortMode> = settings.sortLive
         .stateIn(viewModelScope, SharingStarted.Eagerly, SettingsRepository.SortMode.PLAYLIST)
+
+    /** Collapse quality/source variants into one logical row when the user turns grouping on. */
+    val groupDuplicates: StateFlow<Boolean> = settings.groupDuplicateChannels
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
     fun toggleSort() {
         viewModelScope.launch {
@@ -753,12 +758,13 @@ class LiveViewModel(
         // Rebuild the pager when a folder gains/loses manual order: the fast-path plain
         // PagingSource doesn't observe content_order, so the switch must recreate it.
         .combine(orderedContexts) { args, _ -> args }
-        .flatMapLatest { (key, c, query, sort, cs) ->
+        .combine(groupDuplicates) { args, group -> args.copy(group = group) }
+        .flatMapLatest { (key, c, query, sort, cs, group) ->
             // Customizations are applied to each fresh PagingData inside the pager chain — a PagingData
             // that the UI already collected must never be re-transformed (Paging forbids re-collection,
             // which is why hiding a channel used to crash). A customization change re-creates the pager.
             Pager(PagingConfig(pageSize = 80, prefetchDistance = 40, initialLoadSize = 120, maxSize = 400)) {
-                pagingSource(key, c, query, sort, cs.cust)
+                pagingSource(key, c, query, sort, cs.cust, group)
             }.flow.map { paging ->
                 val cust = cs.cust
                 val hiddenCats = cs.hiddenCats
@@ -777,7 +783,7 @@ class LiveViewModel(
         }
         .cachedIn(viewModelScope)
 
-    private data class Args(val key: LiveKey, val ctx: Ctx, val query: String, val sort: SettingsRepository.SortMode, val cs: CustState)
+    private data class Args(val key: LiveKey, val ctx: Ctx, val query: String, val sort: SettingsRepository.SortMode, val cs: CustState, val group: Boolean = false)
 
     /** Hide the focused channel from all lists (undo via Settings → Customize → Hidden channels). */
     fun hideChannel(channel: ChannelEntity) {
@@ -2424,8 +2430,15 @@ class LiveViewModel(
         return if (preferred >= 0) profileDao.resolveExistingProfileId(preferred) else null
     }
 
-    private fun pagingSource(key: LiveKey, c: Ctx, query: String, sort: SettingsRepository.SortMode, cust: SectionCustomizations = custom.value): PagingSource<Int, ChannelEntity> =
-        livePagingSource(
+    private fun pagingSource(
+        key: LiveKey,
+        c: Ctx,
+        query: String,
+        sort: SettingsRepository.SortMode,
+        cust: SectionCustomizations = custom.value,
+        group: Boolean = false,
+    ): PagingSource<Int, ChannelEntity> {
+        val base = livePagingSource(
             key = key,
             profileId = c.profileId,
             sourceIds = c.sourceIds,
@@ -2437,6 +2450,16 @@ class LiveViewModel(
             hasManualOrder = { it in orderedContexts.value },
             linkedFolders = cust::foldersOf,
         )
+        // Keep Favorites/History/Catch-up rows exactly as they were; only All channels and the
+        // category lists collapse duplicate variants when the opt-in setting is on.
+        val groupable = key == LiveKey.All || key is LiveKey.Folder || key is LiveKey.Custom
+        return if (group && groupable) GroupingPagingSource(base, c.sourceIds, prefer = ::preferredChannel) else base
+    }
+
+    /** Keep a favourited row's star and a row with guide data, so collapsing does not lose either. */
+    private fun preferredChannel(ch: ChannelEntity): Boolean =
+        ch.id in favoriteIds.value || !ch.epgChannelId.isNullOrBlank() ||
+            custom.value.epgMatchResolver.epgIdFor(ch) != null
 
     fun enterMoveMode(channel: ChannelEntity, key: LiveKey) {
         viewModelScope.launch {

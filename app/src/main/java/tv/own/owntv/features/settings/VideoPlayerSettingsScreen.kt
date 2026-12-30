@@ -171,6 +171,7 @@ internal val VIDEO_QUICK_ROWS: List<VideoQuickRef> = listOf(
     VideoQuickRef("vp_vod_timeout", SECTION_STREAMING, OwnTVIcon.NETWORK, R.string.settings_vod_network_timeout, R.string.settings_vod_network_timeout_description),
     VideoQuickRef("vp_vod_reconnects", SECTION_STREAMING, OwnTVIcon.REFRESH, R.string.settings_vod_reconnects, R.string.settings_vod_reconnects_description),
     VideoQuickRef("vp_channel_numbers", SECTION_LIVE, OwnTVIcon.LIVE_TV, R.string.settings_channel_numbers, R.string.settings_channel_numbers_description),
+    VideoQuickRef("vp_group_duplicates", SECTION_LIVE, OwnTVIcon.LIST_GRID, R.string.settings_group_duplicate_channels, R.string.settings_group_duplicate_channels_description),
     VideoQuickRef("vp_live_preview", SECTION_LIVE, OwnTVIcon.LIVE_TV, R.string.settings_quick_live_preview, R.string.settings_live_preview_description),
     VideoQuickRef("vp_preview_audio", SECTION_LIVE, OwnTVIcon.AUDIO, R.string.settings_preview_audio, R.string.settings_preview_audio_description),
     VideoQuickRef("vp_preview_on_ok", SECTION_LIVE, OwnTVIcon.LIVE_TV, R.string.settings_preview_on_ok, R.string.settings_preview_on_ok_description),
@@ -372,6 +373,10 @@ internal fun videoQuickBinding(key: String, vm: SettingsViewModel): VideoQuickBi
         "vp_preview_audio" -> {
             val on by vm.livePreviewAudio.collectAsStateWithLifecycle()
             toggle(onOff(on), on) { vm.setLivePreviewAudio(!on) }
+        }
+        "vp_group_duplicates" -> {
+            val on by vm.groupDuplicateChannels.collectAsStateWithLifecycle()
+            toggle(onOff(on), on) { vm.setGroupDuplicateChannels(!on) }
         }
         "vp_preview_on_ok" -> {
             val guide by vm.guidePreviewOnOk.collectAsStateWithLifecycle()
@@ -636,6 +641,7 @@ internal fun VideoPlayerGroupRows(
     val tunnelingFailed by vm.tunnelingFailed.collectAsStateWithLifecycle()
     val autoPlayNext by vm.autoPlayNext.collectAsStateWithLifecycle()
     val livePreview by vm.livePreviewEnabled.collectAsStateWithLifecycle()
+    val groupDuplicates by vm.groupDuplicateChannels.collectAsStateWithLifecycle()
     val previewAudio by vm.livePreviewAudio.collectAsStateWithLifecycle()
     val guidePreviewOnOk by vm.guidePreviewOnOk.collectAsStateWithLifecycle()
     val livePreviewOnOk by vm.livePreviewOnOk.collectAsStateWithLifecycle()
@@ -1027,6 +1033,14 @@ internal fun VideoPlayerGroupRows(
             desc = stringResource(R.string.settings_channel_numbers_description),
             value = SettingValue.Switch(directTune),
             onClick = { vm.setDirectTune(!directTune) },
+        )
+        KeyedSettingRow(
+            quickKey = "vp_group_duplicates",
+            icon = OwnTVIcon.LIST_GRID,
+            title = stringResource(R.string.settings_group_duplicate_channels),
+            desc = stringResource(R.string.settings_group_duplicate_channels_description),
+            value = SettingValue.Switch(groupDuplicates),
+            onClick = { vm.setGroupDuplicateChannels(!groupDuplicates) },
         )
         KeyedSettingRow(
             quickKey = "vp_live_preview",

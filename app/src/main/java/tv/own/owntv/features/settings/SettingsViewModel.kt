@@ -274,6 +274,14 @@ class SettingsViewModel(
         viewModelScope.launch { settings.setLivePreviewAudio(enabled) }
     }
 
+    /** Collapse duplicate/variant channel rows into one logical row (all versions stay in Sources). */
+    val groupDuplicateChannels: StateFlow<Boolean> = settings.groupDuplicateChannels
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setGroupDuplicateChannels(enabled: Boolean) {
+        viewModelScope.launch { settings.setGroupDuplicateChannels(enabled) }
+    }
+
     val guidePreviewOnOk: StateFlow<Boolean> = settings.guidePreviewOnOk
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
     val livePreviewOnOk: StateFlow<Boolean> = settings.livePreviewOnOk
