@@ -12,15 +12,18 @@ import tv.own.owntv.core.database.dao.SourceDao
 import tv.own.owntv.core.nav.MainSection
 import tv.own.owntv.core.repository.activeProfileSources
 import tv.own.owntv.core.settings.SettingsRepository
+import tv.own.owntv.core.sports.CustomLeagueCodec
 import tv.own.owntv.core.sports.FollowedTeam
 import tv.own.owntv.core.sports.RebuildState
 import tv.own.owntv.core.sports.SportsActivityTracker
+import tv.own.owntv.core.sports.SportsCatalog
 import tv.own.owntv.core.sports.SportsConfig
 import tv.own.owntv.core.sports.SportsMemory
 import tv.own.owntv.core.sports.SportsRepository
 import tv.own.owntv.core.sports.SportsSource
 import tv.own.owntv.core.sports.SportsSuggestion
 import tv.own.owntv.core.sports.SportsTeamSearch
+import tv.own.owntv.core.sports.model.League
 import java.util.Locale
 
 /**
@@ -90,6 +93,44 @@ class SportsSettingsViewModel(
     }
 
     fun suggestions(c: SportsConfig): List<SportsSuggestion> = SportsMemory.suggestions(c, c.followedLeagues())
+
+    /** Adds or replaces a custom league definition; a newly added league is followed right away. */
+    fun saveCustomLeague(league: League) = update { c ->
+        val existed = c.customLeagues.any { it.key == league.key }
+        val custom = if (existed) c.customLeagues.map { if (it.key == league.key) league else it } else c.customLeagues + league
+        c.copy(
+            customLeagues = custom,
+            leagues = if (!existed && league.key !in c.leagues) c.leagues + league.key else c.leagues,
+        )
+    }
+
+    /** Removes a custom league/override; a built-in league with the same key stays followable. */
+    fun deleteCustomLeague(key: String) = update { c ->
+        val remaining = c.customLeagues.filterNot { it.key == key }
+        val stillExists = SportsCatalog.builtinLeague(key) != null || remaining.any { it.key == key }
+        c.copy(
+            customLeagues = remaining,
+            leagues = if (stillExists) c.leagues else c.leagues - key,
+            rememberedChannels = if (stillExists) c.rememberedChannels else c.rememberedChannels - key,
+        )
+    }
+
+    /** Imports a league catalogue JSON; returns the number of valid leagues read (or the parse error). */
+    fun importCustomLeagues(raw: String): Result<Int> {
+        val parsed = runCatching { CustomLeagueCodec.importJson(raw) }
+        val leagues = parsed.getOrElse { return Result.failure(it) }
+        update { c ->
+            val byKey = c.customLeagues.associateBy { it.key }.toMutableMap()
+            leagues.forEach { byKey[it.key] = it }
+            c.copy(
+                customLeagues = byKey.values.toList(),
+                leagues = c.leagues + leagues.map { it.key }.filter { it !in c.leagues },
+            )
+        }
+        return Result.success(leagues.size)
+    }
+
+    fun exportCustomLeagues(c: SportsConfig): String = CustomLeagueCodec.exportJson(c.customLeagues)
 
     /** The My teams search; its team lists are fetched once per page visit. */
     private val teamSearch = SportsTeamSearch(source)

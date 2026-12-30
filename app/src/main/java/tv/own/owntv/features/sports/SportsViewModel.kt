@@ -369,7 +369,8 @@ class SportsViewModel(
             while (true) {
                 val b = repository.board.value
                 val now = System.currentTimeMillis()
-                emit(WatchWindow.of(b.match(m.key) ?: fresh, b.endedAt[m.key], now))
+                val c = config.first()
+                emit(WatchWindow.of(b.match(m.key) ?: fresh, b.endedAt[m.key], now, c.watchBeforeMs(), c.watchAfterMs()))
                 delay(60_000L)
             }
         }.distinctUntilChanged()

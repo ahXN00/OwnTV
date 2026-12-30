@@ -46,7 +46,7 @@ import tv.own.owntv.ui.components.longPressMenuGuard
 import tv.own.owntv.ui.theme.mpx
 
 /** The pages of Settings → Sports: the main page and the ones its rows open. */
-private enum class SportsSettingsPage { MAIN, LEAGUES, TEAMS, ALERTS, LANGUAGES, COUNTRIES, PLAYLISTS, REMEMBERED, ABOUT }
+private enum class SportsSettingsPage { MAIN, LEAGUES, CUSTOM_LEAGUES, TEAMS, ALERTS, LANGUAGES, COUNTRIES, PLAYLISTS, REMEMBERED, ABOUT }
 
 /** Commentary languages offered (ISO 639-1, upper case): the ones provider prefixes and names carry. */
 private val LANGUAGES = listOf("DE", "EN", "FR", "ES", "IT", "TR", "AR", "PT", "NL", "PL", "RU", "EL", "RO", "SV", "NO", "DA", "FI", "HU", "CS", "UR", "HI", "BN")
@@ -95,6 +95,7 @@ fun SportsSettingsScreen(
             onBack = main, modifier = modifier, rowsFocus = rowsFocus,
             list = { pos -> LeaguePicker(vm, c, rowsFocus, pos) },
         )
+        SportsSettingsPage.CUSTOM_LEAGUES -> CustomLeaguesScreen(vm, c, title, onBack = main, modifier = modifier, rowsFocus = rowsFocus)
         else -> StageFullPage(
             parents = listOf(settings, title),
             title = stringResource(page.titleRes),
@@ -113,7 +114,7 @@ fun SportsSettingsScreen(
                 SportsSettingsPage.PLAYLISTS -> PlaylistRows(vm, c)
                 SportsSettingsPage.REMEMBERED -> RememberedRows(vm, c)
                 SportsSettingsPage.ABOUT -> StageSettingsNote(stringResource(R.string.sports_about_summary), stringResource(R.string.sports_live_refresh_description))
-                SportsSettingsPage.MAIN, SportsSettingsPage.LEAGUES -> Unit
+                SportsSettingsPage.MAIN, SportsSettingsPage.LEAGUES, SportsSettingsPage.CUSTOM_LEAGUES -> Unit
             }
         }
     }
@@ -122,6 +123,7 @@ fun SportsSettingsScreen(
 private val SportsSettingsPage.titleRes: Int get() = when (this) {
     SportsSettingsPage.MAIN -> R.string.sports_title
     SportsSettingsPage.LEAGUES -> R.string.sports_leagues
+    SportsSettingsPage.CUSTOM_LEAGUES -> R.string.sports_custom_leagues
     SportsSettingsPage.TEAMS -> R.string.sports_my_teams
     SportsSettingsPage.ALERTS -> R.string.sports_channel_goal_alerts
     SportsSettingsPage.LANGUAGES -> R.string.sports_languages
@@ -141,8 +143,8 @@ private fun Row(icon: OwnTVIcon, title: String, desc: String?, value: SettingVal
     )
 }
 
-/** Rows on the main page (the "N settings" beside its title): 5 + 6 + 3 + 2 + 5. */
-private const val MAIN_ROWS = 21
+/** Rows on the main page (the "N settings" beside its title): 6 + 7 + 3 + 2 + 5. */
+private const val MAIN_ROWS = 23
 
 /** The main page: What to show · Watching · While watching · Channels · Data. */
 @Composable
@@ -151,13 +153,17 @@ private fun MainRows(vm: SportsSettingsViewModel, c: SportsConfig, shown: Boolea
     val leagues = c.leagues
     val sports = SportsCatalog.sports.filter { s -> leagues.any { SportsCatalog.league(it)?.sport == s } }
 
-    StageSettingsHeading(stringResource(R.string.sports_settings_what), 5, first = true)
+    StageSettingsHeading(stringResource(R.string.sports_settings_what), 6, first = true)
     Row(OwnTVIcon.TILES, stringResource(R.string.sports_show_in_menu), stringResource(R.string.sports_show_in_menu_description), SettingValue.Switch(shown)) { vm.setShownInMenu(!shown) }
     Row(
         OwnTVIcon.LAYERS, stringResource(R.string.sports_leagues),
         (sports.take(4).map { sportLabel(it) } + pluralStringResource(R.plurals.sports_league_count, leagues.size, leagues.size)).joinToString(sep),
         SettingValue.Opens(stringResource(R.string.common_edit)),
     ) { open(SportsSettingsPage.LEAGUES) }
+    Row(
+        OwnTVIcon.LIST, stringResource(R.string.sports_custom_leagues), stringResource(R.string.sports_custom_leagues_description),
+        SettingValue.Opens(c.customLeagues.size.takeIf { it > 0 }?.toString()),
+    ) { open(SportsSettingsPage.CUSTOM_LEAGUES) }
     val buttons = listOf(stringResource(R.string.sports_sport_buttons_mine), stringResource(R.string.sports_sport_buttons_all))
     val toggleAll: (Int) -> Unit = { vm.update { s -> s.copy(allSports = !s.allSports) } }
     Row(OwnTVIcon.TILES, stringResource(R.string.sports_sport_buttons), stringResource(R.string.sports_sport_buttons_description),
@@ -167,7 +173,7 @@ private fun MainRows(vm: SportsSettingsViewModel, c: SportsConfig, shown: Boolea
         vm.update { it.copy(spoilerFree = !it.spoilerFree) }
     }
 
-    StageSettingsHeading(stringResource(R.string.sports_settings_watching), 6)
+    StageSettingsHeading(stringResource(R.string.sports_settings_watching), 7)
     val langs = c.preferredLanguages(vm.appLanguage).map { languageName(it) }
     Row(OwnTVIcon.LANGUAGE, stringResource(R.string.sports_languages), stringResource(R.string.sports_languages_description),
         SettingValue.Opens(langs.joinToString(", ").ifBlank { stringResource(R.string.sports_any) })) { open(SportsSettingsPage.LANGUAGES) }
@@ -188,6 +194,14 @@ private fun MainRows(vm: SportsSettingsViewModel, c: SportsConfig, shown: Boolea
     Row(OwnTVIcon.LAYERS, stringResource(R.string.sports_strict_filter), stringResource(R.string.sports_strict_filter_description), SettingValue.Switch(c.strictFilter)) {
         vm.update { it.copy(strictFilter = !it.strictFilter) }
     }
+    val windows = SportsConfig.WATCH_WINDOW_CHOICES
+    val stepWindow: (Int) -> Unit = { d ->
+        vm.update { s -> s.copy(watchWindowMinutes = windows[(windows.indexOf(s.watchWindowMinutes).coerceAtLeast(0) + d).mod(windows.size)]) }
+    }
+    Row(
+        OwnTVIcon.CLOCK, stringResource(R.string.sports_watch_window), stringResource(R.string.sports_watch_window_description),
+        SettingValue.Stepper(watchWindowLabel(c.watchWindowMinutes)), onStep = stepWindow,
+    ) { stepWindow(1) }
 
     StageSettingsHeading(stringResource(R.string.sports_settings_while_watching), 3)
     Row(OwnTVIcon.LIVE_TV, stringResource(R.string.sports_score_info_bar), stringResource(R.string.sports_score_info_bar_description), SettingValue.Switch(c.scoreInInfoBar)) {
@@ -231,6 +245,17 @@ private fun MainRows(vm: SportsSettingsViewModel, c: SportsConfig, shown: Boolea
     Row(OwnTVIcon.REFRESH, stringResource(R.string.sports_refresh_data_now),
         if (rebuilding) stringResource(R.string.sports_rebuilding) else last?.let { stringResource(R.string.sports_last_updated, it) }, null) { if (!rebuilding) vm.rebuild() }
     Row(OwnTVIcon.INFO, stringResource(R.string.sports_about), stringResource(R.string.sports_about_summary), SettingValue.Opens(null)) { open(SportsSettingsPage.ABOUT) }
+}
+
+/** Channel search window label: "30 minutes", "1 hour", … or "Any time". */
+@Composable
+private fun watchWindowLabel(minutes: Int): String = when {
+    minutes <= 0 -> stringResource(R.string.sports_watch_window_always)
+    minutes >= 60 && minutes % 60 == 0 -> {
+        val hours = minutes / 60
+        pluralStringResource(R.plurals.sports_watch_window_hours, hours, hours)
+    }
+    else -> pluralStringResource(R.plurals.sports_watch_window_minutes, minutes, minutes)
 }
 
 /** "My teams", "Followed leagues", both, or Off — what Goal alerts covers on this profile. */
