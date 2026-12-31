@@ -323,7 +323,7 @@ fun LiveScreen(
         val targetId = contextChannelId
         if (targetId == null) { runCatching { selFocus.requestFocus() }; return }
 
-        val idx = channels.itemSnapshotList.items.indexOfFirst { it.id == targetId }
+        val idx = channels.itemSnapshotList.indexOfFirst { it?.id == targetId }
         if (idx >= 0) {
             revealRow(idx)
             withFrameNanos { } // wait one frame so the row is laid out and contextFocus is attached
@@ -451,7 +451,7 @@ fun LiveScreen(
     LaunchedEffect(restoreFocus, channels.itemCount) {
         if (!restoreFocus || channels.itemCount == 0) return@LaunchedEffect
         val ch = previewChannel
-        val idx = if (ch != null) channels.itemSnapshotList.items.indexOfFirst { it.id == ch.id } else -1
+        val idx = if (ch != null) channels.itemSnapshotList.indexOfFirst { it?.id == ch.id } else -1
         if (idx >= 0) {
             revealRow(idx)
             delay(60)
@@ -526,7 +526,7 @@ fun LiveScreen(
         scope.launch {
             if (channels.itemCount > 0) {
                 val targetIdx = if (targetId != null) {
-                    channels.itemSnapshotList.items.indexOfFirst { it.id == targetId }.takeIf { it >= 0 } ?: 0
+                    channels.itemSnapshotList.indexOfFirst { it?.id == targetId }.takeIf { it >= 0 } ?: 0
                 } else 0
                 revealRow(targetIdx)
                 withFrameNanos { }
@@ -696,27 +696,28 @@ fun LiveScreen(
                         currentTargetIndex = {
                             val pc = previewChannel
                             if (pc != null) {
-                                val idx = channels.itemSnapshotList.items.indexOfFirst { it.id == pc.id }
+                                val idx = channels.itemSnapshotList.indexOfFirst { it?.id == pc.id }
                                 if (idx >= 0) idx else effectiveListState.firstVisibleItemIndex
                             } else {
                                 effectiveListState.firstVisibleItemIndex
                             }
                         },
                         onJumpToIndex = { idx ->
-                            val target = channels.itemSnapshotList.items.getOrNull(idx)?.id
                             scope.launch {
                                 runCatching { effectiveListState.scrollToItem(idx) }
                                 withFrameNanos { }
-                                if (target != null) {
-                                    val item = channels.itemSnapshotList.items.firstOrNull { it.id == target }
-                                    if (item != null) {
-                                        // The remembered channel is the focus target, so it moves with the jump;
-                                        // focus by row number, which holds whatever the row's other requesters are.
-                                        vm.onChannelFocused(item)
-                                        if (rememberLive) perCategoryChannelIds[selectedKey] = item.id
-                                        withFrameNanos { }
-                                        runCatching { rowFocus(idx).requestFocus() }
-                                    }
+                                // Its page may not be loaded yet; the scroll loads it. Wait up to about a second.
+                                var item = channels.itemSnapshotList.getOrNull(idx)
+                                repeat(60) {
+                                    if (item == null) { withFrameNanos { }; item = channels.itemSnapshotList.getOrNull(idx) }
+                                }
+                                if (item != null) {
+                                    // The remembered channel is the focus target, so it moves with the jump;
+                                    // focus by row number, which holds whatever the row's other requesters are.
+                                    vm.onChannelFocused(item)
+                                    if (rememberLive) perCategoryChannelIds[selectedKey] = item.id
+                                    withFrameNanos { }
+                                    runCatching { rowFocus(idx).requestFocus() }
                                 } else {
                                     runCatching { firstItemFocus.requestFocus() }
                                 }
@@ -873,7 +874,7 @@ fun LiveScreen(
                                             OkAction.PREVIEW -> vm.playPreview(channel)
                                             OkAction.WATCH -> {
                                                 vm.watchFullscreen(channel, channels.itemSnapshotList.items.filterNotNull())
-                                                if (!externalPlayerOn) onFullscreen()
+                                                if (!externalPlayerOn || channel.drmConfig != null) onFullscreen()
                                             }
                                         }
                                     },
@@ -956,7 +957,7 @@ fun LiveScreen(
             showNumber = showChannelNumbers,
             focusStartMs = null,
             startDay = programmeDay,
-            onWatch = { vm.watchFullscreen(ch, emptyList()); if (!externalPlayerOn) onFullscreen() },
+            onWatch = { vm.watchFullscreen(ch, emptyList()); if (!externalPlayerOn || ch.drmConfig != null) onFullscreen() },
             onPlayFromStart = { p -> onPlayCatchup(ch, p) },
             onDismiss = { programmeDetails = null; scope.launch { restoreToContextRow() } },
         )
@@ -988,7 +989,7 @@ fun LiveScreen(
             canCatchup = true, // only reachable from the catch-up picker, which already gated on this
             isFavorite = favoriteIds.contains(ch.id),
             onToggleFavorite = { vm.toggleFavorite(ch) },
-            onWatch = { catchupDetail = null; vm.watchFullscreen(ch, emptyList()); if (!externalPlayerOn) onFullscreen() },
+            onWatch = { catchupDetail = null; vm.watchFullscreen(ch, emptyList()); if (!externalPlayerOn || ch.drmConfig != null) onFullscreen() },
             onPlayCatchup = { catchupDetail = null; onPlayCatchup(ch, prog) },
             onDismiss = { catchupDetail = null },
             compact = true,
@@ -1229,7 +1230,7 @@ private fun ChannelContextMenu(
     onDismiss: () -> Unit,
 ) {
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) { tv.own.owntv.ui.components.requestFocusRetrying(focus) }
     androidx.activity.compose.BackHandler { onDismiss() }
     val catchupValue = channel.catchupDays.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.settings_epg_guide_days_value, it, it) }
     val matchValue = if (epgMatchManual) stringResource(R.string.settings_manual) else stringResource(R.string.settings_auto)
@@ -1271,7 +1272,7 @@ private fun ChannelContextMenu(
         stringResource(R.string.content_menu_group_guide_data),
         stringResource(R.string.content_menu_group_organise),
         stringResource(R.string.content_menu_group_details),
-    ).map { it.uppercase(androidx.compose.ui.text.intl.Locale.current.platformLocale) }
+    ).map { it.uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]) }
     tv.own.owntv.ui.components.OwnTVPopup(onDismissRequest = onDismiss, stageLayout = true) {
         BoxWithConstraints(
             Modifier.fillMaxSize().background(tv.own.owntv.ui.theme.StageColors.Scrim).longPressMenuGuard(),
@@ -1544,7 +1545,7 @@ internal fun EpgOffsetDialog(
 ) {
     var minutes by remember { mutableIntStateOf(currentMinutes ?: globalMinutes) }
     val valueFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { kotlinx.coroutines.delay(60); runCatching { valueFocus.requestFocus() } }
+    LaunchedEffect(Unit) { tv.own.owntv.ui.components.requestFocusRetrying(valueFocus) }
     tv.own.owntv.ui.stage.StagePopup(
         onDismiss = onDismiss,
         title = stringResource(R.string.content_epg_time_offset),

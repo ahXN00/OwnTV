@@ -19,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import tv.own.owntv.ui.components.requestFocusRetrying
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.key.Key
@@ -194,18 +195,6 @@ internal fun TrackDialog(
                 }
             }
         }
-    }
-}
-
-/**
- * Requests [focus] with retries: dialog-window content composes a frame or two after the calling
- * effect starts, so a one-shot requestFocus can fire before the target row exists and silently fail.
- */
-private suspend fun requestFocusRetrying(focus: FocusRequester) {
-    repeat(10) {
-        androidx.compose.runtime.withFrameNanos {}
-        if (runCatching { focus.requestFocus() }.getOrDefault(false)) return
-        delay(50)
     }
 }
 
