@@ -2179,7 +2179,7 @@ private fun ZoomDialog(current: Int, onSet: (Int) -> Unit, onDismiss: () -> Unit
     pendingLowZoom?.let { target ->
         tv.own.owntv.ui.stage.StageConfirm(
             title = stringResource(R.string.settings_low_zoom_warning_title),
-            body = stringResource(R.string.settings_low_zoom_warning, UiZoom.LOW_RAM_WARN, UiZoom.LOW_RAM_WARN),
+            body = stringResource(R.string.settings_low_zoom_warning, UiZoom.LOW_RAM_WARN),
             confirm = stringResource(R.string.settings_low_zoom_accept),
             onConfirm = { lowZoomAccepted = true; pendingLowZoom = null; onSet(target) },
             onCancel = { pendingLowZoom = null },
@@ -2695,7 +2695,7 @@ private fun stageRowExtras(
     val popupStep: (Int) -> Unit = { step ->
         onSetFont(font.copy(popupSizePercent = tv.own.owntv.core.theme.PopupSizeScale.clamp(font.popupSizePercent + step * tv.own.owntv.core.theme.PopupSizeScale.STEP)))
     }
-    val languages = tv.own.owntv.core.i18n.SupportedLocales.all.count { it.packaged }
+    val languages = tv.own.owntv.core.i18n.SupportedLocales.pickerRows.size
     val valueStyle = tv.own.owntv.ui.theme.stageText(18, 700)
     return mapOf(
         "tab_SOURCES" to RowExtra(

@@ -92,7 +92,7 @@ fun OwnTVIcon(
     filled: Boolean = false,
 ) {
     // "Onwards" and "back" point the other way in a right-to-left language.
-    val mirrored = (icon == OwnTVIcon.CHEVRON || icon == OwnTVIcon.CHEVRON_LEFT) && LocalLayoutDirection.current == LayoutDirection.Rtl
+    val mirrored = (icon == OwnTVIcon.CHEVRON || icon == OwnTVIcon.CHEVRON_LEFT || icon == OwnTVIcon.BACK) && LocalLayoutDirection.current == LayoutDirection.Rtl
     Canvas(modifier = if (mirrored) modifier.graphicsLayer { scaleX = -1f } else modifier) {
         val s = size.minDimension / 24f // scale: 24-unit grid -> px
         fun p(x: Float, y: Float) = Offset(x * s, y * s)

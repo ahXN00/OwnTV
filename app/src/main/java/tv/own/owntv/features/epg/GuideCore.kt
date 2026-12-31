@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.focus.FocusRequester
 import androidx.tv.material3.Text
@@ -97,7 +98,9 @@ internal fun ProgrammeStripCanvas(
     // Clipped at the timeline's left edge only, so a focused cell's glow still spills up and down.
     Canvas(Modifier.fillMaxSize()) {
         val scrollPx = scrollPx()
-        clipRect(left = 0f, top = -size.height, right = size.width + 40 * px, bottom = size.height * 2) {
+        // Past the right edge lies the screen's margin, or the channel column in a right-to-left language.
+        val pastRight = if (layoutDirection == LayoutDirection.Rtl) 0f else 40 * px
+        clipRect(left = 0f, top = -size.height, right = size.width + pastRight, bottom = size.height * 2) {
         // The focused cell's ring. In light the focus colour is the accent, the cell's own fill, so the
         // ring stands off it with a page-coloured gap first (`.mine.light .gcell.f`: 2.5 page + 2.5 accent).
         fun focusRing(x0: Float, w: Float, h: Float, r: CornerRadius) {
