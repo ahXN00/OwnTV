@@ -208,8 +208,9 @@ Jellyfin servers appear in the playlist switcher. OwnTV can sign in with Quick C
 ### 3.1 Home
 
 **Now Trending** opens Home: 4–10 current TMDB titles, shown only after matching titles the active
-provider can actually play. The TMDB chart is re-fetched per source on a randomised 5–8 day schedule,
-while matching re-runs every sync at no API cost, so new catalogue titles surface the same day. In the
+provider can actually play. Asked directly, the TMDB chart is loaded again at every playlist
+sync (playlists synced within an hour share one load); over the Worker relay it keeps a randomised 5–8 day
+schedule. Matching re-runs every sync at no API cost, so new catalogue titles surface the same day. In the
 default **Full-bleed** layout it is one title over its dissolving backdrop — rank, *In your playlist*,
 title, year, genres, runtime or seasons, rating, synopsis, and Play / Trailer / All versions (with a
 count) / details / favourite — with a pager underneath (◀ ▶ change the title; auto-advance pauses while

@@ -29,6 +29,7 @@
 - **Settings: add a league from ESPN, and choose how early Find channels works** `0e924df6` `ahXN00/OwnTV_Core@ad839e74`
 - **Hebrew is a shipped language** `ahXN00/OwnTV_Core@e1af7725`
 - **The exported error log says why the app was closed** `ahXN00/OwnTV_Core@a341ba2b`
+- **Now Trending and the other TMDB rows load fresh when TMDB is asked directly** `ahXN00/OwnTV_Core@378ae190`
 
 ### 🐛 Fixes
 - **In right-to-left languages the remote arrows follow the menus and their hints** `034df1c9`
@@ -100,10 +101,28 @@
 - **A 4K channel that keeps stuttering after full screen gets a new decoder** `ahXN00/OwnTV_Core@f0cce935`
 - **Auto-match asks first when two channel names differ by a word** `ahXN00/OwnTV_Core@e4cbee41`
 - **A Stalker portal whose redirect lacks its last slash connects** `ahXN00/OwnTV_Core@c9fbeb7c`
+- **The title under the selected poster on Home is no longer cut off** `deb5fe94`
+- **Home keeps a row's heading in view on the way up** `0429e073`
+- **Player and Live TV menus have focus as soon as they open** `975954f8`
+- **Audio only keeps the guide of its own channel while you browse** `7dfa5017`
+- **Back returns to the row or title you came from** `fbcc1ab1`
+- **Right-to-left languages: back arrow, guide marks and the language count** `75d0995a`
+- **Restoring a part of a backup says when a profile was left out** `6381573e` `ahXN00/OwnTV_Core@af900a18`
+- **Files shows a loading sign while a server is asked** `f9db4f9d`
+- **Rewind goes on smoothly across a piece the provider left out** `ahXN00/OwnTV_Core@6c1769e9`
+- **Sport on your channels now leaves out talk shows and entries without a title** `ahXN00/OwnTV_Core@595ba324`
+- **New in cinemas and on TV refreshes again when many titles match** `ahXN00/OwnTV_Core@8016d72c`
+- **A guide row keeps its next programmes when the provider does not answer** `ahXN00/OwnTV_Core@8a0ec3a9`
+- **Retrying a recording keeps the picture and sound it already has** `ahXN00/OwnTV_Core@af2bb833`
+- **A series timer takes over a changed title and description** `ahXN00/OwnTV_Core@224a50cc`
+- **Multiview gives a tile's connection back before it asks for a new one** `ahXN00/OwnTV_Core@aed0fb2e`
+- **Going back survives a power cut between its two file renames** `ahXN00/OwnTV_Core@ff5f2618`
+- **The Kurdish translation is complete** `ahXN00/OwnTV_Core@44646de6`
+- **The low zoom warning no longer names a key, and Arabic texts name the right side** `ahXN00/OwnTV_Core@d077e489`
 
-**Closed:** issues #395, #396, #405, #428, #429, #433, #434, #435, #436, #440, #443 · PRs #430, #431, #437, #439
+**Closed:** issues #395, #396, #405, #428, #429, #433, #434, #435, #436, #440, #443, #447, #449, #451 · PRs #430, #431, #437, #439, #450
 
-**Thanks:** @FarisZR, @LinconEduardo, @Claniel
+**Thanks:** @FarisZR, @LinconEduardo, @Claniel, @AuthenticSm1les
 
 ## v5.2.3 — 2026-12-18
 

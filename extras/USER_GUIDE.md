@@ -533,7 +533,7 @@ is on, the first row is **Start of “…”** — back to the beginning of the 
 Off by default. While you watch a channel full screen, OwnTV saves it on this TV and plays it
 from that copy, so it still looks live — and you can **pause**, rewind and go forward on channels
 whose provider keeps no archive. Pause, the rewind/forward buttons, the bar, Left/Right and **Go live** work as on a catch-up channel. A dark stretch on the bar is a moment the connection
-dropped; playback jumps over it. If your internet drops, saving waits and carries on when it is back; the channel picks up by itself.
+dropped or the provider left a piece out; playback goes straight on behind it, without a frozen picture. If your internet drops, saving waits and carries on when it is back; the channel picks up by itself.
 Without it, a live channel paused for more than a minute goes back to the live edge when you press Play;
 a shorter pause carries on where it was. Switching the TV off and on also brings the channel back by
 itself, at the live edge.
@@ -640,7 +640,8 @@ Two rows of buttons filter every tab: sports (and ★ My teams) on top, that spo
 chosen shows everything. The choice stays across the tabs until you close the app. **⟳** at the end
 of the top row rebuilds the sports data now; the bottom status pill says **Rebuilding sports…** while
 it runs.
-**Scores** rows: **Live now** (red LIVE mark), **Sport on your channels now** (from your guide) and
+**Scores** rows: **Live now** (red LIVE mark), **Sport on your channels now** (from your guide; talk
+shows and entries without a real title are left out) and
 **Starting soon** (today's games; tomorrow's when today has none). Tables show the columns each sport
 uses — points for football, OTL for hockey, PCT and GB for basketball and baseball — and outside
 football the tabs read **Standings** and **Games**. College teams are found in **My teams**, labelled
@@ -864,8 +865,9 @@ gets the button, in OwnTV too.
 
 ### 🔥 Now Trending
 **Where:** the top of Home · Settings → Layout → Home screen → **Now trending**
-Current TMDB charts, filtered to titles your provider can actually play — up to 10, refreshed every
-five to eight days; needs TMDB metadata. **Full-bleed** (default) shows one title over its backdrop:
+Current TMDB charts, filtered to titles your provider can actually play — up to 10, loaded fresh
+whenever the playlist refreshes (every five to eight days when OwnTV cannot reach TMDB directly and uses its own
+server); needs TMDB metadata. **Full-bleed** (default) shows one title over its backdrop:
 its rank, **IN YOUR PLAYLIST**, title (its title art when TMDB has it), year, genres, rating, synopsis, and **Play** (or **Open
 episodes**), **Trailer**, **All versions** (when your playlist has several copies), details and
 favourite. **Down** reaches the pager under the buttons; **◀ ▶** there change the title. Moving into
@@ -1381,7 +1383,8 @@ subtitles — **optionally encrypted with your own password**. Restore locally o
 **Merge into it** (keep what it has, add the backup's), **Replace it** (clear its data here for the
 parts being restored, then restore) or **Keep both** (the backup's comes in as "<name> (restored)").
 Merging into or replacing a locked profile other than the one in use asks its PIN; everything else
-needs only the backup password. A locked profile stays locked after a restore.
+needs only the backup password. A locked profile stays locked after a restore. When you restore only a part, such as
+favorites, and this device has no profile of that name, OwnTV says that the profile was left out.
 
 ### 🔄 Local sync with your phone
 **Where:** ⋯ More → **Local sync**
