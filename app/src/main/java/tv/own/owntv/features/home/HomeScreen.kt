@@ -155,17 +155,25 @@ private val NoHeroTop = 110.mpx
 private val FocusedPosterBottomReserve = 24.mpx
 
 /**
+ * Room kept above a focused row on the way up: its heading, below the clock and the buttons in the top-right
+ * corner. No more than the first row has without a hero ([NoHeroTop] and the heading), which cannot move.
+ */
+private val FocusedRowTopReserve = 160.mpx
+
+/**
  * How far Home's outer LazyColumn should scroll to bring a row on screen. Unlike the TV default it
  * does not pin the row a third of the way down: it scrolls only the minimum needed, leaving
- * [bottomReserve] clear below the row for the focused poster's lift. A row whose top is cut off
- * (or one that cannot fit with the reserve) aligns its top to the viewport instead.
+ * [bottomReserve] clear below the row for the focused poster's lift, and [topReserve] above it for its
+ * heading as far as there is room. A row that cannot fit with the bottom reserve aligns its top to the
+ * viewport instead.
  */
-internal fun homeScrollDistance(offset: Float, size: Float, containerSize: Float, bottomReserve: Float): Float {
+internal fun homeScrollDistance(offset: Float, size: Float, containerSize: Float, bottomReserve: Float, topReserve: Float): Float {
     val trailing = offset + size + bottomReserve - containerSize
     return when {
-        offset >= 0f && trailing <= 0f -> 0f
-        offset < 0f || size + bottomReserve > containerSize -> offset
-        else -> trailing
+        size + bottomReserve > containerSize -> if (offset >= 0f && trailing <= 0f) 0f else offset
+        trailing > 0f -> trailing
+        offset < topReserve -> maxOf(offset - topReserve, trailing)
+        else -> 0f
     }
 }
 
@@ -376,10 +384,11 @@ fun HomeScreen(
     val density = LocalDensity.current
     val homeBringIntoViewSpec = remember(density) {
         val bottomReserve = with(density) { FocusedPosterBottomReserve.toPx() }
+        val topReserve = with(density) { FocusedRowTopReserve.toPx() }
         object : BringIntoViewSpec {
             override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
                 if (heroFocused.value) return 0f
-                return homeScrollDistance(offset, size, containerSize, bottomReserve)
+                return homeScrollDistance(offset, size, containerSize, bottomReserve, topReserve)
             }
         }
     }
