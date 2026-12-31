@@ -428,7 +428,7 @@ internal fun liveCategoryEntries(railItems: List<LiveRailItem>, railCounts: Map<
     // step: build the list again only when the categories, their labels or their counts change.
     val (labelled, groupCountry) = remember(railItems, labels, railCounts) { buildLiveCategoryEntries(railItems, labels, railCounts) }
     val heading = (if (groupCountry != null) stringResource(R.string.content_live_groups_country, groupCountry) else stringResource(R.string.content_live_groups))
-        .uppercase(androidx.compose.ui.text.intl.Locale.current.platformLocale)
+        .uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0])
     return labelled to heading
 }
 

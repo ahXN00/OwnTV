@@ -475,7 +475,7 @@ private fun ScoreHeader(
                         hidden -> "– : –"
                         // Tennis reads set by set ("6–1 4–6 5–3"); one score a side reads "2 – 1".
                         m.sport == tv.own.owntv.core.sports.model.Sport.TENNIS && !home?.score?.periods.isNullOrEmpty() ->
-                            home!!.score!!.periods.zip(away?.score?.periods.orEmpty()).joinToString("  ") { (h, a) -> "${h.value}–${a.value}" }
+                            home.score!!.periods.zip(away?.score?.periods.orEmpty()).joinToString("  ") { (h, a) -> "${h.value}–${a.value}" }
                         else -> "${scoreText(m.sport, home?.score)} – ${scoreText(m.sport, away?.score)}"
                     }
                     Text(score, style = stageText(if (m.competitors.size < 2) 30f else if (score.length > 7) 51f else 81f, 800), color = StageColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)

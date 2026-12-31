@@ -552,7 +552,7 @@ internal fun VodOptionsMenu(
 ) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    val locale = androidx.compose.ui.text.intl.Locale.current.platformLocale
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val labels = listOf(
         R.string.content_menu_group_watch, R.string.content_menu_group_library,
         R.string.content_menu_group_organise, R.string.content_menu_group_details,
@@ -598,7 +598,7 @@ internal fun vodCategoryEntries(
     val labels = railItems.map { it.displayLabel(allLabel) }
     // As in liveCategoryEntries: the parsing must not run again on every D-pad step.
     val entries = remember(railItems, labels, counts, marks, series) { buildVodCategoryEntries(railItems, labels, counts, marks, series) }
-    return entries to stringResource(R.string.content_vod_providers).uppercase(androidx.compose.ui.text.intl.Locale.current.platformLocale)
+    return entries to stringResource(R.string.content_vod_providers).uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0])
 }
 
 /** The entries of [vodCategoryEntries]. */

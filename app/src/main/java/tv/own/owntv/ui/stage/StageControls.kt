@@ -171,6 +171,8 @@ fun StageSearchField(
                         if (query.isEmpty()) {
                             Text(placeholder, style = stageText(18, 400), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
+                        // Kept on the text value: the state-based field handles focus, the keyboard and filtering differently.
+                        @Suppress("DEPRECATION")
                         BasicTextField(
                             value = query,
                             onValueChange = onQueryChange,

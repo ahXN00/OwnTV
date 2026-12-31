@@ -76,7 +76,7 @@ fun ManageSourcesScreen(onBack: () -> Unit, modifier: Modifier = Modifier, start
     val sources = remember(allSources) { allSources.sortedBy { it.type == SourceType.JELLYFIN } }
     val destination = org.koin.compose.koinInject<tv.own.owntv.core.download.DownloadDestination>()
     val webdav by destination.servers.collectAsStateWithLifecycle()
-    val locale = androidx.compose.ui.text.intl.Locale.current.platformLocale
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val importState by vm.importState.collectAsStateWithLifecycle()
     val progress by vm.progress.collectAsStateWithLifecycle()
     val playlistAutoRefresh by vm.playlistAutoRefresh.collectAsStateWithLifecycle()

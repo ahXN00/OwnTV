@@ -999,6 +999,8 @@ fun StageFieldRow(
                     if (value.isEmpty() && !editing) {
                         Text(placeholder, style = stageText(15.5f, 500), color = StageColors.Dim, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
+                    // Kept on the text value: the state-based field handles focus, the keyboard and filtering differently.
+                    @Suppress("DEPRECATION")
                     androidx.compose.foundation.text.BasicTextField(
                         value = value,
                         onValueChange = onValueChange,

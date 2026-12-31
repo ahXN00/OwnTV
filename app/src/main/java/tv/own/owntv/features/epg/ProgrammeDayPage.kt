@@ -332,7 +332,7 @@ internal fun ProgrammeDayPage(
                             items(lines.size, key = { i -> lines[i].let { if (it is PageLine.Programme) "p${it.index}-${list[it.index].startMs}" else "h$i" } }) { i ->
                                 when (val line = lines[i]) {
                                     is PageLine.Heading -> Text(
-                                        line.text.uppercase(androidx.compose.ui.text.intl.Locale.current.platformLocale),
+                                        line.text.uppercase(androidx.compose.ui.platform.LocalConfiguration.current.locales[0]),
                                         style = stageText(14, 800, 0.14.em), color = StageColors.Dim,
                                         modifier = Modifier.padding(start = 8.mpx, top = 18.mpx, bottom = 8.mpx),
                                     )

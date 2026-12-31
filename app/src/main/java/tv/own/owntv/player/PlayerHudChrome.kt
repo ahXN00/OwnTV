@@ -163,7 +163,7 @@ internal fun TopBar(
                 }
                 below?.invoke()
             } else {
-                if (showTitleArt && titleArt != null) {
+                if (showTitleArt) {
                     tv.own.owntv.ui.stage.StageTitleArt(
                         url = titleArt,
                         contentDescription = if (episode) meta.subtitle else displayTitle,
