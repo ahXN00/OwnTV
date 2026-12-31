@@ -97,6 +97,7 @@ class BackupViewModel(
             val items: Int = 0,
             val passwordsOmitted: Boolean = false,
             val skippedSources: Int = 0,
+            val skippedProfiles: Int = 0,
             val invalidLocale: Boolean = false,
         ) : State
         data class Error(val kind: BackupError) : State
@@ -228,6 +229,7 @@ class BackupViewModel(
                         items = summary.items,
                         passwordsOmitted = backupPassword.isNullOrBlank(),
                         skippedSources = summary.skippedSources,
+                        skippedProfiles = summary.skippedProfiles,
                         invalidLocale = summary.invalidLocale,
                     )
                 },

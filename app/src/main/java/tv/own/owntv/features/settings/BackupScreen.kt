@@ -304,6 +304,7 @@ fun BackupScreen(
                     Text(stringResource(R.string.settings_backup_restore_resync), style = stageText(16, 500), color = StageColors.Muted)
                     if (s.passwordsOmitted) Text(stringResource(R.string.settings_backup_restore_password_note), style = stageText(16, 500), color = StageColors.Muted)
                     if (s.skippedSources > 0) Text(pluralStringResource(R.plurals.settings_backup_skipped_sources, s.skippedSources, s.skippedSources), style = stageText(16, 500), color = StageColors.Muted)
+                    if (s.skippedProfiles > 0) Text(stringResource(R.string.settings_backup_skipped_profiles), style = stageText(16, 500), color = StageColors.Muted)
                     if (s.invalidLocale) Text(stringResource(R.string.settings_backup_invalid_locale), style = stageText(16, 500), color = StageColors.Muted)
                 }
             }

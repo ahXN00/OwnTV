@@ -433,7 +433,7 @@ private fun DisplaySizeStep(maxZoom: Int, onNext: () -> Unit, onBack: () -> Unit
         // The same low-memory question Settings asks, as a Stage question with focus on Cancel.
         tv.own.owntv.ui.stage.StageConfirm(
             title = stringResource(R.string.settings_low_zoom_warning_title),
-            body = stringResource(R.string.settings_low_zoom_warning, UiZoom.LOW_RAM_WARN, UiZoom.LOW_RAM_WARN),
+            body = stringResource(R.string.settings_low_zoom_warning, UiZoom.LOW_RAM_WARN),
             confirm = stringResource(R.string.settings_low_zoom_accept),
             onConfirm = {
                 lowZoomAccepted = true
@@ -466,7 +466,8 @@ private fun AppIconSwatches(icons: List<AppIcon>, chosen: AppIcon) {
             ) { BrandMark(icon, 30.mpx, followAccent = false) }
         }
         if (icons.size > shown.size) {
-            Text("+" + localizedInteger(icons.size - shown.size, grouping = false), style = stageText(17, 700), color = StageColors.Muted)
+            // Kept left to right: alone in a right-to-left language the plus would move behind the number.
+            Text("\u2066+" + localizedInteger(icons.size - shown.size, grouping = false) + "\u2069", style = stageText(17, 700), color = StageColors.Muted)
         }
     }
 }
@@ -723,6 +724,7 @@ private fun ImportProgressStep(
                     stringResource(R.string.setup_need_password, ListFormatter.getInstance(LocalConfiguration.current.locales[0]).format(it))
                 },
                 state.skippedSources.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.setup_skipped_sources, it, it) },
+                if (state.skippedProfiles > 0) stringResource(R.string.settings_backup_skipped_profiles) else null,
                 if (state.invalidLocale) stringResource(R.string.setup_invalid_locale) else null,
                 state.warnings.warningText(),
                 state.remainder.remainderText(),
