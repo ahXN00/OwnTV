@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -78,11 +79,15 @@ fun SportsSettingsScreen(
     val title = stringResource(R.string.sports_title)
     val settings = stringResource(R.string.common_nav_settings)
     val main = { page = SportsSettingsPage.MAIN }
+    // Back from a sub-page returns to the row that opened it.
+    var openedFrom by rememberSaveable { mutableStateOf<SportsSettingsPage?>(null) }
+    val openerFocus = remember { FocusRequester() }
     // Each page opens with focus on its first row, as every Settings page does (not left on the rail).
-    val rowsFocus = remember(page) { androidx.compose.ui.focus.FocusRequester() }
+    val rowsFocus = remember(page) { FocusRequester() }
     androidx.compose.runtime.LaunchedEffect(page) {
         for (attempt in 0 until 10) {
             androidx.compose.runtime.withFrameNanos { }
+            if (page == SportsSettingsPage.MAIN && openedFrom != null && runCatching { openerFocus.requestFocus() }.getOrDefault(false)) break
             if (runCatching { rowsFocus.requestFocus() }.getOrDefault(false)) break
         }
     }
@@ -91,7 +96,7 @@ fun SportsSettingsScreen(
             parents = emptyList(), title = title,
             count = pluralStringResource(R.plurals.settings_setting_count, MAIN_ROWS, MAIN_ROWS),
             onBack = onBack, modifier = modifier, rowsFocus = rowsFocus,
-        ) { MainRows(vm, c, shown) { page = it } }
+        ) { MainRows(vm, c, shown, focusOf = { if (it == openedFrom) openerFocus else null }) { openedFrom = it; page = it } }
         SportsSettingsPage.LEAGUES -> StageFullPage(
             parents = listOf(settings, title),
             title = stringResource(page.titleRes),
@@ -139,10 +144,11 @@ private val SportsSettingsPage.titleRes: Int get() = when (this) {
 
 /** One row with its panel text, as every Settings page builds them. */
 @Composable
-private fun Row(icon: OwnTVIcon, title: String, desc: String?, value: SettingValue?, onStep: ((Int) -> Unit)? = null, onClick: () -> Unit) {
+private fun Row(icon: OwnTVIcon, title: String, desc: String?, value: SettingValue?, onStep: ((Int) -> Unit)? = null, focus: FocusRequester? = null, onClick: () -> Unit) {
     val choices = (value as? SettingValue.Segmented)?.options.orEmpty()
     StageSettingRow(
         icon = icon, title = title, desc = desc, value = value, onClick = onClick, onStep = onStep,
+        modifier = if (focus != null) Modifier.focusRequester(focus) else Modifier,
         help = settingHelp(null, title, desc, value, choices = choices, pinnable = false),
     )
 }
@@ -152,7 +158,7 @@ private const val MAIN_ROWS = 23
 
 /** The main page: What to show · Watching · While watching · Channels · Data. */
 @Composable
-private fun MainRows(vm: SportsSettingsViewModel, c: SportsConfig, shown: Boolean, open: (SportsSettingsPage) -> Unit) {
+private fun MainRows(vm: SportsSettingsViewModel, c: SportsConfig, shown: Boolean, focusOf: (SportsSettingsPage) -> FocusRequester?, open: (SportsSettingsPage) -> Unit) {
     val sep = stringResource(R.string.content_epg_bits_separator)
     val leagues = c.leagues
     val sports = SportsCatalog.sports.filter { s -> c.leaguesOf(s).any { it.key in c.leagues } }
@@ -163,14 +169,15 @@ private fun MainRows(vm: SportsSettingsViewModel, c: SportsConfig, shown: Boolea
         OwnTVIcon.LAYERS, stringResource(R.string.sports_leagues),
         (sports.take(4).map { sportLabel(it) } + pluralStringResource(R.plurals.sports_league_count, leagues.size, leagues.size)).joinToString(sep),
         SettingValue.Opens(stringResource(R.string.common_edit)),
+        focus = focusOf(SportsSettingsPage.LEAGUES),
     ) { open(SportsSettingsPage.LEAGUES) }
     Row(OwnTVIcon.SEARCH, stringResource(R.string.sports_add_league), stringResource(R.string.sports_add_league_description),
-        SettingValue.Opens(null)) { open(SportsSettingsPage.ADD_LEAGUE) }
+        SettingValue.Opens(null), focus = focusOf(SportsSettingsPage.ADD_LEAGUE)) { open(SportsSettingsPage.ADD_LEAGUE) }
     val buttons = listOf(stringResource(R.string.sports_sport_buttons_mine), stringResource(R.string.sports_sport_buttons_all))
     val toggleAll: (Int) -> Unit = { vm.update { s -> s.copy(allSports = !s.allSports) } }
     Row(OwnTVIcon.TILES, stringResource(R.string.sports_sport_buttons), stringResource(R.string.sports_sport_buttons_description),
         SettingValue.Segmented(buttons, if (c.allSports) 1 else 0), onStep = toggleAll) { toggleAll(1) }
-    Row(OwnTVIcon.STAR, stringResource(R.string.sports_my_teams), c.teams.joinToString(", ") { it.name }.ifBlank { null }, SettingValue.Opens(c.teams.size.toString())) { open(SportsSettingsPage.TEAMS) }
+    Row(OwnTVIcon.STAR, stringResource(R.string.sports_my_teams), c.teams.joinToString(", ") { it.name }.ifBlank { null }, SettingValue.Opens(c.teams.size.toString()), focus = focusOf(SportsSettingsPage.TEAMS)) { open(SportsSettingsPage.TEAMS) }
     Row(OwnTVIcon.EYE_OFF, stringResource(R.string.sports_spoiler_free), stringResource(R.string.sports_spoiler_free_description), SettingValue.Switch(c.spoilerFree)) {
         vm.update { it.copy(spoilerFree = !it.spoilerFree) }
     }
@@ -178,9 +185,9 @@ private fun MainRows(vm: SportsSettingsViewModel, c: SportsConfig, shown: Boolea
     StageSettingsHeading(stringResource(R.string.sports_settings_watching), 6)
     val langs = c.preferredLanguages(vm.appLanguage).map { languageName(it) }
     Row(OwnTVIcon.LANGUAGE, stringResource(R.string.sports_languages), stringResource(R.string.sports_languages_description),
-        SettingValue.Opens(langs.joinToString(", ").ifBlank { stringResource(R.string.sports_any) })) { open(SportsSettingsPage.LANGUAGES) }
+        SettingValue.Opens(langs.joinToString(", ").ifBlank { stringResource(R.string.sports_any) }), focus = focusOf(SportsSettingsPage.LANGUAGES)) { open(SportsSettingsPage.LANGUAGES) }
     Row(OwnTVIcon.NETWORK, stringResource(R.string.sports_countries), stringResource(R.string.sports_countries_description),
-        SettingValue.Opens(c.countries.joinToString(", ").ifBlank { stringResource(R.string.sports_any) })) { open(SportsSettingsPage.COUNTRIES) }
+        SettingValue.Opens(c.countries.joinToString(", ").ifBlank { stringResource(R.string.sports_any) }), focus = focusOf(SportsSettingsPage.COUNTRIES)) { open(SportsSettingsPage.COUNTRIES) }
     val qualities = MinQuality.entries.map { qualityLabel(it) }
     val stepQuality: (Int) -> Unit = { d -> vm.update { s -> s.copy(minQuality = MinQuality.entries[(s.minQuality.ordinal + d).mod(MinQuality.entries.size)]) } }
     Row(OwnTVIcon.VIDEO, stringResource(R.string.settings_vp_cat_picture), stringResource(R.string.sports_picture_description),
@@ -189,7 +196,7 @@ private fun MainRows(vm: SportsSettingsViewModel, c: SportsConfig, shown: Boolea
     // Only this device's playlists count: ids restored from another device name nothing here (core WatchFilter.from).
     val chosenLists = playlists.filter { it.first in c.sourceIds }
     Row(OwnTVIcon.PLAYLIST, stringResource(R.string.settings_sort_playlist), null,
-        SettingValue.Opens(if (chosenLists.isEmpty()) stringResource(R.string.sports_all_playlists) else chosenLists.joinToString(", ") { it.second })) { open(SportsSettingsPage.PLAYLISTS) }
+        SettingValue.Opens(if (chosenLists.isEmpty()) stringResource(R.string.sports_all_playlists) else chosenLists.joinToString(", ") { it.second }), focus = focusOf(SportsSettingsPage.PLAYLISTS)) { open(SportsSettingsPage.PLAYLISTS) }
     Row(OwnTVIcon.EPG, stringResource(R.string.sports_only_confirmed), stringResource(R.string.sports_only_confirmed_description), SettingValue.Switch(c.onlyConfirmed)) {
         vm.update { it.copy(onlyConfirmed = !it.onlyConfirmed) }
     }
@@ -201,7 +208,7 @@ private fun MainRows(vm: SportsSettingsViewModel, c: SportsConfig, shown: Boolea
     Row(OwnTVIcon.LIVE_TV, stringResource(R.string.sports_score_info_bar), stringResource(R.string.sports_score_info_bar_description), SettingValue.Switch(c.scoreInInfoBar)) {
         vm.update { it.copy(scoreInInfoBar = !it.scoreInInfoBar) }
     }
-    Row(OwnTVIcon.BELL, stringResource(R.string.sports_channel_goal_alerts), stringResource(R.string.sports_goal_alerts_description), SettingValue.Opens(alertsSummary(c))) { open(SportsSettingsPage.ALERTS) }
+    Row(OwnTVIcon.BELL, stringResource(R.string.sports_channel_goal_alerts), stringResource(R.string.sports_goal_alerts_description), SettingValue.Opens(alertsSummary(c)), focus = focusOf(SportsSettingsPage.ALERTS)) { open(SportsSettingsPage.ALERTS) }
     val leads = SportsConfig.REMINDER_LEAD_CHOICES
     val stepLead: (Int) -> Unit = { d -> vm.update { s -> s.copy(reminderLeadMinutes = leads[(leads.indexOf(s.reminderLeadMinutes).coerceAtLeast(0) + d).mod(leads.size)]) } }
     Row(OwnTVIcon.CLOCK, stringResource(R.string.sports_channel_match_reminders), stringResource(R.string.sports_match_reminders_description),
@@ -221,7 +228,7 @@ private fun MainRows(vm: SportsSettingsViewModel, c: SportsConfig, shown: Boolea
         if (c.rememberedChannels.size == 1) stringResource(R.string.sports_remembered_one, name, ch.name)
         else pluralStringResource(R.plurals.sports_remembered_summary, c.rememberedChannels.size - 1, name, ch.name, c.rememberedChannels.size - 1)
     }
-    Row(OwnTVIcon.PLAYLIST, stringResource(R.string.sports_remembered_channels), rememberedLine, SettingValue.Opens(c.rememberedChannels.size.toString())) { open(SportsSettingsPage.REMEMBERED) }
+    Row(OwnTVIcon.PLAYLIST, stringResource(R.string.sports_remembered_channels), rememberedLine, SettingValue.Opens(c.rememberedChannels.size.toString()), focus = focusOf(SportsSettingsPage.REMEMBERED)) { open(SportsSettingsPage.REMEMBERED) }
     Row(OwnTVIcon.EPG, stringResource(R.string.sports_show_likely), stringResource(R.string.sports_show_likely_description), SettingValue.Switch(c.showLikely)) {
         vm.update { it.copy(showLikely = !it.showLikely) }
     }
@@ -245,7 +252,7 @@ private fun MainRows(vm: SportsSettingsViewModel, c: SportsConfig, shown: Boolea
     val last = rebuiltAt?.let { at -> (dayOf(at, locale) ?: stringResource(R.string.content_epg_today)) + sep + timeText(at) }
     Row(OwnTVIcon.REFRESH, stringResource(R.string.sports_refresh_data_now),
         if (rebuilding) stringResource(R.string.sports_rebuilding) else last?.let { stringResource(R.string.sports_last_updated, it) }, null) { if (!rebuilding) vm.rebuild() }
-    Row(OwnTVIcon.INFO, stringResource(R.string.sports_about), stringResource(R.string.sports_about_summary), SettingValue.Opens(null)) { open(SportsSettingsPage.ABOUT) }
+    Row(OwnTVIcon.INFO, stringResource(R.string.sports_about), stringResource(R.string.sports_about_summary), SettingValue.Opens(null), focus = focusOf(SportsSettingsPage.ABOUT)) { open(SportsSettingsPage.ABOUT) }
 }
 
 /** "My teams", "Followed leagues", both, or Off — what Goal alerts covers on this profile. */
@@ -278,17 +285,17 @@ private class MoveList(val title: String, val keys: List<String>, val names: Lis
  * That order is the hub's and Home's.
  */
 @Composable
-private fun LeaguePicker(vm: SportsSettingsViewModel, c: SportsConfig, rowsFocus: androidx.compose.ui.focus.FocusRequester, modifier: Modifier) {
+private fun LeaguePicker(vm: SportsSettingsViewModel, c: SportsConfig, rowsFocus: FocusRequester, modifier: Modifier) {
     val sports = c.orderSports(SportsCatalog.sports)
     var selected by rememberSaveable { mutableStateOf(sports.first()) }
-    val leaguesFocus = remember { androidx.compose.ui.focus.FocusRequester() }
+    val leaguesFocus = remember { FocusRequester() }
     // The leagues pane is ordered once per sport (and after a Move), not on every switch: a league that
     // jumped to the top when switched on took the focus with it.
     var orderVersion by remember { mutableIntStateOf(0) }
     // A saved Move re-orders the pane once the new order has reached the settings (the save is async).
     var reorderPending by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(c.leagues) { if (reorderPending) { reorderPending = false; orderVersion++ } }
-    val sportFocus = remember { SportsCatalog.sports.associateWith { androidx.compose.ui.focus.FocusRequester() } }
+    val sportFocus = remember { SportsCatalog.sports.associateWith { FocusRequester() } }
     // Hold OK opens the Move overlay below straight away (no menu in between).
     var moving by remember { mutableStateOf<MoveList?>(null) }
     val warning = stringResource(R.string.sports_load_time_warning)
@@ -384,7 +391,7 @@ private fun MovePopup(list: MoveList, title: String, onDone: () -> Unit, onCance
     // Positions into list.keys, in the new order; picked = the one being carried.
     var order by remember { mutableStateOf(list.keys.indices.toList()) }
     var picked by remember { mutableStateOf<Int?>(list.start) }
-    val first = remember { androidx.compose.ui.focus.FocusRequester() }
+    val first = remember { FocusRequester() }
     androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(60); runCatching { first.requestFocus() } }
     val accent = tv.own.owntv.ui.theme.stageAccent.accent
     tv.own.owntv.ui.stage.StagePopup(
@@ -443,7 +450,7 @@ private fun PlaylistRows(vm: SportsSettingsViewModel, c: SportsConfig) {
 
 @Composable
 private fun AddLeagueRows(vm: SportsSettingsViewModel, c: SportsConfig) {
-    val search = remember { androidx.compose.ui.focus.FocusRequester() }
+    val search = remember { FocusRequester() }
     var query by remember { mutableStateOf("") }
     val page = remember(vm) { vm.leagueSearch() }
     val term = query.trim()

@@ -93,6 +93,7 @@ import tv.own.owntv.player.OwnTVPlayer
 import tv.own.owntv.player.PlaylistItem
 import tv.own.owntv.ui.components.OwnTVIcon
 import tv.own.owntv.core.live.LiveKey
+import tv.own.owntv.core.live.isDeletedFrom
 import tv.own.owntv.core.live.parseLiveKey
 import tv.own.owntv.core.live.serialize
 
@@ -298,6 +299,11 @@ class SeriesViewModel(
     // it, so the heading fell back to the rail's first row while the titles kept coming from that old
     // category. Back to All whenever the selected folder is not on one of the playlists now shown.
     init {
+        // Deleting the open custom category left it selected: the heading fell back to the first row over an
+        // empty list. Judged only when the categories change, so a restore after a profile switch stands.
+        viewModelScope.launch {
+            customOnceRead.filterNotNull().collect { if (_selected.value.isDeletedFrom(it)) _selected.value = LiveKey.All }
+        }
         viewModelScope.launch {
             ctx.filter { it.profileId >= 0L }.map { it.sourceIds }.distinctUntilChanged().drop(1).collect { ids ->
                 // The hero shows the focused title until another takes focus: not one the rail no longer has.
@@ -1042,14 +1048,15 @@ class SeriesViewModel(
     private suspend fun recordHistory(pid: Long, episode: EpisodeEntity) {
         if (!settings.savesHistory(pid, MediaType.EPISODE)) return
         runCatching {
-            historyDao.record(WatchHistoryEntity(profileId = pid, mediaType = MediaType.EPISODE, itemId = episode.id))
-        }.onFailure { t ->
-            Log.w(TAG, "playEpisodeQueue episode history record failed episodeId=${episode.id} profile=$pid", t)
-        }
-        runCatching {
             historyDao.record(WatchHistoryEntity(profileId = pid, mediaType = MediaType.SERIES, itemId = episode.seriesId))
         }.onFailure { t ->
             Log.w(TAG, "playEpisodeQueue series history record failed seriesId=${episode.seriesId} profile=$pid", t)
+        }
+        // The episode last: "Continue" opens the newest entry, and a show alone names nothing to play.
+        runCatching {
+            historyDao.record(WatchHistoryEntity(profileId = pid, mediaType = MediaType.EPISODE, itemId = episode.id))
+        }.onFailure { t ->
+            Log.w(TAG, "playEpisodeQueue episode history record failed episodeId=${episode.id} profile=$pid", t)
         }
     }
 

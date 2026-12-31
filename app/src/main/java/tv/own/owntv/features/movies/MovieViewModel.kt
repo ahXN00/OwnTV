@@ -86,6 +86,7 @@ import tv.own.owntv.core.settings.SettingsRepository
 import tv.own.owntv.player.OwnTVPlayer
 import tv.own.owntv.ui.components.OwnTVIcon
 import tv.own.owntv.core.live.LiveKey
+import tv.own.owntv.core.live.isDeletedFrom
 import tv.own.owntv.features.search.positionOf
 import tv.own.owntv.core.live.parseLiveKey
 import tv.own.owntv.core.live.serialize
@@ -295,6 +296,11 @@ class MovieViewModel(
     // it, so the heading fell back to the rail's first row while the titles kept coming from that old
     // category. Back to All whenever the selected folder is not on one of the playlists now shown.
     init {
+        // Deleting the open custom category left it selected: the heading fell back to the first row over an
+        // empty list. Judged only when the categories change, so a restore after a profile switch stands.
+        viewModelScope.launch {
+            customOnceRead.filterNotNull().collect { if (_selected.value.isDeletedFrom(it)) _selected.value = LiveKey.All }
+        }
         viewModelScope.launch {
             ctx.filter { it.profileId >= 0L }.map { it.sourceIds }.distinctUntilChanged().drop(1).collect { ids ->
                 // The hero shows the focused title until another takes focus: not one the rail no longer has.

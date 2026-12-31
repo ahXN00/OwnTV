@@ -89,6 +89,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemContentType
 import androidx.paging.compose.itemKey
@@ -308,7 +309,7 @@ fun MoviesScreen(
     LaunchedEffect(restoreFocus, movies.itemCount) {
         if (!restoreFocus || movies.itemCount == 0) return@LaunchedEffect
         val sel = selectedMovie
-        val idx = if (sel != null) movies.itemSnapshotList.items.indexOfFirst { it.id == sel.id } else -1
+        val idx = if (sel != null) movies.itemSnapshotList.indexOfFirst { it?.id == sel.id } else -1
         if (idx >= 0) {
             // Scroll whichever layout is on screen: scrolling only the grid state left LIST view
             // unscrolled, so a movie further down was never composed and focus fell to the category rail
@@ -364,8 +365,9 @@ fun MoviesScreen(
 
         val targetId = contextMovieId
         if (targetId == null) { contextMovieIndex = -1; return@LaunchedEffect }
-        val items = movies.itemSnapshotList.items
-        val idx = items.indexOfFirst { it.id == targetId }
+        // By position, placeholders included: `items` drops pages not loaded yet and shifts the index.
+        val items = movies.itemSnapshotList
+        val idx = items.indexOfFirst { it?.id == targetId }
         if (idx >= 0) {
             // Item survived — re-focus it directly.
             scrollToIndex(idx)
@@ -374,12 +376,12 @@ fun MoviesScreen(
         } else {
             // Item was removed. Wait for the paged list to settle, then land on the nearest survivor.
             withFrameNanos { }
-            val settled = movies.itemSnapshotList.items.filterNotNull()
+            val settled = movies.itemSnapshotList.items
             if (settled.isEmpty()) {
                 runCatching { firstItemFocus.requestFocus() } // nothing left; firstItemFocus attaches to the next item that loads
             } else {
-                val neighbor = settled.getOrNull(contextMovieIndex.coerceAtLeast(0)) ?: settled.last()
-                val neighborIdx = items.indexOfFirst { it.id == neighbor.id }.coerceAtLeast(0)
+                val neighbor = movies.itemSnapshotList.getOrNull(contextMovieIndex.coerceAtLeast(0)) ?: settled.last()
+                val neighborIdx = items.indexOfFirst { it?.id == neighbor.id }.coerceAtLeast(0)
                 scrollToIndex(neighborIdx)
                 // selFocus is bound to selectedMovie; reuse the generic firstItemFocus path only if that
                 // fails. Here we re-purpose contextFocus by re-binding it: re-request after a frame so the
@@ -394,16 +396,17 @@ fun MoviesScreen(
 
     // The title the cursor was on: after a long-press it carries contextFocus instead of selFocus
     // (gridFocusTarget prefers it), so both are tried before the first title (fix playbook 6).
-    fun focusCurrentTitle(): Boolean =
+    fun focusSameTitle(): Boolean =
         runCatching { selFocus.requestFocus() }.getOrDefault(false) ||
-            runCatching { contextFocus.requestFocus() }.getOrDefault(false) ||
-            runCatching { firstItemFocus.requestFocus() }.getOrDefault(false)
+            runCatching { contextFocus.requestFocus() }.getOrDefault(false)
+    fun focusCurrentTitle(): Boolean =
+        focusSameTitle() || runCatching { firstItemFocus.requestFocus() }.getOrDefault(false)
     // From the categories to the titles: the remembered movie, else the first; a locked one's Enter PIN button; else the search field.
     fun focusTitles() {
         val targetId = if (rememberMovies) perCategoryMovieIds[selectedKey] ?: selectedMovie?.id else selectedMovie?.id
         scope.launch {
             if (movies.itemCount > 0) {
-                val targetIdx = targetId?.let { id -> movies.itemSnapshotList.items.indexOfFirst { it.id == id }.takeIf { it >= 0 } } ?: 0
+                val targetIdx = targetId?.let { id -> movies.itemSnapshotList.indexOfFirst { it?.id == id }.takeIf { it >= 0 } } ?: 0
                 scrollToIndex(targetIdx)
                 withFrameNanos { }
                 // A category just picked is still loading: the first attempt can land on a title of the
@@ -441,8 +444,9 @@ fun MoviesScreen(
     val (categoryEntries, groupsHeading) = vodCategoryEntries(railItems, railCounts, playlistMarks, series = false)
     val headerLabel = if (selectedItem?.key is LiveKey.Folder || selectedItem?.key is LiveKey.Custom) ProviderTags.parse(selectedLabel).name else selectedLabel
 
+    // Never the first title as a stand-in here: focused, it would become the remembered one.
     // Back closes the sheet: one level out, to the current title (or the list's way in when a lock emptied it).
-    BackHandler(enabled = categoriesOpen) { categoriesOpen = false; focusListAfterSheet(scope, ::focusCurrentTitle, { gridPaneFocused }, ::focusTitles) }
+    BackHandler(enabled = categoriesOpen) { categoriesOpen = false; focusListAfterSheet(scope, ::focusSameTitle, { gridPaneFocused }, ::focusTitles) }
     LaunchedEffect(categoriesOpen) {
         if (categoriesOpen) { withFrameNanos { }; runCatching { railFocus.requestFocus() } }
         // However the sheet closed (Back, a pick, ◀ to the rail), the next one starts fresh.
@@ -508,7 +512,7 @@ fun MoviesScreen(
             lastIndex = { movies.itemCount - 1 },
             currentTargetIndex = {
                 val sel = selectedMovie
-                val idx = if (sel != null) movies.itemSnapshotList.items.indexOfFirst { it.id == sel.id } else -1
+                val idx = if (sel != null) movies.itemSnapshotList.indexOfFirst { it?.id == sel.id } else -1
                 if (idx >= 0) idx
                 else if (usesList) effectiveListState.firstVisibleItemIndex
                 else effectiveGridState.firstVisibleItemIndex
@@ -517,9 +521,13 @@ fun MoviesScreen(
                 // Scroll the target into view, then set it as the selected movie so selFocus binds to it
                 // (gridFocusTarget keys on selectedMovie.id), and request focus after one frame.
                 scope.launch {
-                    val item = movies.itemSnapshotList.items.getOrNull(idx)
                     scrollToIndex(idx)
                     withFrameNanos { }
+                    // Its page may not be loaded yet; the scroll loads it. Wait up to about a second.
+                    var item = movies.itemSnapshotList.getOrNull(idx)
+                    repeat(60) {
+                        if (item == null) { withFrameNanos { }; item = movies.itemSnapshotList.getOrNull(idx) }
+                    }
                     if (item != null) {
                         // The remembered title is the focus target, so it must move with the jump.
                         onMovieFocus(item)
@@ -564,7 +572,9 @@ fun MoviesScreen(
     val listPin = tv.own.owntv.features.categorylock.rememberListPinFocus(movies.itemCount, firstItemFocus, { scrollToIndex(0) }) { focusTitles() }
     val sealed = selectedItem?.sealed == true
     val onEnterPin: () -> Unit = { selectedItem?.let { listPin.askedFromList(); lockVm.open(tv.own.owntv.core.model.MediaType.MOVIE, it.key) } }
-    val emptyText = if (sealed) stringResource(R.string.content_category_locked_placeholder) else if (searchQuery.isNotBlank()) stringResource(R.string.content_no_movies_found, searchQuery.trim()) else stringResource(R.string.content_no_movies_here)
+    // Blank while the first page loads: "nothing here" would be untrue for that moment.
+    val emptyText = if (sealed) stringResource(R.string.content_category_locked_placeholder) else if (movies.loadState.refresh is LoadState.Loading) ""
+        else if (searchQuery.isNotBlank()) stringResource(R.string.content_no_movies_found, searchQuery.trim()) else stringResource(R.string.content_no_movies_here)
 
     BoxWithConstraints(
         modifier = modifier
