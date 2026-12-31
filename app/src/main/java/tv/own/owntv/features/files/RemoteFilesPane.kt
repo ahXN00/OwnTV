@@ -391,6 +391,8 @@ internal fun RemoteFilesPane(
                 Text(stringResource(R.string.files_folder_unavailable), color = StageColors.Muted, style = stageText(21, 500))
                 StageButton(stringResource(R.string.common_retry), { refresh++ })
             }
+            shownRoot != null && contents == null ->
+                Text(stringResource(R.string.settings_loading), color = StageColors.Muted, style = stageText(21, 500))
             shownRoot != null && listing != null && entries.isEmpty() -> Text(
                 if (query.isBlank()) stringResource(R.string.files_empty) else stringResource(R.string.search_nothing_found, query),
                 color = StageColors.Muted, style = stageText(21, 500),
