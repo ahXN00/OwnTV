@@ -93,6 +93,7 @@ import tv.own.owntv.core.model.HomeLiveRowMode
 import tv.own.owntv.core.model.HomeRow
 import tv.own.owntv.core.model.HomeTrendingStyle
 import tv.own.owntv.core.trending.ProviderVariantParser
+import tv.own.owntv.core.live.LiveKey
 import tv.own.owntv.features.shell.components.MediaDetailsScreen
 import tv.own.owntv.features.shell.components.MediaDetailsUi
 import tv.own.owntv.features.shell.components.VodOptionsMenu
@@ -186,7 +187,7 @@ fun HomeScreen(
     seriesVm: SeriesViewModel,
     onPlayMovie: (movieId: Long, positionMs: Long) -> Unit,
     onPlayEpisode: (seriesId: Long, episodeId: Long, positionMs: Long) -> Unit,
-    onPlayChannel: (channelId: Long, zapChannels: List<ChannelEntity>) -> Unit,
+    onPlayChannel: (channelId: Long, zapChannels: List<ChannelEntity>, key: LiveKey) -> Unit,
     onActivateTrending: (TrendingHomeItem, onUnavailable: () -> Unit) -> Unit,
     onOpenMovie: (MovieEntity) -> Unit,
     onOpenSeries: (SeriesEntity) -> Unit,
@@ -588,7 +589,7 @@ fun HomeScreen(
                                         when (item) {
                                             is HeroItem.MovieHero -> onPlayMovie(item.movie.id, item.positionMs)
                                             is HeroItem.SeriesHero -> onPlayEpisode(item.series.id, item.episode.id, item.positionMs)
-                                            is HeroItem.LiveHero -> onPlayChannel(item.channel.id, state.recentLive)
+                                            is HeroItem.LiveHero -> onPlayChannel(item.channel.id, state.recentLive, LiveKey.History)
                                         }
                                     },
                                     track = track,
@@ -618,7 +619,7 @@ fun HomeScreen(
                                 mode = state.config.recentLiveMode,
                                 channels = state.recentLive,
                                 guide = state.recentGuide,
-                                onChannelClick = onPlayChannel,
+                                onChannelClick = { id, zap -> onPlayChannel(id, zap, LiveKey.History) },
                                 onFocus = onNonHeroFocused,
                                 firstItemFocusRequester = firstItemFocusRequester,
                                 start = contentStart,
@@ -631,7 +632,7 @@ fun HomeScreen(
                                 mode = state.config.favoriteLiveMode,
                                 channels = state.favoriteLive,
                                 guide = state.favoriteGuide,
-                                onChannelClick = onPlayChannel,
+                                onChannelClick = { id, zap -> onPlayChannel(id, zap, LiveKey.Favorites) },
                                 onFocus = onNonHeroFocused,
                                 firstItemFocusRequester = firstItemFocusRequester,
                                 start = contentStart,
