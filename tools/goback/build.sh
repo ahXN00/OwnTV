@@ -55,6 +55,13 @@ if [[ -d $patches ]]; then
     if command -v cygpath >/dev/null; then core=$(cygpath -m "$core"); fi
 fi
 
+# The main build's Gradle and Kotlin processes still hold their memory. A second pair beside them is
+# more than the CI machine has, and it shuts down in the middle of the build.
+if [[ -n ${GITHUB_ACTIONS:-} ]]; then
+    ./gradlew --stop
+    pkill -f KotlinCompileDaemon || true
+fi
+
 variant=release
 if [[ -z ${KEYSTORE_FILE:-} ]]; then variant=debug; fi
 (
