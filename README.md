@@ -143,7 +143,7 @@ More in **[extras/screenshots/](extras/screenshots/)**.
 | Language | Kotlin 2.5.0 (no `kotlin-android` plugin) |
 | Build | AGP 9.5.3 / Gradle 9.9.4, KSP2 2.3.16, JDK 25 |
 | UI | Jetpack Compose for TV (`androidx.tv:tv-material` 1.1.0), Compose BOM 2026.12.00 |
-| Media | **libmpv** (FFmpeg) · **ExoPlayer/Media3** 1.11.1 |
+| Media | **libmpv** (FFmpeg) · **ExoPlayer/Media3** 1.11.2 |
 | Database | Room 2.8.5 + Paging 3.5.1 + FTS4 |
 | DI · Network · Images | Koin 4.2.2 · OkHttp 5 · Coil 3.6.2 |
 
