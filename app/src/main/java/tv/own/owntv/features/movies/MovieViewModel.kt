@@ -317,7 +317,7 @@ class MovieViewModel(
     // can leave the removed movie in the paged snapshot, which breaks focus restore (the stale row
     // disposes under focus). Behaviour is intermittent because Room's invalidation timing varies.
     private val _listRefresh = MutableStateFlow(0)
-    private fun refreshList() { _listRefresh.value++ }
+    fun refreshList() { _listRefresh.value++ }
 
     private val _search = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _search.asStateFlow()

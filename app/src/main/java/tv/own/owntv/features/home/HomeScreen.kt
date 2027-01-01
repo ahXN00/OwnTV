@@ -92,6 +92,7 @@ import tv.own.owntv.core.metadata.MetadataImages
 import tv.own.owntv.core.model.HomeLiveRowMode
 import tv.own.owntv.core.model.HomeRow
 import tv.own.owntv.core.model.HomeTrendingStyle
+import tv.own.owntv.core.model.MediaType
 import tv.own.owntv.core.trending.ProviderVariantParser
 import tv.own.owntv.core.live.LiveKey
 import tv.own.owntv.features.shell.components.MediaDetailsScreen
@@ -100,6 +101,7 @@ import tv.own.owntv.features.shell.components.VodOptionsMenu
 import tv.own.owntv.features.shell.components.VodGroupWatch
 import tv.own.owntv.features.shell.components.VodGroupLibrary
 import tv.own.owntv.features.shell.components.VodGroupDetails
+import tv.own.owntv.features.shell.components.VodGroupOrganise
 import tv.own.owntv.core.model.ContentMenu
 import tv.own.owntv.ui.components.MenuAction
 import tv.own.owntv.features.movies.MovieViewModel
@@ -222,6 +224,7 @@ fun HomeScreen(
     val lastInteractionMs by vm.lastHeroInteractionMs.collectAsStateWithLifecycle()
     val favoriteMovies by vm.favoriteMovieIds.collectAsStateWithLifecycle()
     val favoriteSeries by vm.favoriteSeriesIds.collectAsStateWithLifecycle()
+    val favoriteLive by vm.favoriteLiveIds.collectAsStateWithLifecycle()
     val libraryLoadingTitles by vm.libraryLoadingTitles.collectAsStateWithLifecycle()
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     val homeScope = rememberCoroutineScope()
@@ -237,6 +240,13 @@ fun HomeScreen(
     var detailsItem by remember { mutableStateOf<TrendingHomeItem?>(null) }
     // A trending poster's long-press menu (OK held, or the Menu key).
     var contextTrendingItem by remember { mutableStateOf<TrendingHomeItem?>(null) }
+    // The same for any other card.
+    var contextCard by remember { mutableStateOf<HomeCard?>(null) }
+    var focusedRow by remember { mutableStateOf<HomeRow?>(null) }
+    var rowHasFocus by remember { mutableStateOf(false) }
+    var keepFocusInRows by remember { mutableStateOf(false) }
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
+    val rowFocus = remember { HomeRow.entries.associateWith { FocusRequester() } }
     val movieDownloads by movieVm.downloadStates.collectAsStateWithLifecycle()
     val alreadyDownloadedMessage = stringResource(R.string.content_already_downloaded)
     var detailsMetadata by remember { mutableStateOf<MetadataCacheEntity?>(null) }
@@ -254,6 +264,7 @@ fun HomeScreen(
     val hasNonHeroContent = orderedRows.any { it != HomeRow.HERO && rowHasData(it, state, sportsCards.size) }
     val showHeroFallback = heroVisible && state.heroItems.isEmpty() && !hasNonHeroContent
     val renderRows = orderedRows.filter { rowCanRender(it, state, showHeroFallback, sportsCards.size) }
+    val latestRows by androidx.compose.runtime.rememberUpdatedState(renderRows)
     val firstDataRow = renderRows.firstOrNull { it != HomeRow.HERO && rowHasData(it, state, sportsCards.size) }
     val showAllHiddenState = orderedRows.isEmpty()
     val showEmptyState = orderedRows.isNotEmpty() && renderRows.isEmpty()
@@ -287,6 +298,48 @@ fun HomeScreen(
     DisposableEffect(onEntryHook) {
         onEntryHook?.invoke { latestEntry?.let { runCatching { it.requestFocus() }.getOrDefault(false) } ?: false }
         onDispose { onEntryHook?.invoke(null) }
+    }
+
+    val refocus: () -> Unit = {
+        homeScope.launch {
+            kotlinx.coroutines.delay(60)
+            latestEntry?.let { runCatching { it.requestFocus() } }
+        }
+    }
+    // A menu action that changes the rows, without losing the user's place in them. [leaves]: the held
+    // card goes away.
+    val changeRows: (leaves: Boolean, change: suspend () -> Unit) -> Unit = { leaves, change ->
+        val row = focusedRow
+        val at = renderRows.indexOf(row)
+        // Its own row, then the ones below it, then the ones above.
+        val order = if (at < 0) renderRows else renderRows.drop(at) + renderRows.take(at).reversed()
+        val topIndex = listState.firstVisibleItemIndex
+        val topOffset = listState.firstVisibleItemScrollOffset
+        homeScope.launch {
+            // Before the card goes, focus moves to the one on its left, which keeps its place in the row.
+            // The first card has none (and must not open the rail): the row's new first card takes over.
+            kotlinx.coroutines.delay(60)
+            latestEntry?.let { runCatching { it.requestFocus() } }
+            if (leaves) {
+                keepFocusInRows = true
+                focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Left)
+                keepFocusInRows = false
+            }
+            change()
+            // The change sends the list to the top: put it back where it was, unless the row is gone.
+            kotlinx.coroutines.delay(150)
+            for (candidate in order) {
+                val index = latestRows.indexOf(candidate)
+                if (index < 0) continue
+                runCatching {
+                    if (candidate == row) listState.scrollToItem(topIndex, topOffset)
+                    else listState.scrollToItem((index - 1).coerceAtLeast(0))
+                }
+                if (rowHasFocus && focusedRow == candidate) break
+                kotlinx.coroutines.delay(30)
+                if (runCatching { rowFocus.getValue(candidate).requestFocus() }.getOrDefault(false)) break
+            }
+        }
     }
 
     val onNonHeroFocused = remember(vm, heroPreviewEngine) {
@@ -441,6 +494,7 @@ fun HomeScreen(
                     .onFocusChanged { if (it.hasFocus) onChildFocused() }
                     // ▶ out of the rail comes back to the card it left from (rail carry-over): every level
                     // of the list remembers its focused child.
+                    .focusProperties { onExit = { if (keepFocusInRows) cancelFocusChange() } }
                     .focusGroup(),
                 state = listState,
                 contentPadding = PaddingValues(top = if (fullBleed || posterItem != null) 0.dp else NoHeroTop, bottom = 48.mpx),
@@ -470,9 +524,14 @@ fun HomeScreen(
                     // poster row, and they must stack as they do directly in the list.
                     val rowArea = remember { BringIntoViewRequester() }
                     Column(
-                        if (row == HomeRow.TRENDING || scrollsToTop) Modifier else Modifier
+                        (if (row == HomeRow.TRENDING || scrollsToTop) Modifier else Modifier
                             .bringIntoViewRequester(rowArea)
-                            .onFocusChanged { if (it.hasFocus) homeScope.launch { rowArea.bringIntoView() } },
+                            .onFocusChanged { if (it.hasFocus) homeScope.launch { rowArea.bringIntoView() } })
+                            .focusRequester(rowFocus.getValue(row))
+                            .onFocusChanged {
+                                if (it.hasFocus) focusedRow = row
+                                if (focusedRow == row) rowHasFocus = it.hasFocus
+                            },
                     ) {
                     CompositionLocalProvider(LocalBringIntoViewSpec provides rowBringIntoViewSpec) {
                         when (row) {
@@ -585,6 +644,14 @@ fun HomeScreen(
                                             focusedHeroIndex = -1
                                         }
                                     },
+                                    onLongClick = { item ->
+                                        vm.stopPreview()
+                                        contextCard = when (item) {
+                                            is HeroItem.MovieHero -> HomeCard(MediaType.MOVIE, item.movie.id, item.movie.name, item.movie.posterUrl, watched = true)
+                                            is HeroItem.SeriesHero -> HomeCard(MediaType.SERIES, item.series.id, item.series.name, item.series.posterUrl, watched = true)
+                                            is HeroItem.LiveHero -> HomeCard(MediaType.LIVE, item.channel.id, item.channel.name, item.channel.logoUrl, watched = true)
+                                        }
+                                    },
                                     onPlay = { item ->
                                         when (item) {
                                             is HeroItem.MovieHero -> onPlayMovie(item.movie.id, item.positionMs)
@@ -617,6 +684,7 @@ fun HomeScreen(
                             HomeRow.RECENT_CHANNELS -> HomeLiveRow(
                                 title = row.displayTitle(),
                                 mode = state.config.recentLiveMode,
+                                onLongClick = { contextCard = HomeCard(MediaType.LIVE, it.id, it.name, it.logoUrl, watched = true) },
                                 channels = state.recentLive,
                                 guide = state.recentGuide,
                                 onChannelClick = { id, zap -> onPlayChannel(id, zap, LiveKey.History) },
@@ -630,6 +698,7 @@ fun HomeScreen(
                             HomeRow.FAVORITE_CHANNELS -> HomeLiveRow(
                                 title = row.displayTitle(),
                                 mode = state.config.favoriteLiveMode,
+                                onLongClick = { contextCard = HomeCard(MediaType.LIVE, it.id, it.name, it.logoUrl) },
                                 channels = state.favoriteLive,
                                 guide = state.favoriteGuide,
                                 onChannelClick = { id, zap -> onPlayChannel(id, zap, LiveKey.Favorites) },
@@ -648,6 +717,7 @@ fun HomeScreen(
                                 poster = { it.posterUrl },
                                 start = contentStart,
                                 onItemClick = onOpenMovie,
+                                onLongClick = { contextCard = HomeCard(MediaType.MOVIE, it.id, it.name, it.posterUrl) },
                                 onFocus = onNonHeroFocused,
                                 firstItemFocusRequester = firstItemFocusRequester,
                                 track = track,
@@ -662,6 +732,7 @@ fun HomeScreen(
                                 poster = { it.posterUrl },
                                 start = contentStart,
                                 onItemClick = onOpenSeries,
+                                onLongClick = { contextCard = HomeCard(MediaType.SERIES, it.id, it.name, it.posterUrl) },
                                 onFocus = onNonHeroFocused,
                                 firstItemFocusRequester = firstItemFocusRequester,
                                 track = track,
@@ -673,6 +744,7 @@ fun HomeScreen(
                                 items = state.continueMovies,
                                 start = contentStart,
                                 onItemClick = { onPlayMovie(it.sourceItemId, it.positionMs) },
+                                onLongClick = { contextCard = HomeCard(MediaType.MOVIE, it.sourceItemId, it.title, it.posterUrl, watched = true) },
                                 onFocus = onNonHeroFocused,
                                 firstItemFocusRequester = firstItemFocusRequester,
                                 track = track,
@@ -684,6 +756,11 @@ fun HomeScreen(
                                 items = state.continueSeries,
                                 start = contentStart,
                                 onItemClick = { onPlayEpisode(0L, it.targetItemId, it.positionMs) },
+                                onLongClick = { item ->
+                                    homeScope.launch {
+                                        vm.seriesOfEpisode(item.targetItemId)?.let { contextCard = HomeCard(MediaType.SERIES, it.id, it.name, it.posterUrl, watched = true) }
+                                    }
+                                },
                                 onFocus = onNonHeroFocused,
                                 firstItemFocusRequester = firstItemFocusRequester,
                                 track = track,
@@ -816,6 +893,18 @@ fun HomeScreen(
                     detailsItem = current
                 }
             })
+            add(MenuAction("hide", stringResource(R.string.common_hide), OwnTVIcon.EYE_OFF, group = VodGroupOrganise) {
+                contextTrendingItem = null
+                val card = when (ci) {
+                    is TrendingHomeItem.Movie -> HomeCard(MediaType.MOVIE, ci.movie.id, title, posterUrl)
+                    is TrendingHomeItem.Series -> HomeCard(MediaType.SERIES, ci.series.id, title, posterUrl)
+                }
+                changeRows(true) { vm.hideFromHome(card) }
+            })
+            add(MenuAction("cancel", stringResource(R.string.common_cancel), OwnTVIcon.CLOSE, group = VodGroupDetails) {
+                contextTrendingItem = null
+                refocus()
+            })
         }
         VodOptionsMenu(
             title = title,
@@ -827,6 +916,51 @@ fun HomeScreen(
             disabled = emptySet(),
             onDismiss = { contextTrendingItem = null },
             firstFocusKey = if (trailerKey != null) "play_trailer" else "favourite",
+        )
+    }
+    // The Movies and Series menu, with only what belongs on Home. One group: four actions need no more headings.
+    contextCard?.let { card ->
+        val live = card.type == MediaType.LIVE
+        val isFavorite = card.id in when (card.type) {
+            MediaType.LIVE -> favoriteLive
+            MediaType.MOVIE -> favoriteMovies
+            else -> favoriteSeries
+        }
+        // Their Favourites and History lists do not see the change by themselves.
+        val refreshSections = { movieVm.refreshList(); seriesVm.refreshList() }
+        val inFavorites = focusedRow == HomeRow.FAVORITE_CHANNELS || focusedRow == HomeRow.FAVORITE_MOVIES || focusedRow == HomeRow.FAVORITE_SERIES
+        VodOptionsMenu(
+            title = card.name,
+            subtitle = null,
+            posterUrl = card.artUrl,
+            x = 1300f,
+            menu = if (live) ContentMenu.LIVE else if (card.type == MediaType.MOVIE) ContentMenu.MOVIE else ContentMenu.SERIES,
+            actions = buildList {
+                add(MenuAction("favourite", stringResource(if (isFavorite) R.string.content_remove_favourite else R.string.content_add_favourite), OwnTVIcon.FAVORITE, group = VodGroupLibrary) {
+                    contextCard = null
+                    changeRows(inFavorites && isFavorite) { vm.setFavorite(card, !isFavorite); refreshSections() }
+                })
+                if (card.watched) add(MenuAction("remove_history", stringResource(R.string.content_remove_history), OwnTVIcon.HISTORY, group = VodGroupLibrary) {
+                    contextCard = null
+                    changeRows(true) { vm.removeFromHistory(card); refreshSections() }
+                })
+                add(MenuAction("hide", stringResource(R.string.common_hide), OwnTVIcon.EYE_OFF, group = VodGroupLibrary) {
+                    contextCard = null
+                    changeRows(true) { vm.hideFromHome(card) }
+                })
+                add(MenuAction("cancel", stringResource(R.string.common_cancel), OwnTVIcon.CLOSE, group = VodGroupLibrary) {
+                    contextCard = null
+                    refocus()
+                })
+            },
+            disabled = emptySet(),
+            onDismiss = {
+                contextCard = null
+                refocus()
+            },
+            artWidth = if (live) 112.mpx else 52.mpx,
+            artHeight = if (live) 63.mpx else 78.mpx,
+            firstFocusKey = "hide",
         )
     }
     // "Download all episodes" from the trending menu asks first, as it does on the Series page.
@@ -942,6 +1076,11 @@ internal fun Modifier.tracked(requester: FocusRequester? = null, track: (FocusRe
     val own = remember { FocusRequester() }
     return (if (requester == null) focusRequester(own) else this)
         .onFocusChanged { if (it.hasFocus) track(requester ?: own) }
+}
+
+/** The remote's Menu key does what holding OK does. */
+internal fun Modifier.onMenuKey(action: () -> Unit): Modifier = onPreviewKeyEvent { e ->
+    (e.key == Key.Menu && e.type == KeyEventType.KeyDown).also { if (it) action() }
 }
 
 private fun Float.em() = androidx.compose.ui.unit.TextUnit(this, androidx.compose.ui.unit.TextUnitType.Em)
@@ -1232,6 +1371,7 @@ private fun KeepWatchingRow(
     firstFocusRequester: FocusRequester,
     onCardFocusChanged: (index: Int, hasFocus: Boolean) -> Unit,
     onPlay: (HeroItem) -> Unit,
+    onLongClick: (HeroItem) -> Unit,
     track: (FocusRequester) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -1272,12 +1412,14 @@ private fun KeepWatchingRow(
                     },
                     line = keepWatchingLine(item),
                     onClick = { onPlay(item) },
+                    onLongClick = { onLongClick(item) },
                     width = w.mpx,
                     height = h.mpx,
                     titleSize = if (big) 20 else 19,
                     lineSize = if (big) 16 else 15,
                     progress = item.durationMs.takeIf { it > 0 }?.let { item.positionMs.toFloat() / it },
                     modifier = Modifier
+                        .onMenuKey { onLongClick(item) }
                         .then(if (index == 0) Modifier.focusRequester(firstFocusRequester) else Modifier)
                         .tracked(track = track)
                         .onFocusChanged { onCardFocusChanged(index, it.hasFocus) },
@@ -1382,6 +1524,7 @@ private fun ContinuePosterRow(
     items: List<LauncherContinuationItem>,
     start: Dp,
     onItemClick: (LauncherContinuationItem) -> Unit,
+    onLongClick: (LauncherContinuationItem) -> Unit,
     onFocus: () -> Unit,
     firstItemFocusRequester: FocusRequester?,
     track: (FocusRequester) -> Unit,
@@ -1396,11 +1539,15 @@ private fun ContinuePosterRow(
         ) {
             itemsIndexed(items, key = { _, item -> item.stableKey }) { index, item ->
                 StagePoster(
-                    title = item.title,
+                    // The show's name: an episode's own title is often only "S06E22".
+                    title = item.containerTitle ?: item.title,
+                    line = item.seasonNumber?.let { stringResource(R.string.content_season_episode, it, item.episodeNumber ?: 0) },
                     onClick = { onItemClick(item) },
+                    onLongClick = { onLongClick(item) },
                     width = 196.mpx,
                     height = 294.mpx,
                     modifier = Modifier
+                        .onMenuKey { onLongClick(item) }
                         .then(if (index == 0 && firstItemFocusRequester != null) Modifier.focusRequester(firstItemFocusRequester) else Modifier)
                         .tracked(track = track)
                         .onFocusChanged { if (it.hasFocus) onFocus() },
@@ -1422,6 +1569,7 @@ private fun <T> FavoritePosterRow(
     poster: (T) -> String?,
     start: Dp,
     onItemClick: (T) -> Unit,
+    onLongClick: (T) -> Unit,
     onFocus: () -> Unit,
     firstItemFocusRequester: FocusRequester?,
     track: (FocusRequester) -> Unit,
@@ -1438,9 +1586,11 @@ private fun <T> FavoritePosterRow(
                 StagePoster(
                     title = name(item),
                     onClick = { onItemClick(item) },
+                    onLongClick = { onLongClick(item) },
                     width = 196.mpx,
                     height = 294.mpx,
                     modifier = Modifier
+                        .onMenuKey { onLongClick(item) }
                         .then(if (index == 0 && firstItemFocusRequester != null) Modifier.focusRequester(firstItemFocusRequester) else Modifier)
                         .tracked(track = track)
                         .onFocusChanged { if (it.hasFocus) onFocus() },
@@ -1494,9 +1644,7 @@ private fun TrendingPosterRow(
                         .then(if (index == 0 && firstItemFocusRequester != null) Modifier.focusRequester(firstItemFocusRequester) else Modifier)
                         .tracked(track = track)
                         // Held OK is StagePoster's own long click; the Menu key opens the same menu.
-                        .onPreviewKeyEvent { e ->
-                            (e.key == Key.Menu && e.type == KeyEventType.KeyDown).also { if (it) onLongClick(item) }
-                        }
+                        .onMenuKey { onLongClick(item) }
                         .onFocusChanged {
                             if (it.hasFocus) {
                                 onItemFocused(index)
