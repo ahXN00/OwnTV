@@ -264,10 +264,15 @@ class ShellViewModel(
     fun sectionToLeaveLockedSettings(): MainSection =
         sectionAfterLockedSettings(sectionBeforeSettings, visibleSections.value)
 
-    /** Which browse sections currently show as icons in the rail (v4.3.0 — Nav menu customization).
-     *  The rule itself lives in core's [NavVisibility], shared with the mobile app's bottom bar. */
-    val visibleSections: StateFlow<Set<MainSection>> = navVisibility.visibleSections()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MainSection.allBrowse)
+    /** Which sections currently show as icons in the rail (v4.3.0 — Nav menu customization).
+     *  The browse rule lives in core's [NavVisibility], shared with the mobile app's bottom bar. Search is
+     *  not a browse section there, so it is added here unless the user hid it (STATIC mode only). */
+    val visibleSections: StateFlow<Set<MainSection>> = combine(
+        navVisibility.visibleSections(), settings.navMenuMode, settings.navMenuHidden,
+    ) { browse, mode, hidden ->
+        val searchHidden = mode == SettingsRepository.NavMenuMode.STATIC && MainSection.SEARCH.name in hidden
+        if (searchHidden) browse else browse + MainSection.SEARCH
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), MainSection.allBrowse + MainSection.SEARCH)
 
     init {
         // v4.3.0 — if the section the user is viewing becomes hidden (in either mode), jump to the first
