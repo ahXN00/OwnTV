@@ -444,9 +444,9 @@
     "endonym": "עברית",
     "script": "Hebr",
     "rtl": true,
-    "tier": 2,
-    "packaged": false,
-    "pickerVisible": false
+    "tier": 1,
+    "packaged": true,
+    "pickerVisible": true
   },
   {
     "id": "hu",
