@@ -285,6 +285,8 @@ locally** on the TV, **Choose another folder…**, or **Stop**, which leaves it 
 lost** with **Retry**. Continuing locally or stopping leaves your saved location unchanged.
 
 A failed or missed recording offers **Retry** only while its time slot is still open.
+The exception is a recording its server could not take: it is kept on the device, and **Retry**
+sends it at any time.
 
 For an encrypted backup, set a password and select **Sources** to include Jellyfin sign-in
 and your saved SMB and WebDAV accounts, passwords and destination. **Settings** also includes
