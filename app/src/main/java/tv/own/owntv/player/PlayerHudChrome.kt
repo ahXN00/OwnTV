@@ -385,6 +385,8 @@ internal fun BottomBar(
     seekFocus: FocusRequester? = null,
     /** The skip button, while it shows: Up from a film's timeline goes to it. */
     seekUpFocus: FocusRequester? = null,
+    /** The row of tools, which remembers the one a menu was opened from. */
+    toolsFocus: FocusRequester,
     onBack: () -> Unit,
 ) {
     // Changes only while rewound into the archive. The film position is read lower still, by
@@ -433,7 +435,7 @@ internal fun BottomBar(
         // slack a focused button expands into, so growth is always toward the centre: the left cluster
         // pushes only the buttons to its right, the right cluster only those to its left. Walk either
         // cluster outward-in and nothing you have already passed ever moves.
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().focusGroup()) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().focusRequester(toolsFocus).focusGroup()) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 // The ORDER comes from core's canonical list, not from the order these lines
                 // happen to be written in. Each control keeps its own composable and its own

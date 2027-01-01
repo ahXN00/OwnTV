@@ -8,7 +8,7 @@
 > issues and pull requests) and **Thanks:** (community contributors), each left out when empty. The
 > detail is in the commit itself. Sections before v5.2.2 keep their old form.
 
-## v5.3.0 — unreleased
+## v5.3.0 — 2027-01-01
 
 ### ✨ New features
 - **Voice search works from the search boxes and can listen without leaving OwnTV** `76fd8133`
@@ -119,8 +119,12 @@
 - **Going back survives a power cut between its two file renames** `ahXN00/OwnTV_Core@ff5f2618`
 - **The Kurdish translation is complete** `ahXN00/OwnTV_Core@44646de6`
 - **The low zoom warning no longer names a key, and Arabic texts name the right side** `ahXN00/OwnTV_Core@d077e489`
+- **Closing a player menu goes back to the button it was opened from** `7f695940`
+- **A channel opened from Home names its list History or Favorites** `45dff756`
+- **Guide rows keep finished programmes when the provider sends only coming ones** `ahXN00/OwnTV_Core@b0676533`
+- **Retry on a recording its server could not take keeps what was recorded** `ahXN00/OwnTV_Core@0ec23075`
 
-**Closed:** issues #395, #396, #405, #428, #429, #433, #434, #435, #436, #440, #443, #447, #449, #451 · PRs #430, #431, #437, #439, #450
+**Closed:** issues #395, #396, #405, #428, #429, #433, #434, #435, #436, #440, #443, #447, #449, #451, #452 · PRs #430, #431, #437, #439, #450
 
 **Thanks:** @FarisZR, @LinconEduardo, @Claniel, @AuthenticSm1les
 
