@@ -79,7 +79,8 @@ tools=$(ls -d "$sdk"/build-tools/* | sort -V | tail -n1)
 signer="$tools/apksigner"
 if [[ -f $signer.bat ]]; then signer+=.bat; fi
 certificate() {
-    "$signer" verify --print-certs "$1" | grep '^Signer #[0-9]* certificate SHA-256 digest:'
+    # "Signer #1 certificate ..." up to build tools 36, "V2 Signer: certificate ..." from 37 on.
+    "$signer" verify --print-certs "$1" | grep -oE 'certificate SHA-256 digest: [0-9a-f]{64}' | sort -u
 }
 
 mkdir -p dist
