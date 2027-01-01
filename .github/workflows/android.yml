@@ -12,6 +12,8 @@ on:
     tags: [ "v*" ]
   pull_request:
     branches: [ main ]
+  # By hand, before a release: builds and checks everything a tag does, go-back files included, and
+  # publishes nothing. Start it when no other run is going on main, they would cancel each other.
   workflow_dispatch:
 
 permissions:
@@ -287,17 +289,22 @@ jobs:
 
       - name: Build and verify go-back APKs
         id: goback
-        if: env.IS_TAG == 'true'
+        if: env.IS_TAG == 'true' || github.event_name == 'workflow_dispatch'
         env:
           VERSION_CODE: ${{ steps.ver.outputs.code }}
           OWNTV_EDGE_MASTER: ${{ secrets.OWNTV_EDGE_MASTER }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: bash tools/goback/build.sh
+        run: |
+          if [ "$IS_TAG" != "true" ]; then
+            # Stands in for the next release's tag. It exists on this machine only.
+            git tag v9999.0.0
+            export GITHUB_REF_NAME=v9999.0.0
+          fi
+          bash tools/goback/build.sh
 
       - name: Enable KVM
-        if: github.event_name == 'push' || env.IS_TAG == 'true'
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
@@ -305,7 +312,6 @@ jobs:
 
       - name: Check x86_64 startup
         id: startup
-        if: github.event_name == 'push' || env.IS_TAG == 'true'
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 30
