@@ -8,7 +8,7 @@
 > issues and pull requests) and **Thanks:** (community contributors), each left out when empty. The
 > detail is in the commit itself. Sections before v5.2.2 keep their old form.
 
-## v5.3.0 — unreleased
+## v5.3.0 — 2027-01-01
 
 ### ✨ New features
 - **Voice search works from the search boxes and can listen without leaving OwnTV** `76fd8133`
