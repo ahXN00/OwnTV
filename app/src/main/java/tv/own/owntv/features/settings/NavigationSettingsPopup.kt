@@ -114,7 +114,7 @@ fun NavigationSettingsPopup(
             onClick = { onMenuMode(if (static) NavMenuMode.DYNAMIC else NavMenuMode.STATIC) },
             leading = { OwnTVIcon(OwnTVIcon.GRID, StageColors.Text, Modifier.size(21.mpx)) },
         )
-        // Static: the browse sections as toggles, in rail order; Search and More can never be hidden.
+        // Static: the sections as toggles, in rail order; More can never be hidden.
         if (static) {
             FlowRow(
                 Modifier.padding(start = 61.mpx, end = 22.mpx, top = 6.mpx, bottom = 14.mpx),
@@ -153,6 +153,7 @@ fun NavigationSettingsPopup(
 }
 
 private val MenuSections = listOf(
+    MainSection.SEARCH to OwnTVIcon.SEARCH,
     MainSection.HOME to OwnTVIcon.HOME,
     MainSection.LIVE_TV to OwnTVIcon.LIVE_TV,
     MainSection.SPORTS to OwnTVIcon.SPORTS,

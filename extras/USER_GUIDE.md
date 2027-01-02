@@ -913,8 +913,8 @@ switch channel rows between **Cards** and **On now** (an inline mini-guide).
 - **Length** — **Fit to items**, or **Full height** with the profile at the bottom.
 - **Widen on focus** — off by default; Docked + Compact only: the names slide out over the content while the rail has
   focus.
-- **Menu items** — **Dynamic** follows what the playlist has; **Static** lists Home, Live TV, TV
-  Guide, Movies, Series, Downloads and Files so you tick each one. Search and More always stay.
+- **Menu items** — **Dynamic** follows what the playlist has; **Static** lists Search, Home, Live TV, TV
+  Guide, Movies, Series, Downloads and Files so you tick each one. More always stays.
 
 ---
 
