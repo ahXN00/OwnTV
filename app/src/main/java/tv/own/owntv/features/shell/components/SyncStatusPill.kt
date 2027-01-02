@@ -17,6 +17,7 @@ import org.koin.compose.koinInject
 import androidx.tv.material3.Text
 import tv.own.owntv.core.download.DownloadActivityTracker
 import tv.own.owntv.core.recording.RecordingActivityTracker
+import tv.own.owntv.core.recording.recordedLengthText
 import tv.own.owntv.core.sync.EpgActivityTracker
 import tv.own.owntv.core.sync.SyncActivityTracker
 import tv.own.owntv.core.sync.TrendingActivityTracker
@@ -172,11 +173,21 @@ fun SyncStatusPill(modifier: Modifier = Modifier) {
                 OwnTVSpinner(sizeDp = 14)
                 Text(
                     line.text(),
+                    modifier = Modifier.weight(1f, fill = false),
                     style = stageText(16, 600),
                     color = StageColors.ItemText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                // Beside the line, not in it: a long title is cut short, the length never is.
+                (line as? SyncLine.Recording)?.recording?.savedMs?.let { savedMs ->
+                    Text(
+                        recordedLengthText(androidx.compose.ui.platform.LocalResources.current, savedMs),
+                        style = stageText(16, 600),
+                        color = StageColors.ItemText,
+                        maxLines = 1,
+                    )
+                }
             }
         }
         if (hidden > 0) {
