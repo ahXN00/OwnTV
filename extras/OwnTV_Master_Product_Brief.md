@@ -226,7 +226,9 @@ backdrop → provider backdrop → poster → channel logo on a plate) with prog
 on a card for 3 s plays a muted preview inside it. Then **Favourite channels** (cards or an On-now
 mini-guide), **Favourite movies** and **Favourite series** poster rows (OK opens the film or the
 show), continue rows for films and series as posters, and an optional **Recent channels** row.
-Home feeds the system **Watch Next** row on stock Android TV launchers.
+Held OK or Menu on any Home card opens its menu. **Hide from Home** takes a title or channel off Home only, for
+the profile in use, until it is watched again or **Hidden from Home** in the Home screen settings brings all back.
+Home feeds the system **Watch Next** row on stock Android TV launchers; an episode’s card is titled with its series.
 
 ### 3.2 Sections
 
@@ -328,8 +330,8 @@ The **Stage** interface (designed in #227) is the app's one interface. Every scr
   (a capsule over the content that opens on ◀ and hides after 2 / 4 / 8 s) or **Docked** (always
   present, content reflows; recommended); **Size** Compact / Normal / Wide (+ counts and profile line)
   / Extra wide (+ a details line per item); **Length** Fit to items / Full height; **Widen on focus** (off by default)
-  for Docked + Compact (off by default); **Menu items** Dynamic (follows the playlist) or Static (tick Home, Live TV,
-  TV Guide, Movies, Series, Downloads, Files; Search and More are never hideable). ▶ out of the rail always
+  for Docked + Compact (off by default); **Menu items** Dynamic (follows the playlist) or Static (tick Search, Home, Live TV,
+  Sports, TV Guide, Movies, Series, Downloads, Files; only More is never hideable). ▶ out of the rail always
   returns to the exact control left from.
 - **Top-right cluster** — the **Continue** pill (Resume / Play / Next episode / Last channel), the
   playlist pill, and a large clock with date and weather in user-chosen colours. **Audio mode** rests

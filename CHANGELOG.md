@@ -8,6 +8,21 @@
 > issues and pull requests) and **Thanks:** (community contributors), each left out when empty. The
 > detail is in the commit itself. Sections before v5.2.2 keep their old form.
 
+## v5.3.1 — unreleased
+
+### ✨ New features
+- **Hide titles and channels from Home with a long press** `e2e88806`
+- **Hidden from Home: a count in Settings, and back after watching** `24b55518` `ahXN00/OwnTV_Core@0a23591f`
+- **Let Search be hidden from the navigation menu** `53a07ba7`
+- **The recording pill shows how much video is saved** `b092c775` `ahXN00/OwnTV_Core@f5891c67`
+
+### 🐛 Fixes
+- **Show the series name in Watch Next episodes** `ahXN00/OwnTV_Core@2e40d7b8`
+- **Update check and go back no longer fail once on a connection GitHub has closed** `ahXN00/OwnTV_Core@3b853658`
+
+**Closed:** PRs #455, #456
+**Thanks:** @LinconEduardo
+
 ## v5.3.0 — 2027-01-01
 
 ### ✨ New features

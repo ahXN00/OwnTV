@@ -123,7 +123,7 @@ and the seek bar run left to right in every language.
 
 | Key | Where | What it does |
 |---|---|---|
-| **Long-press OK** / **Menu** key | any channel, film or show (not on Home) | The options menu — favorite, rename, hide, record, catch-up, move, download |
+| **Long-press OK** / **Menu** key | any channel, film or show | The options menu — favorite, rename, hide, record, catch-up, move, download. On Home it is a shorter one, with **Hide from Home** |
 | **Left** | Live TV, Movies, Series lists | Opens the categories (a sheet, or the column in **Separate** layouts) |
 | **Right** / **Info** | Live TV channel list | That channel's Program details page |
 | **Hold Up / Down** | Live TV, Movies, Series lists | Runs through the list to its ends |
@@ -575,7 +575,8 @@ timer moves too, and a running recording goes on if the programme now ends later
 **Downloads → Recordings**. **Schedule recording…** in a channel's menu records it between a day and
 times you pick — guide or not; an end before the start means the next day, and an overlap with another
 recording on the same playlist is shown before you confirm. While a channel records, its menu offers
-**Stop recording**. **Settings → Watching & recording → Recording** sets the padding
+**Stop recording**, and the status pill shows its size and how much video is saved so far.
+**Settings → Watching & recording → Recording** sets the padding
 (**Start early**, **Keep going after the end**) and whether one stream is always kept free.
 
 - **If the connection drops**, OwnTV keeps trying until the programme is over and carries on in the same
@@ -875,7 +876,7 @@ episodes**), **Trailer**, **All versions** (when your playlist has several copie
 favorite. **Down** reaches the pager under the buttons; **◀ ▶** there change the title. Moving into
 the rows folds the hero small; **Up** from the first row opens it again. **Posters only** shows the
 trending titles as the first poster row instead; **hold OK** or press **Menu** on a poster for its menu —
-**Play trailer**, **Add to Favorites**, **Download** (a series: **Download all episodes**, asked first) and details.
+**Play trailer**, **Add to Favorites**, **Download** (a series: **Download all episodes**, asked first), details and **Hide from Home**.
 
 While a large playlist is still loading after setup, Home says **Loading your library** with the
 number of titles stored so far, and that Now Trending appears as the library fills in.
@@ -893,6 +894,13 @@ Movies; on a show, its episodes. A row with no favorites isn't shown.
 playlists. What **Popular** shows is not repeated under
 **New in cinemas and on TV**. Switch any of them off in **Settings → Layout → Home screen**. They update only when OwnTV
 can reach TMDB directly.
+
+### 🙈 Hide something from Home
+**Hold OK** or press **Menu** on any film, series or channel on Home: **Hide from Home**, **Add to Favorites** or
+**Remove from Favorites**, and **Remove from History** on what you have watched. **Hide from Home** takes it off Home
+only, for this profile; it stays in its own section, in History and in Favorites. Watching it again brings
+it back. **Settings → Layout → Home screen → Hidden from Home** shows how many are hidden and puts them all
+back.
 
 ### 🧩 Rearrange Home
 **Where:** Settings → Layout → **Home screen** (per profile)
