@@ -35,6 +35,7 @@ import tv.own.owntv.core.trending.TrendingAvailability
 import tv.own.owntv.features.home.displayLabel
 import tv.own.owntv.features.home.displayTitle
 import tv.own.owntv.features.home.settingsDescription
+import tv.own.owntv.ui.components.formatCount
 import tv.own.owntv.ui.components.OwnTVIcon
 import tv.own.owntv.ui.theme.StageColors
 import tv.own.owntv.ui.theme.stageAccent
@@ -187,15 +188,15 @@ fun HomeSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
 
         // What a held OK on Home hid; only while there is something to bring back.
         if (hiddenCount > 0) {
-            val unhideTitle = stringResource(R.string.settings_customize_unhide)
-            val unhideDesc = stringResource(R.string.settings_customize_unhide_description)
+            val hiddenTitle = stringResource(R.string.settings_home_hidden)
+            val hiddenDesc = stringResource(R.string.settings_home_hidden_description)
             StageSettingRow(
                 icon = OwnTVIcon.EYE_OFF,
-                title = unhideTitle,
-                desc = unhideDesc,
-                value = SettingValue.Action(hiddenCount.toString()),
+                title = hiddenTitle,
+                desc = hiddenDesc,
+                value = SettingValue.Action(formatCount(hiddenCount)),
                 onClick = { vm.showHidden(); runCatching { rowsFocus.requestFocus() } },
-                help = SettingHelp(unhideTitle, unhideDesc, hints = settingHints(null, pinnable = false)),
+                help = SettingHelp(hiddenTitle, hiddenDesc, hints = settingHints(null, pinnable = false)),
             )
         }
 

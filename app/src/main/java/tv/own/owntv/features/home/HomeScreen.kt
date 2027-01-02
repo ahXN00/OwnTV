@@ -893,7 +893,7 @@ fun HomeScreen(
                     detailsItem = current
                 }
             })
-            add(MenuAction("hide", stringResource(R.string.common_hide), OwnTVIcon.EYE_OFF, group = VodGroupOrganise) {
+            add(MenuAction("hide", stringResource(R.string.home_hide), OwnTVIcon.EYE_OFF, group = VodGroupOrganise) {
                 contextTrendingItem = null
                 val card = when (ci) {
                     is TrendingHomeItem.Movie -> HomeCard(MediaType.MOVIE, ci.movie.id, title, posterUrl)
@@ -944,7 +944,7 @@ fun HomeScreen(
                     contextCard = null
                     changeRows(true) { vm.removeFromHistory(card); refreshSections() }
                 })
-                add(MenuAction("hide", stringResource(R.string.common_hide), OwnTVIcon.EYE_OFF, group = VodGroupLibrary) {
+                add(MenuAction("hide", stringResource(R.string.home_hide), OwnTVIcon.EYE_OFF, group = VodGroupLibrary) {
                     contextCard = null
                     changeRows(true) { vm.hideFromHome(card) }
                 })

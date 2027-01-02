@@ -24,9 +24,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import tv.own.owntv.core.content.AdultCategoryClassifier
 import tv.own.owntv.core.customize.CustomizationStore
-import tv.own.owntv.core.customize.CustomizeKeys
 import tv.own.owntv.core.customize.SectionCustomizations
 import tv.own.owntv.core.database.dao.CategoryDao
 import tv.own.owntv.core.database.dao.ChannelDao
@@ -43,6 +43,7 @@ import tv.own.owntv.core.database.entity.MetadataCacheEntity
 import tv.own.owntv.core.home.GuideSliceState
 import tv.own.owntv.core.home.HeroItem
 import tv.own.owntv.core.home.HomeFeedReader
+import tv.own.owntv.core.home.HomeHidden
 import tv.own.owntv.core.home.TrendingHomeItem
 import tv.own.owntv.core.home.homeKey
 import tv.own.owntv.core.launcher.LauncherContinuationItem
@@ -136,6 +137,9 @@ data class ContinueTarget(
     val positionMs: Long = 0L,
 )
 
+/** Longer than any load takes: a menu must not wait for ever for rows that do not come. */
+private const val RELOAD_WAIT_MS = 5_000L
+
 class HomeViewModel(
     private val feed: HomeFeedReader,
     private val movieDao: MovieDao,
@@ -154,7 +158,7 @@ class HomeViewModel(
     private val userDataWriter: tv.own.owntv.core.backup.UserDataWriter,
     private val customize: CustomizationStore,
     private val libraryLoading: LibraryLoading,
-    private val homeHidden: HomeHiddenStore,
+    private val homeHidden: HomeHidden,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
@@ -174,11 +178,22 @@ class HomeViewModel(
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
     )
 
+    /** How many loads have finished. */
+    private val loads = MutableStateFlow(0)
+
+    /** Asks for a load and waits until the rows show it: a menu puts the focus back only then. */
+    private suspend fun reload(profileId: Long) {
+        val before = loads.value
+        reloadRequests.emit(profileId)
+        withTimeoutOrNull(RELOAD_WAIT_MS) { loads.first { it > before } }
+    }
+
     init {
         viewModelScope.launch {
             reloadRequests.collectLatest { known ->
                 (known ?: currentProfileId())?.let { profileId ->
                     loadHomeData(profileId)
+                    loads.value++
                 }
             }
         }
@@ -332,7 +347,7 @@ class HomeViewModel(
     suspend fun setFavorite(card: HomeCard, favorite: Boolean) {
         val pid = currentProfileId() ?: return
         setFavorite(pid, card.type, card.id, favorite)
-        loadHomeData(pid)
+        reload(pid)
     }
 
     suspend fun removeFromHistory(card: HomeCard) {
@@ -343,7 +358,7 @@ class HomeViewModel(
             userDataWriter.removeHistory(pid, card.type, card.id)
             userDataWriter.clearProgress(pid, card.type, card.id)
         }
-        loadHomeData(pid)
+        reload(pid)
     }
 
     suspend fun seriesOfEpisode(episodeId: Long): SeriesEntity? =
@@ -464,7 +479,7 @@ class HomeViewModel(
     private suspend fun loadHomeData(profileId: Long) {
         val previous = _uiState.value
         val data = feed.load(profileId)
-        _uiState.value = withoutHidden(profileId, HomeUiState(
+        _uiState.value = HomeUiState(
             trendingItems = data.trendingItems,
             activeTrendingIndex = previous.activeTrendingIndex
                 .coerceIn(0, (data.trendingItems.size - 1).coerceAtLeast(0)),
@@ -485,7 +500,7 @@ class HomeViewModel(
             recentGuide = data.recentGuide,
             favoriteGuide = data.favoriteGuide,
             isLoading = false,
-        ))
+        )
         tv.own.owntv.core.util.Perf.stamp("home-data")
         _uiState.value.trendingItems.getOrNull(_uiState.value.activeTrendingIndex)?.let(::resolveTrendingExtras)
         // Keep watching shows every card as a still, so each needs its artwork up front, not on focus.
@@ -495,61 +510,8 @@ class HomeViewModel(
     /** Takes [card] off Home and nowhere else; watching it again brings it back. */
     suspend fun hideFromHome(card: HomeCard) {
         val pid = currentProfileId() ?: return
-        val key = withContext(Dispatchers.IO) { hideKey(card.type, card.id) } ?: return
-        homeHidden.hide(pid, key)
-        _uiState.value = withoutHidden(pid, _uiState.value)
-    }
-
-    /** Read from the database, not from the card: Home's own copies carry the names given in Customize. */
-    private suspend fun hideKey(type: MediaType, id: Long): String? = when (type) {
-        MediaType.LIVE -> channelDao.getById(id)?.let { "LIVE:" + CustomizeKeys.channel(it) }
-        MediaType.MOVIE -> movieDao.getById(id)?.let { "MOVIE:" + CustomizeKeys.movie(it) }
-        MediaType.SERIES -> seriesDao.getSeriesById(id)?.let { "SERIES:" + CustomizeKeys.series(it) }
-        MediaType.EPISODE -> seriesDao.getEpisodeById(id)?.let { hideKey(MediaType.SERIES, it.seriesId) }
-        else -> null
-    }
-
-    /** [state] without what the user hid from Home, in every row. */
-    private suspend fun withoutHidden(profileId: Long, state: HomeUiState): HomeUiState = withContext(Dispatchers.IO) {
-        val hidden = homeHidden.hidden(profileId)
-        if (hidden.isEmpty()) return@withContext state
-        val checked = HashMap<Pair<MediaType, Long>, Boolean>()
-        suspend fun shown(type: MediaType, id: Long): Boolean = checked.getOrPut(type to id) {
-            val key = hideKey(type, id) ?: return@getOrPut true
-            val hiddenAt = hidden[key] ?: return@getOrPut true
-            val watchedId = if (type == MediaType.EPISODE) seriesDao.getEpisodeById(id)?.seriesId ?: id else id
-            val watchedType = if (type == MediaType.EPISODE) MediaType.SERIES else type
-            val watchedSince = (historyDao.watchedAt(profileId, watchedType, watchedId) ?: 0L) > hiddenAt
-            if (watchedSince) homeHidden.show(profileId, listOf(key))
-            watchedSince
-        }
-        suspend fun shown(item: TrendingHomeItem) = when (item) {
-            is TrendingHomeItem.Movie -> shown(MediaType.MOVIE, item.movie.id)
-            is TrendingHomeItem.Series -> shown(MediaType.SERIES, item.series.id)
-        }
-        val trending = state.trendingItems.filter { shown(it) }
-        val heroes = state.heroItems.filter {
-            when (it) {
-                is HeroItem.MovieHero -> shown(MediaType.MOVIE, it.movie.id)
-                is HeroItem.SeriesHero -> shown(MediaType.SERIES, it.series.id)
-                is HeroItem.LiveHero -> shown(MediaType.LIVE, it.channel.id)
-            }
-        }
-        state.copy(
-            trendingItems = trending,
-            activeTrendingIndex = state.activeTrendingIndex.coerceIn(0, (trending.size - 1).coerceAtLeast(0)),
-            tmdbRows = state.tmdbRows.mapValues { (_, items) -> items.filter { shown(it) } }.filterValues { it.isNotEmpty() },
-            heroItems = heroes,
-            activeHeroIndex = state.activeHeroIndex.coerceIn(0, (heroes.size - 1).coerceAtLeast(0)),
-            continueMovies = state.continueMovies.filter { shown(MediaType.MOVIE, it.sourceItemId) },
-            continueSeries = state.continueSeries.filter { shown(MediaType.EPISODE, it.targetItemId) },
-            recentLive = state.recentLive.filter { shown(MediaType.LIVE, it.id) },
-            favoriteLive = state.favoriteLive.filter { shown(MediaType.LIVE, it.id) },
-            favoriteMovies = state.favoriteMovies.filter { shown(MediaType.MOVIE, it.id) },
-            favoriteSeries = state.favoriteSeries.filter { shown(MediaType.SERIES, it.id) },
-            recentGuide = state.recentGuide.let { g -> g.copy(channels = g.channels.filter { shown(MediaType.LIVE, it.id) }) },
-            favoriteGuide = state.favoriteGuide.let { g -> g.copy(channels = g.channels.filter { shown(MediaType.LIVE, it.id) }) },
-        )
+        homeHidden.hide(pid, card.type, card.id)
+        reload(pid)
     }
 
     private fun resolveHeroMetadata(index: Int) {

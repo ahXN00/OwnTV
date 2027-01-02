@@ -38,17 +38,17 @@ class HomeSettingsViewModel(
     private val trendingDao: TrendingDao,
     private val trendingActivity: TrendingActivityTracker,
     private val syncScheduler: CatalogSyncScheduler,
-    private val homeHidden: tv.own.owntv.features.home.HomeHiddenStore,
+    private val homeHidden: tv.own.owntv.core.home.HomeHidden,
 ) : ViewModel() {
     /** How many titles and channels this profile hid from Home with a held OK. */
-    val hiddenCount: StateFlow<Int> = combine(settings.activeProfileId, homeHidden.changes) { pid, _ -> homeHidden.hidden(pid).size }
+    val hiddenCount: StateFlow<Int> = settings.activeProfileId
+        .flatMapLatest { homeHidden.count(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     /** Puts them all back on Home. */
     fun showHidden() {
         viewModelScope.launch {
-            val pid = settings.activeProfileId.first()
-            homeHidden.show(pid, homeHidden.hidden(pid).keys)
+            homeHidden.showAll(settings.activeProfileId.first())
         }
     }
 
