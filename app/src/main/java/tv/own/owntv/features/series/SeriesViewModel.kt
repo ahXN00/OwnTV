@@ -320,7 +320,7 @@ class SeriesViewModel(
     // PagingSource. Without this, unfavouriting on the Favorites category leaves the removed series in
     // the paged snapshot, which breaks focus restore (the stale row disposes under focus).
     private val _listRefresh = MutableStateFlow(0)
-    private fun refreshList() { _listRefresh.value++ }
+    fun refreshList() { _listRefresh.value++ }
 
     private val _search = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _search.asStateFlow()

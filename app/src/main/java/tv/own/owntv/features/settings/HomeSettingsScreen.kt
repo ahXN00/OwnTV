@@ -51,6 +51,7 @@ fun HomeSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
     val settingsVm: SettingsViewModel = koinViewModel()
     val config by vm.config.collectAsStateWithLifecycle()
     val trendingAvailability by vm.trendingAvailability.collectAsStateWithLifecycle()
+    val hiddenCount by vm.hiddenCount.collectAsStateWithLifecycle()
     val heroPreviewEnabled by vm.heroPreviewEnabled.collectAsStateWithLifecycle()
     val androidTvHomeEnabled by settingsVm.androidTvHomeEnabled.collectAsStateWithLifecycle()
     val tvHomeRefresh by settingsVm.tvHomeRefresh.collectAsStateWithLifecycle()
@@ -182,6 +183,20 @@ fun HomeSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         },
                 )
             }
+        }
+
+        // What a held OK on Home hid; only while there is something to bring back.
+        if (hiddenCount > 0) {
+            val unhideTitle = stringResource(R.string.settings_customize_unhide)
+            val unhideDesc = stringResource(R.string.settings_customize_unhide_description)
+            StageSettingRow(
+                icon = OwnTVIcon.EYE_OFF,
+                title = unhideTitle,
+                desc = unhideDesc,
+                value = SettingValue.Action(hiddenCount.toString()),
+                onClick = { vm.showHidden(); runCatching { rowsFocus.requestFocus() } },
+                help = SettingHelp(unhideTitle, unhideDesc, hints = settingHints(null, pinnable = false)),
+            )
         }
 
         StageSettingsHeading(stringResource(R.string.settings_keep_watching), 4)

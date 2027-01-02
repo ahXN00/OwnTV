@@ -59,6 +59,7 @@ fun HomeLiveRow(
     channels: List<ChannelEntity>,
     guide: GuideSliceState,
     onChannelClick: (Long, List<ChannelEntity>) -> Unit,
+    onLongClick: (ChannelEntity) -> Unit,
     onFocus: () -> Unit,
     firstItemFocusRequester: FocusRequester?,
     start: Dp,
@@ -81,7 +82,9 @@ fun HomeLiveRow(
                     programme = if (onNow) currentProgramme(guide.programmes[channel.id].orEmpty(), guide.now) else null,
                     now = guide.now,
                     onClick = { onChannelClick(channel.id, shown) },
+                    onLongClick = { onLongClick(channel) },
                     modifier = Modifier
+                        .onMenuKey { onLongClick(channel) }
                         .then(if (index == 0 && firstItemFocusRequester != null) Modifier.focusRequester(firstItemFocusRequester) else Modifier)
                         .tracked(track = track)
                         .onFocusChanged { if (it.hasFocus) onFocus() },
